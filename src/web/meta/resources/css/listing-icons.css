@@ -86,6 +86,9 @@
 
 .file-icons [aria-label$=".apk"] i::before,
 .file-icons [aria-label$=".exe"] i::before,
+.file-icons [aria-label$=".node"] i::before,
+.file-icons [aria-label$=".wasm"] i::before,
+.file-icons [aria-label$=".dll"] i::before,
 .file-icons [aria-label$=".jar"] i::before
 { content: 'web_asset' }
 
