@@ -50,7 +50,7 @@ export function RemoteLinuxFileItem(props: FileItemData & { index?: number,itemW
                 let m = undefined;
                 if (name.endsWith(FileTypeEnum.workflow_act)) {
                     m = "ace/mode/yaml"
-                } else if (name.endsWith(FileTypeEnum.draw) || name.endsWith(FileTypeEnum.excalidraw)) {
+                } else if (name.endsWith(FileTypeEnum.excalidraw)) {
                     m = "ace/mode/json"
                 }
                 setEditorSetting({
