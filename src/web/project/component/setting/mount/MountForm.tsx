@@ -5,7 +5,8 @@ import {InputRow, InputText, Select} from "../../../../meta/component/Input";
 import Switch from "../../../../meta/component/Button";
 import {useAtom} from "jotai";
 import {$stroe} from "../../../util/store";
-import {userHttp} from "../../../util/config";
+import {mountHttp, userHttp} from "../../../util/config";
+import {RCode} from "../../../../../common/Result.pojo";
 import {Http_controller_router} from "../../../../../common/req/http_controller_router";
 import {MountColorItem} from "../../../../../common/req/setting.req";
 import {GlobalContext} from "../../../GlobalProvider";
@@ -373,5 +374,52 @@ export default function MountForm(props: Props) {
                     onChange={(v) => onChange({...value, forward_to_remote: v})}
                     title={t("ftr2rmt_tip")}/>
         </InputRow>}
+        {/* 内网穿透对端是另一台 FileCat，这个账号在对端有自己的根目录 */}
+        {value.driver === "tcp_proxy" && <InputRow label={t("根目录")} label_width={"6rem"}>
+            <RemoteRootDir credential_id={value.credential_id} account_id={value.account_id}/>
+        </InputRow>}
     </>);
+}
+
+/**
+ * 对端账号的根目录（对端 FileCat 的「切换目录」）。
+ *
+ * 内网穿透的文件请求发给对端的都是相对路径，最终落在哪个盘由对端这个账号
+ * 自己的根目录设置决定，所以这里只读/只改对端账号的设置，不碰本机的。
+ */
+function RemoteRootDir(props: {
+    credential_id: string;
+    account_id?: string;
+}) {
+    const [dirs, set_dirs] = useState<{title: string, value: number}[]>([]);
+    const [index, set_index] = useState(0);
+
+    useEffect(() => {
+        if (!props.credential_id || !props.account_id) {
+            set_dirs([]);
+            return;
+        }
+        (async () => {
+            const rsp = await mountHttp.post("root_dir/get", {
+                credential_id: props.credential_id,
+                account_id: props.account_id,
+            });
+            if (rsp.code !== RCode.Success) return;
+            set_dirs(rsp.data.dirs.map((v: any, i: number) => ({title: v.note, value: i})));
+            set_index(rsp.data.index);
+        })();
+    }, [props.credential_id, props.account_id]);
+
+    if (!props.credential_id || !props.account_id) {
+        return null;
+    }
+
+    return <Select value={index} options={dirs} onChange={async (v) => {
+        set_index(v);
+        await mountHttp.post("root_dir/switch", {
+            credential_id: props.credential_id,
+            account_id: props.account_id,
+            index: v,
+        });
+    }}/>;
 }

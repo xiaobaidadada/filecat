@@ -4,7 +4,7 @@ import {FileMountItem, find_mount, MountMatch, relative_path} from "./mount.pojo
 import {CredentialItem, CredentialType, DRIVER_CREDENTIAL_TYPE, MountAccount,} from "./credential.pojo";
 import {create_test_driver, dispose_all_drivers, dispose_driver, get_driver} from "./driver/driver_factory";
 import {FileDriver, MountDriverType} from "./driver/file_driver";
-import {clear_tcp_proxy_token} from "./driver/tcp_proxy_driver";
+import {clear_tcp_proxy_token, TcpProxyDriver} from "./driver/tcp_proxy_driver";
 import {FileTypeEnum} from "../../../common/file.pojo";
 import {SmbDriver} from "./driver/smb_driver";
 import {S3Driver} from "./driver/s3_driver";
@@ -600,6 +600,62 @@ export class MountService {
                     name: it.name,
                     remark: "",
                 }));
+        } finally {
+            try {
+                (d as any).dispose?.();
+            } catch (e) {
+                // ignore
+            }
+        }
+    }
+
+    /**
+     * 对端 FileCat 账号的根目录列表与当前选中项。
+     * 只有内网穿透挂载的对端可能是 FileCat，其它驱动没有这个概念。
+     */
+    async get_remote_root_dirs(credential_id: string, account_id?: string)
+        : Promise<{dirs: {note: string; path: string}[]; index: number}> {
+        const cred = this.get_credential(credential_id);
+        if (!cred) {
+            throw new Error("凭据不存在");
+        }
+        const mount: FileMountItem = {
+            id: "remote_root_dir",
+            driver: MountDriverType.tcp_proxy,
+            root_dir: "",
+            account_id,
+            credential_id,
+            mount_path: "",
+        };
+        const d = create_test_driver(mount, cred);
+        try {
+            return await (d as TcpProxyDriver).get_root_dirs();
+        } finally {
+            try {
+                (d as any).dispose?.();
+            } catch (e) {
+                // ignore
+            }
+        }
+    }
+
+    /** 切换对端账号的根目录，index 来自 get_remote_root_dirs */
+    async switch_remote_root_dir(credential_id: string, index: number, account_id?: string): Promise<void> {
+        const cred = this.get_credential(credential_id);
+        if (!cred) {
+            throw new Error("凭据不存在");
+        }
+        const mount: FileMountItem = {
+            id: "remote_root_dir",
+            driver: MountDriverType.tcp_proxy,
+            root_dir: "",
+            account_id,
+            credential_id,
+            mount_path: "",
+        };
+        const d = create_test_driver(mount, cred);
+        try {
+            await (d as TcpProxyDriver).switch_root_dir(index);
         } finally {
             try {
                 (d as any).dispose?.();

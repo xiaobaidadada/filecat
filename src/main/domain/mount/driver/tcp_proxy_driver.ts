@@ -358,6 +358,48 @@ export class TcpProxyDriver implements FileDriver {
     }
 
     /**
+     * 对端账号的根目录列表与当前选中项。
+     *
+     * 对端是另一台 FileCat，这个账号在它那边有自己的根目录设置（文件夹「切换目录」），
+     * 文件操作发的都是相对路径，最终落在哪个盘完全由对端这个设置决定，
+     * 所以要能在挂载配置里看到并切换它。
+     */
+    async get_root_dirs(): Promise<{ dirs: { note: string; path: string }[]; index: number }> {
+        return await this.with_auth<any>(
+            async (token) => {
+                const setting = await this.request("GET", "/api/setting/filesSetting", {
+                    headers: {Authorization: token},
+                });
+                const current = await this.request("POST", "/api/file/base_switch/get", {
+                    body: {},
+                    headers: {Authorization: token},
+                });
+                const setting_body = JSON.parse(setting.body.toString("utf8"));
+                const current_body = JSON.parse(current.body.toString("utf8"));
+                return {
+                    dirs: (setting_body?.data?.dirs ?? []).map((v: any) => ({note: v.note, path: v.path})),
+                    index: Number(current_body?.data ?? 0),
+                };
+            },
+            (r: any) => r?.code !== 0 && is_auth_expired(r?.code),
+        );
+    }
+
+    /** 切换对端账号的根目录；index 是 get_root_dirs 返回列表里的下标 */
+    async switch_root_dir(index: number): Promise<void> {
+        await this.with_auth<any>(
+            async (token) => {
+                const res = await this.request("POST", "/api/file/base_switch", {
+                    body: {root_index: index},
+                    headers: {Authorization: token},
+                });
+                return JSON.parse(res.body.toString("utf8"));
+            },
+            (r: any) => r?.code !== 0 && is_auth_expired(r?.code),
+        );
+    }
+
+    /**
      * workflow act 控制转发到对端执行。
      *
      * 和 git_request 同理：挂载点内相对路径用 remote_path 换成对端视角的路径，

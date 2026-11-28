@@ -275,6 +275,24 @@ export class MountController {
         return Sucess(await mountService.list_shares(body.driver, body.credential_id, body.path, body.account_id));
     }
 
+    /**
+     * 内网穿透对端 FileCat 账号的根目录列表。
+     * 对端文件接口收的是相对路径，实际落在哪个目录由对端账号根目录决定，所以要读它。
+     */
+    @Post("/root_dir/get")
+    async remote_root_dir_get(@Body() body: { credential_id: string; account_id?: string }, @Req() r) {
+        userService.have_user_auth(r.headers.authorization, UserAuth.file_mount);
+        return Sucess(await mountService.get_remote_root_dirs(body.credential_id, body.account_id));
+    }
+
+    /** 切换内网穿透对端账号的根目录 */
+    @Post("/root_dir/switch")
+    async remote_root_dir_switch(@Body() body: { credential_id: string; index: number; account_id?: string }, @Req() r) {
+        userService.have_user_auth(r.headers.authorization, UserAuth.file_mount);
+        await mountService.switch_remote_root_dir(body.credential_id, body.index, body.account_id);
+        return Sucess("1");
+    }
+
     // ==================== 百度网盘授权 ====================
 
     /**
