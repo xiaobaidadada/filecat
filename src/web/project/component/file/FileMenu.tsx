@@ -295,10 +295,10 @@ export function FileMenu() {
             <ActionButton onClick={paste} icon={"content_paste"} title={t("粘贴到此处")}
                           tip={copyedFileList.length + cutedFileList.length}/>}
         {selectedFile.length > 0 && <ActionButton icon={"download"} title={t("下载")} onClick={downloadFile}/>}
-        {selectedFile.length > 0 && <ActionButton icon={"compress"} title={t("压缩")} onClick={compress}/>}
+        {selectedFile.length > 0 && <ActionButton icon={"folder_zip"} title={t("压缩")} onClick={compress}/>}
         {selectedFile.length === 1 &&
-            <ActionButton icon={"edit_attributes"} title={t("重命名")} onClick={updateFile}/>}
-        {workflow_show_click && <ActionButton icon={"api"} title={"workflow"} onClick={() => {
+            <ActionButton icon={"rename"} title={t("重命名")} onClick={updateFile}/>}
+        {workflow_show_click && <ActionButton icon={"act"} title={"workflow"} onClick={() => {
             set_workflow_show(!workflow_show)
         }}/>}
         {/* 终端依赖真实 shell，只有本地和内网穿透挂载（已开转发）才有 */}

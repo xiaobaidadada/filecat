@@ -5,14 +5,34 @@
 .file-icons [aria-label^="."] { opacity: 0.33 }
 .file-icons [aria-label$=".bak"] { opacity: 0.33 }
 
+
+/* ===== 已有基础类型 data-type画图形 aria-label画颜色 aria-label有时候也画一些图（特殊文本覆盖） ===== */
 .file-icons [data-type=audio] i::before { content: 'volume_up' }
 .file-icons [data-type=blob] i::before { content: 'insert_drive_file' }
-.file-icons [data-type=unknow] i::before { content: 'description' }
+.file-icons [data-type=database] i::before { content: "\F01BC"; font-family: "Material Design Icons" }
 .file-icons [data-type=image] i::before { content: 'image' }
-.file-icons [data-type=pdf] i::before { content: 'description' }
+.file-icons [data-type=pdf] i::before { content: "\F0226"; font-family: "Material Design Icons" }
 .file-icons [data-type=text] i::before { content: 'description' }
 .file-icons [data-type=video] i::before { content: 'movie' }
 .file-icons [data-type=invalid_link] i::before { content: 'link_off' }
+.file-icons [data-type=folder] i::before { content: 'folder' }
+.file-icons [data-type=upload_folder] i::before { content: 'drive_folder_upload' }
+.file-icons [data-type=studio_file] i::before { content: 'insert_drive_file' }
+.file-icons [data-type=studio_folder] i::before { content: 'folder_special' } /* 无专用 studio 文件夹图标，用 folder_special 近似 */
+.file-icons [data-type=directory] i::before { content: 'folder_open' }
+.file-icons [data-type=unknow] i::before { content: 'description' }
+.file-icons [data-type=uncompress] i::before { content: 'folder_zip' }
+.file-icons [data-type=md] i::before { content: "\F0354"; font-family: "Material Design Icons" }
+.file-icons [data-type=excalidraw] i::before { content: "\F0F49"; font-family: "Material Design Icons" }
+.file-icons [data-type=mind] i::before { content: "\F04AA"; font-family: "Material Design Icons" }
+.file-icons [data-type=timeline] i::before { content: "\F066C"; font-family: "Material Design Icons" }
+.file-icons [data-type=excel] i::before { content: 'table_chart' }
+.file-icons [data-type=docx] i::before { content: "\F1392"; font-family: "Material Design Icons" }
+.file-icons [data-type=pptx] i::before { content: "\F1390"; font-family: "Material Design Icons" }
+.file-icons [data-type=ebook] i::before { content: 'book' }
+.file-icons [data-type=act] i::before { content: "\F1C26"; font-family: "Material Design Icons" }
+.file-icons [data-type=dev] i::before { content: 'power' }
+.file-icons [data-type=url] i::before { content: 'link' }
 
 /* #f90 - Image */
 
@@ -21,18 +41,13 @@
 .file-icons [aria-label$=".xcf"] i::before
 { content: 'image' }
 
-/* #f90 - Presentation */
 
-.file-icons [aria-label$=".odp"] i::before,
-.file-icons [aria-label$=".ppt"] i::before,
-.file-icons [aria-label$=".pptx"] i::before
-{ content: 'slideshow' }
 
 /* #0f0 - Spreadsheet/Database */
 
 .file-icons [aria-label$=".csv"] i::before,
-.file-icons [aria-label$=".db"] i::before,
-.file-icons [aria-label$=".odb"] i::before,
+/*.file-icons [aria-label$=".db"] i::before,*/
+/*.file-icons [aria-label$=".odb"] i::before,*/
 .file-icons [aria-label$=".ods"] i::before,
 .file-icons [aria-label$=".xls"] i::before,
 .file-icons [aria-label$=".xlsx"] i::before,
@@ -40,29 +55,11 @@
 .file-icons [aria-label$=".gcfg"] i::before
 { content: 'border_all' }
 
-/* #00f - Document */
-
-.file-icons [aria-label$=".doc"] i::before,
-.file-icons [aria-label$=".docx"] i::before,
-.file-icons [aria-label$=".log"] i::before,
-.file-icons [aria-label$=".odt"] i::before,
-.file-icons [aria-label$=".rtf"] i::before
-{ content: 'description' }
-
-/* E-book */
-
-.file-icons [aria-label$=".epub"] i::before,
-.file-icons [aria-label$=".mobi"] i::before,
-.file-icons [aria-label$=".azw"] i::before,
-.file-icons [aria-label$=".azw3"] i::before,
-.file-icons [aria-label$=".fb2"] i::before,
-.file-icons [aria-label$=".fbz"] i::before,
-.file-icons [aria-label$=".cbz"] i::before
-{ content: 'book' }
 
 /* #999 - Code */
 
 .file-icons [aria-label$=".c"] i::before,
+.file-icons [aria-label$=".cc"] i::before,
 .file-icons [aria-label$=".cpp"] i::before,
 .file-icons [aria-label$=".cs"] i::before,
 .file-icons [aria-label$=".css"] i::before,
@@ -80,6 +77,7 @@
 .file-icons [aria-label$=".vue"] i::before,
 .file-icons [aria-label$=".xml"] i::before,
 .file-icons [aria-label$=".yml"] i::before,
+.file-icons [aria-label$=".yaml"] i::before,
 .file-icons [aria-label$=".tsx"] i::before,
 .file-icons [aria-label$=".ts"] i::before
 { content: 'code' }
@@ -87,12 +85,17 @@
 /* #999 - Executable */
 
 .file-icons [aria-label$=".apk"] i::before,
-.file-icons [aria-label$=".bat"] i::before,
 .file-icons [aria-label$=".exe"] i::before,
-.file-icons [aria-label$=".jar"] i::before,
-.file-icons [aria-label$=".ps1"] i::before,
-.file-icons [aria-label$=".sh"] i::before
+.file-icons [aria-label$=".jar"] i::before
 { content: 'web_asset' }
+
+.file-icons [aria-label$=".sh"] i::before,
+.file-icons [aria-label$=".bash"] i::before,
+.file-icons [aria-label$=".ps1"] i::before
+{ content: "\F018D"; font-family: "Material Design Icons"  }
+.file-icons [aria-label$=".cmd"] i::before,
+.file-icons [aria-label$=".bat"] i::before
+{ content: "\F05B3"; font-family: "Material Design Icons"  }
 
 /* #999 - Installer */
 
@@ -127,10 +130,7 @@
 .file-icons [aria-label$=".wim"] i::before
 { content: 'album' }
 
-/* 绘图 */
-.file-icons [aria-label$=".excalidraw"] i::before,
-.file-icons [aria-label$=".draw"] i::before
-{ content: 'draw' }
+
 
 /* #999 - Font */
 
@@ -232,20 +232,6 @@
 .file-icons [aria-label$=".draw"] i
 { color: var(--icon-violet) }
 
-.file-icons [aria-label$=".md"] i::before {
-    content: "";
-    display: inline-block;
-    width: 1em;
-    height: 1em;
-
-    mask: url('../img/MdiLanguageMarkdownOutline.svg') no-repeat center;
-    mask-size: contain;
-    -webkit-mask: url('../img/MdiLanguageMarkdownOutline.svg') no-repeat center;
-    -webkit-mask-size: contain;
-
-    background-color: currentColor;
-}
-
 /* Overrides */
 
 .file-icons [data-dir=true] i { color: var(--icon-blue) }
@@ -260,18 +246,24 @@
 .file-icons [aria-label$=".workflow.yml"] i::before { content: 'api' }
 
 .file-icons [aria-label$=".act"] i { color: var(--icon-blue) }
-.file-icons [aria-label$=".act"] i::before { content: 'api' }
+
 
 /* 思维导图：数据就是 JSON，图标与颜色跟 .json 保持一致 */
 .file-icons [aria-label$=".mind"] i { color: var(--icon-blue) }
-.file-icons [aria-label$=".mind"] i::before { content: 'code' }
 
 /* 时间轴：图标与颜色跟 .json 保持一致 */
 .file-icons [aria-label$=".timeline"] i { color: var(--icon-blue) }
-.file-icons [aria-label$=".timeline"] i::before { content: 'code' }
+
 
 .file-icons [aria-label$=".url"] i { color: var(--icon-blue) }
 .file-icons [aria-label$=".url"] i::before { content: 'link' }
+
+.file-icons [aria-label$="Dockerfile"] i { color: var(--icon-blue) }
+.file-icons [aria-label$="Dockerfile"] i::before { content: "\F0868"; font-family: "Material Design Icons" }
+
+.file-icons [aria-label$="Makefile"] i { color: var(--icon-blue) }
+.file-icons [aria-label$="Makefile"] i::before { content: "\F0AFA"; font-family: "Material Design Icons" }
+
 
 
 

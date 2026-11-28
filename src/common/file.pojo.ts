@@ -21,7 +21,7 @@ export enum FileTypeEnum {
     uncompress = "uncompress", // 压缩文件
     md = "md",
     excalidraw = "excalidraw",
-    draw = "draw",
+    // draw = "draw",
     /** 思维导图文件 */
     mind = "mind",
     /** 时间轴文件 */

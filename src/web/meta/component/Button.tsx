@@ -45,7 +45,7 @@ export function ButtonText(props:{text:string,clickFun?:()=>void}) {
     />)
 }
 
-export function ActionButton(props:{icon?:MaterialIcon,title:string,onClick?:(event?:any)=>void,tip?:any,selected?:boolean,key?:any}) {
+export function ActionButton(props:{icon?:MaterialIcon|icon_mdi_key,title:string,onClick?:(event?:any)=>void,tip?:any,selected?:boolean,key?:any}) {
     return (
         <div className="action" title={props.title} onClick={props.onClick}>
             {
@@ -136,6 +136,22 @@ export default function Switch({
     );
 }
 
-export function Icon(props:{icon: MaterialIcon|'',style?:any,aria_label?:string,not_use_icon_style?:boolean}) {
-    return <i className={`material-icons ${props.not_use_icon_style?"":"icon"}`} aria-label={props.aria_label} data-icon={props.icon} style={{...props.style}}>{props.icon}</i>
+export  type icon_mdi_key = "act"|"rename" ;
+
+const icon_mdi_map:Record<icon_mdi_key,string> = {
+    "act":"F1C26",
+    "rename":"F060E",
+}
+
+export function Icon(props:{icon: MaterialIcon|icon_mdi_key|'',style?:any,aria_label?:string,not_use_icon_style?:boolean}) {
+    const mdi_code = icon_mdi_map[props.icon as icon_mdi_key];
+    if (mdi_code) {
+        return <i
+            className={`mdi-icon ${props.not_use_icon_style?"":"icon"}`}
+            aria-label={props.aria_label} data-icon={props.icon} style={{...props.style}}
+        >{String.fromCodePoint(parseInt(mdi_code, 16))}</i>
+    }
+    return <i
+        className={`material-icons ${props.not_use_icon_style?"":"icon"}`}
+        aria-label={props.aria_label} data-icon={props.icon} style={{...props.style}}>{props.icon}</i>
 }

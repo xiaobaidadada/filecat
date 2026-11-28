@@ -72,7 +72,8 @@
 }
 
 
-.material-icons.icon  {
+.material-icons.icon,
+.mdi-icon.icon {
     color: var(--action);
 }
 /* ============================================

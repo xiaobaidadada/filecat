@@ -59,6 +59,8 @@ const format_map = new Map<string, FileTypeEnum>([
     ["fb2", FileTypeEnum.ebook],
     ["fbz", FileTypeEnum.ebook],
     ["cbz", FileTypeEnum.ebook],
+    ["excalidraw",FileTypeEnum.excalidraw],
+    ["draw",FileTypeEnum.excalidraw],
 ]);
 // const txt = new Set(["txt","ts","js","act","py","text","log","bash","sh","java"]);
 const ExtBeautify = new Set(["js","mjs","json","html","htm","css","xml"]);
@@ -78,8 +80,6 @@ export function getFileFormat(filename:string): FileTypeEnum {
         return FileTypeEnum.uncompress;
     } else if(image_list.has(extension)) {
         return FileTypeEnum.image;
-    } else if (extension === FileTypeEnum.excalidraw || extension === FileTypeEnum.draw) {
-        return FileTypeEnum.excalidraw;
     } else if (extension === FileTypeEnum.mind) {
         return FileTypeEnum.mind;
     } else if (extension === FileTypeEnum.timeline) {

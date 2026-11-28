@@ -1,6 +1,6 @@
 {
   "name": "filecat",
-  "version": "7.35.0",
+  "version": "7.35.1",
   "description": "A self-hosted Web File browser and lightweight server management tool.",
   "author": "xiaobaidadada",
   "repository": {
@@ -44,8 +44,8 @@
     "@xiaobaidadada/node-pty-prebuilt": "^1.1.0",
     "@xiaobaidadada/node-tuntap2-wintun": "^3.0.2",
     "@xiaobaidadada/ssh2-prebuilt": "^1.16.0",
-    "better-sqlite3": "^12.6.2",
     "7zip-min": "^3.0.3",
+    "better-sqlite3": "^12.6.2",
     "node-libsmb2": "1.4.2",
     "node-process-watcher": "^1.7.7"
   },
@@ -58,6 +58,7 @@
     "@babel/preset-typescript": "^8.0.1",
     "@excalidraw/excalidraw": "^0.18.1",
     "@larksuiteoapi/node-sdk": "^1.68.0",
+    "@mdi/font": "^7.4.47",
     "@microsoft/fetch-event-source": "^2.0.1",
     "@office-kit/docx": "^0.2.2",
     "@office-kit/docx-editor": "^0.1.2",

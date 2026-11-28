@@ -240,3 +240,15 @@
 .material-icons {
   font-size: 1.5rem;
 }
+
+.mdi-icon {
+  font-family: "Material Design Icons";
+  font-size: 1.5rem;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1;
+  display: inline-block;
+  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

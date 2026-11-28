@@ -42,3 +42,6 @@
 @import "./cron.css";
 @import "./toolbox.css";
 /*@import "./themes/dark.css";*/
+
+/*https://pictogrammers.com/library/mdi/icon/file-pdf-box/ mdi扩充库 */
+@import '@mdi/font/css/materialdesignicons.min.css';
