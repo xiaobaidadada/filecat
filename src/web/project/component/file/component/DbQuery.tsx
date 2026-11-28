@@ -209,6 +209,7 @@ export default function DbQuery() {
 
     // 跳转到 SQL 预设设置独立页面
     const goPresetSetting = () => {
+        set_sqlite_query_context({...sqlite_query_context, open: false});
         navigate(routerConfig.sql_preset_setting_page);
     };
 

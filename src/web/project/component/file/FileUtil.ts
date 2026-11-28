@@ -591,7 +591,9 @@ export const user_click_file = () => {
         readonly?: boolean,
         // 强制用指定的编辑器打开，覆盖按扩展名推断的类型
         mode?: open_mode,
-        close?: () => any
+        close?: () => any,
+        // 大文件确认通过、真正打开后触发（双击入口用它写 url 参数）
+        on_opened?: () => any
     }):Promise<boolean> => {
         const ab_dir_path = UserBaseInfo.get_now_dir(user_base_info)
 
@@ -604,8 +606,7 @@ export const user_click_file = () => {
                     setShowPrompt({open: false, handle: null});
                     param.ignore_size = true;
                     click_file(param);
-                }
-            })
+                }            })
             return false;
         }
         const {name, context} = param;
@@ -624,6 +625,7 @@ export const user_click_file = () => {
                 name,
                 close: param.close,
             });
+            param.on_opened?.();
             return true;
         }
         if (mode === "md") {
@@ -634,34 +636,42 @@ export const user_click_file = () => {
                 readonly: param.readonly,
                 close: param.close,
             });
+            param.on_opened?.();
             return true;
         }
         if (mode === "excalidraw") {
             set_excalidraw_editor({url, name, close: param.close});
+            param.on_opened?.();
             return true;
         }
         if (mode === "mind") {
             set_mind_editor({url, name, close: param.close});
+            param.on_opened?.();
             return true;
         }
         if (mode === "timeline") {
             set_timeline_editor({url, name, close: param.close});
+            param.on_opened?.();
             return true;
         }
         if (mode === "excel") {
             set_excel_editor({url, name, close: param.close});
+            param.on_opened?.();
             return true;
         }
         if (mode === "docx") {
             set_docx_editor({url, name, close: param.close});
+            param.on_opened?.();
             return true;
         }
         if (mode === "pptx") {
             set_pptx_editor({url, name, close: param.close});
+            param.on_opened?.();
             return true;
         }
         if (mode === "ebook") {
             set_ebook_reader({url, name, close: param.close});
+            param.on_opened?.();
             return true;
         }
         if (mode === "preview") {
@@ -670,6 +680,7 @@ export const user_click_file = () => {
                 url: type === FileTypeEnum.image ? fileHttp.add_params(url, {mtime: param.mtime, cache: 1}) : url,
                 close: param.close
             });
+            param.on_opened?.();
             return true;
         }
         if (mode === "image_edit") {
@@ -678,6 +689,7 @@ export const user_click_file = () => {
                 name,
                 close: param.close,
             });
+            param.on_opened?.();
             return true;
         }
         if (mode === "open") {
@@ -687,6 +699,7 @@ export const user_click_file = () => {
                 return false;
             }
             window.open(target_url, '_blank');
+            param.on_opened?.();
             return true;
         }
         // 简易文本编辑器：浏览器原生 textarea，移动端输入法兼容性好
@@ -706,6 +719,7 @@ export const user_click_file = () => {
                 close: param.close
             })
             editor_data.set_value_temp(value)
+            param.on_opened?.();
             return true;
         }
         // 文本编辑器：显式指定了 model，或文件类型仅能当纯文本处理
@@ -747,6 +761,7 @@ export const user_click_file = () => {
                 close: param.close
             })
             editor_data.set_value_temp(value)
+            param.on_opened?.();
             return true;
         }
         NotyFail(param.not_type_tip ?? t("未知类型、请右键点击文件"))

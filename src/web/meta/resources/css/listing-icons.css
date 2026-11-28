@@ -26,9 +26,9 @@
 .file-icons [data-type=excalidraw] i::before { content: "\F0F49"; font-family: "Material Design Icons" }
 .file-icons [data-type=mind] i::before { content: "\F04AA"; font-family: "Material Design Icons" }
 .file-icons [data-type=timeline] i::before { content: "\F066C"; font-family: "Material Design Icons" }
-.file-icons [data-type=excel] i::before { content: 'table_chart' }
-.file-icons [data-type=docx] i::before { content: "\F1392"; font-family: "Material Design Icons" }
-.file-icons [data-type=pptx] i::before { content: "\F1390"; font-family: "Material Design Icons" }
+.file-icons [data-type=excel] i::before { content: "\F021C"; font-family: "Material Design Icons" }
+.file-icons [data-type=docx] i::before { content: "\F022D"; font-family: "Material Design Icons" }
+.file-icons [data-type=pptx] i::before { content: "\F0429"; font-family: "Material Design Icons" }
 .file-icons [data-type=ebook] i::before { content: 'book' }
 .file-icons [data-type=act] i::before { content: "\F1C26"; font-family: "Material Design Icons" }
 .file-icons [data-type=dev] i::before { content: 'power' }
@@ -49,9 +49,9 @@
 /*.file-icons [aria-label$=".db"] i::before,*/
 /*.file-icons [aria-label$=".odb"] i::before,*/
 .file-icons [aria-label$=".ods"] i::before,
-.file-icons [aria-label$=".xls"] i::before,
-.file-icons [aria-label$=".xlsx"] i::before,
-.file-icons [aria-label$=".xlsm"] i::before,
+/*.file-icons [aria-label$=".xls"] i::before,*/
+/*.file-icons [aria-label$=".xlsx"] i::before,*/
+/*.file-icons [aria-label$=".xlsm"] i::before,*/
 .file-icons [aria-label$=".gcfg"] i::before
 { content: 'border_all' }
 
