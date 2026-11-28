@@ -24,7 +24,7 @@ export const use_auth_check = () => {
         if (v !== undefined) {
             return v;
         }
-        if (user_base_info?.user_data?.is_root) return true;
+        if (user_base_info?.user_data?.is_root || user_base_info?.user_data?.is_admin) return true;
         for (const v of (user_base_info.user_data?.auth_list ?? [])) {
             if (v === auth) {
                 auth_key_map.set(auth, true);

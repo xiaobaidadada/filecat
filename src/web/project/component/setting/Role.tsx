@@ -174,7 +174,7 @@ export function Role() {
                             <TextTip>{item.role_note}</TextTip>,
                             <div>
                                 <ActionButton icon={"edit"} title={t("编辑")} onClick={() => edit(item)}/>
-                                {!item.is_root && <ActionButton icon={"delete"} title={t("删除")} onClick={() => delete_user_api(item.role_id)}/>}
+                                {!item.is_root || !item.is_admin && <ActionButton icon={"delete"} title={t("删除")} onClick={() => delete_user_api(item.role_id)}/>}
                             </div>,
                         ];
                         return new_list;

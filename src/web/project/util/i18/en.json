@@ -1413,5 +1413,6 @@
   "下一页": "Next page",
   "电子书阅读器": "E-book Reader",
   "hide_ver": "Hide Version Info",
-  "简易文本编辑器": "Simple Text Editor"
+  "简易文本编辑器": "Simple Text Editor",
+  "is_admin": "Administrator"
 }

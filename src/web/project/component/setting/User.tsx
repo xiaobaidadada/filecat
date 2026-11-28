@@ -3,7 +3,7 @@ import {Column, Dashboard, Row} from "../../../meta/component/Dashboard";
 import {Card, CardFull, StatusCircle, TextTip} from "../../../meta/component/Card";
 import {ActionButton, ButtonText} from "../../../meta/component/Button";
 import {Table} from "../../../meta/component/Table";
-import {InputText, Select} from "../../../meta/component/Input";
+import {InputCheckbox, InputText, Select} from "../../../meta/component/Input";
 import {useTranslation} from "react-i18next";
 import { userHttp} from "../../util/config";
 import {RCode} from "../../../../common/Result.pojo";
@@ -46,6 +46,7 @@ export function User() {
     const [auth_list,set_auth_list] = useState([]);
     const [note, set_note] = useState("");
     const [is_root, set_is_root] = useState(false);
+    const [is_admin, set_is_admin] = useState(false);
     const [user_id, set_user_id] = useState("");
     const [bind_role_id, set_bind_role_id] = useState("");
 
@@ -118,6 +119,7 @@ export function User() {
         set_auth_list(item?.auth_list??[]);
         set_note(item?.note??"");
         set_is_root(item?.is_root??false);
+        set_is_admin(item?.is_admin??false);
         set_user_id(item?.id??"");
         if(item?.bind_role_id) {
             selete_role(item.bind_role_id,item.auth_list??[])
@@ -171,7 +173,7 @@ export function User() {
     }
 
     const is_disable= (auth:UserAuth)=> {
-        if(is_root === true) return true;
+        if(is_root === true || is_admin === true) return true;
         if(bind_role_id) {
             const role = role_map.get(bind_role_id);
             if(role) {
@@ -182,7 +184,7 @@ export function User() {
     }
 
     const is_selected= (auth:UserAuth,not_root?:boolean)=> {
-        if(!not_root && is_root === true) return true;
+        if(!not_root && (is_root === true || is_admin === true)) return true;
         return auth_list?.find(v => v === auth) !== undefined;
     }
     const select_auth = (auth:UserAuth)=>{
@@ -196,6 +198,15 @@ export function User() {
         } else {
             set_auth_list([auth]);
         }
+    }
+    // 分组全选：一次性把整组权限加上或去掉
+    const select_group = (auths:UserAuth[], checked:boolean)=> {
+        const next = new Set(auth_list ?? []);
+        for (const auth of auths) {
+            if (checked) next.add(auth);
+            else next.delete(auth);
+        }
+        set_auth_list(Array.from(next));
     }
     const create_user = ()=>{
         set_is_create(true);
@@ -234,6 +245,7 @@ export function User() {
         user_data.not_access_cmd = not_access_cmd;
         user_data.auth_list = auth_list;
         user_data.bind_role_id = bind_role_id;
+        user_data.is_admin = is_admin;
         return user_data;
     }
     const create_user_api = async ()=> {
@@ -310,7 +322,7 @@ export function User() {
                             <TextTip>{item.note}</TextTip>,
                             <div>
                                 <ActionButton icon={"edit"} title={t("编辑")} onClick={() => edit(item)}/>
-                                {!item.is_root && <ActionButton icon={"delete"} title={t("删除")} onClick={() => delete_user_api(item.username)}/>}
+                                {!item.is_root && !item.is_admin && <ActionButton icon={"delete"} title={t("删除")} onClick={() => delete_user_api(item.username)}/>}
                             </div>,
                         ];
                         return new_list;
@@ -460,7 +472,14 @@ export function User() {
 
                         {/*<p className="small">{t("tag_pub")}</p>*/}
 
-                        <Permission is_disable={is_disable} is_selected={is_selected} select_auth={select_auth}/>
+                        <InputCheckbox
+                            context={t("is_admin")}
+                            is_disable={is_root}
+                            selected={is_root || is_admin}
+                            onchange={() => set_is_admin(!is_admin)}
+                        />
+
+                        <Permission is_disable={is_disable} is_selected={is_selected} select_auth={select_auth} select_group={select_group}/>
                         <label>{t("备注")}</label>
                         <InputText value={note} handleInputChange={(value) => set_note(value)}/>
                     </Card>

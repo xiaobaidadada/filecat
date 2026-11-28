@@ -283,7 +283,7 @@ export class Ai_AgentController {
     async admin_session_action(@Req() ctx, @Body() data: any) {
         const user = userService.get_user_info_by_token(ctx.headers.authorization);
         // 仅超级管理员可用
-        if (!user?.is_root) throw "no permission";
+        if (!user?.is_root && !user?.is_admin) throw "no permission";
         const action = `${data?.action ?? ""}`;
         const mem = aiAgentMemoryService;
         // 定位会话属主：显式传了 user_id 就用它，否则按 session_id 反查
@@ -726,7 +726,7 @@ export class Ai_AgentController {
         if (!record) return null;
         const user = userService.get_user_info_by_token(token);
         // root 可以管理所有进程；普通用户只能碰自己会话下的进程
-        if (user?.is_root) return record;
+        if (user?.is_root || user?.is_admin) return record;
         const owner = aiAgentMemoryService.find_owner_by_session_id(record.session_id);
         if (!owner || `${owner}` !== `${user?.id}`) return null;
         return record;
@@ -741,7 +741,7 @@ export class Ai_AgentController {
         const ctx = data.context || {};
         // 普通用户只能看到自己会话下的进程，避免跨用户窥探他人命令
         let processes = backgroundProcessManager.listProcesses(ctx.session_id || undefined);
-        if (!user?.is_root) {
+        if (!user?.is_root && !user?.is_admin) {
             processes = processes.filter((it) => {
                 const owner = aiAgentMemoryService.find_owner_by_session_id(it.session_id);
                 return owner && `${owner}` === `${user?.id}`;

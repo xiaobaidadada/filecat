@@ -62,6 +62,7 @@ export class UserService {
             md_editor_theme: user.md_editor_theme,
             auth_list: user.auth_list,
             is_root: user.is_root,
+            is_admin: user.is_admin,
             folder_items: user.folder_items,
             folder_item_now: user.folder_item_now,
             protection_directory: user.protection_directory,
@@ -562,7 +563,7 @@ export class UserService {
     }
 
     public have_user_auth_by_data(user_data:UserData, auth: UserAuth, auto_throw = true) {
-        if(user_data.is_root) return true;
+        if(user_data.is_root || user_data.is_admin) return true;
         const v = user_data?.auth_list.find(v => v === auth);
         if (auto_throw && !v) throw "no permission";
         return !!v;
@@ -573,7 +574,7 @@ export class UserService {
         root_check?:boolean // 为 true 是连root都要检查
     }) {
         const user_data = this.get_user_info_by_user_id(user_id);
-        if(param?.root_check && user_data.is_root) {
+        if(param?.root_check && (user_data.is_root || user_data.is_admin)) {
             return true;
         }
         const v = user_data?.auth_list.find(v => v === auth);

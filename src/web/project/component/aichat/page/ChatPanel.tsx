@@ -86,7 +86,7 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
 
     // ===== 全局/持久化状态 =====
     const [user_base_info] = useAtom($stroe.user_base_info);
-    const is_root = !!user_base_info?.user_data?.is_root;
+    const is_root = !!user_base_info?.user_data?.is_root || user_base_info?.user_data?.is_admin;
     const [ai_session_collapsed, set_ai_session_collapsed] = useAtom($stroe.ai_session_collapsed);
     const [ai_bg_expanded, set_ai_bg_expanded] = useAtom($stroe.ai_bg_expanded);
     const [prompt_card, set_prompt_card] = useAtom($stroe.prompt_card);

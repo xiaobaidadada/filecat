@@ -8,6 +8,8 @@ export function Permission(props:{
     is_disable:(auth: UserAuth) => boolean;
     is_selected :(auth: UserAuth,not_root?:boolean)=>boolean; //not_root root 也要选中
     select_auth:(auth: UserAuth) => void;
+    // 分组全选：把该组权限一次性设置成选中/取消
+    select_group?:(auths: UserAuth[], checked: boolean) => void;
 }) {
     const {t, i18n} = useTranslation();
     const [user_base_info,setUser_base_info] = useAtom($stroe.user_base_info);
@@ -141,9 +143,27 @@ export function Permission(props:{
     ];
 
     return (<React.Fragment>
-        {list.map((group, i) => (
+        {list.map((group, i) => {
+            // 分组全选状态：可勾选的项全部选中即为全选，任一项可勾选即允许操作
+            const enabled_items = group.list.filter(item => item.noDisable || !props.is_disable(item.permission));
+            const all_checked = enabled_items.length > 0 && enabled_items.every(item => props.is_selected(item.permission, item.noDisable));
+            return (
             <div key={i}>
-                <h3>{group.title}</h3>
+                <h3>
+                    {props.select_group && enabled_items.length > 0 && (
+                        <input
+                            type="checkbox"
+                            checked={all_checked}
+                            onChange={() => {
+                                props.select_group(
+                                    enabled_items.map(item => item.permission),
+                                    !all_checked
+                                );
+                            }}
+                        />
+                    )}
+                    {group.title}
+                </h3>
 
                 {group.list.map((item, j) => {
 
@@ -169,6 +189,7 @@ export function Permission(props:{
                     );
                 })}
             </div>
-        ))}
+            );
+        })}
     </React.Fragment>)
 }
