@@ -170,7 +170,7 @@ export type FileTreeList = FileTree[];
 
 export class LogViewerPojo {
     path: string;
-    token: string;
+
     position: number = 0; // 文件读取的偏移位置
     line: number = 1000; // 读取一千行
     once_max_size: number = 1024 * 60; // 一次读取最大的字节数 60 KB
@@ -209,22 +209,24 @@ export interface FileInfo {
     /** 是否是软链接 */
     isSymbolicLink: boolean;
 
-    /** 创建时间（格式化后的字符串） */
-    createdAt: number;
+    /** 创建时间（格式化后的字符串）；网盘等远端挂载拿不到该信息 */
+    createdAt?: number;
 
     /** 最后修改时间 */
-    modifiedAt: number;
+    modifiedAt?: number;
 
-    /** 最后访问时间 */
-    accessedAt: number;
+    /** 最后访问时间；网盘等远端挂载拿不到该信息 */
+    accessedAt?: number;
 
-    /** 文件 mode 原始值 */
-    mode: number;
+    /** 文件 mode 原始值；网盘等远端挂载拿不到该信息 */
+    mode?: number;
 
     /** 可读权限字符串 (rwxr-xr-x) */
     // permissions: string;
 
-    uid:number
+    /** 文件所有者 id；网盘等远端挂载拿不到该信息 */
+    uid?: number
 
-    uname:string
+    /** 文件所有者名称；网盘等远端挂载拿不到该信息 */
+    uname?: string
 }

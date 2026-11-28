@@ -429,7 +429,6 @@ export function useUpdateUrlParams() {
 const preview_file_type_list = ["text",
     FileTypeEnum.md,
     FileTypeEnum.excalidraw,
-    FileTypeEnum.draw,
     FileTypeEnum.mind,
     FileTypeEnum.timeline,
     FileTypeEnum.excel,
@@ -446,7 +445,7 @@ export function is_preview_file(name: string) {
 export function get_open_mode_by_type(type: FileTypeEnum | undefined): open_mode | undefined {
     if (type === FileTypeEnum.md) return "md";
     if (type === FileTypeEnum.text || type === FileTypeEnum.workflow_act) return "text";
-    if (type === FileTypeEnum.excalidraw || type === FileTypeEnum.draw) return "excalidraw";
+    if (type === FileTypeEnum.excalidraw ) return "excalidraw";
     // 思维导图直接进 Studio 打开
     if (type === FileTypeEnum.mind) return "mind";
     // 时间轴直接进 Studio 打开
@@ -723,7 +722,7 @@ export const user_click_file = () => {
             let m = param.model;
             if (type === FileTypeEnum.workflow_act) {
                 m = "ace/mode/yaml"
-            } else if (type === FileTypeEnum.draw || type === FileTypeEnum.excalidraw || type === FileTypeEnum.mind || type === FileTypeEnum.timeline) {
+            } else if (type === FileTypeEnum.excalidraw || type === FileTypeEnum.mind || type === FileTypeEnum.timeline) {
                 m = "ace/mode/json"
             }
             setEditorSetting({

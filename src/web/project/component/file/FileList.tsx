@@ -267,7 +267,7 @@ export default function FileList() {
         if (mode === "log") {
             set_file_log({
                 show: true,
-                fileName: name,
+                path: `${getRouterAfter('file', getRouterPath())}${name}`,
                 encoding: searchParams.get("preview_log_enc") ?? 'utf8',
                 wrap: (searchParams.get("preview_log_wrap") as 'wrap' | 'nowrap') ?? 'wrap',
                 close,

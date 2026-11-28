@@ -5,6 +5,7 @@ import {MountMatch} from "../mount/mount.pojo";
 import {FileDriver} from "../mount/driver/file_driver";
 import {dir_mount_info, FileItemData, FileTypeEnum, PathResolution} from "../../../common/file.pojo";
 import {norm_mount_path} from "../mount/driver/file_driver_type";
+import {FileUtil} from "./FileUtil";
 
 /**
  * 挂载与本地路径之间的统一适配层。
@@ -259,4 +260,102 @@ export async function stream_to_buffer(stream: Readable, max = 32 * 1024 * 1024)
         }
     }
     return Buffer.concat(chunks);
+}
+
+/**
+ * 按字节偏移读取一段内容，返回实际读到的字节数（最多 len 个）。
+ *
+ * 本地与挂载走同一签名：本地用文件句柄的定位读，挂载用驱动的 range 读，
+ * 供日志查看器这类需要随机定位的场景使用。
+ */
+export async function read_at(abs_path: string, position: number, len: number): Promise<Buffer> {
+    if (len <= 0) {
+        return Buffer.alloc(0);
+    }
+    const res = resolve_local_path(abs_path);
+    if (res.match) {
+        const {driver, inner_path} = require_driver(res.real_path);
+        const stream = await driver.read(inner_path, [position, position + len - 1]);
+        const buf = await stream_to_buffer(stream, len);
+        return buf.subarray(0, len);
+    }
+    const handle = await FileUtil.open(abs_path, "r");
+    try {
+        const buffer = Buffer.alloc(len);
+        const {bytesRead} = await handle.read(buffer, 0, len, position);
+        return buffer.subarray(0, bytesRead);
+    } finally {
+        await handle.close();
+    }
+}
+
+/** 取文件字节大小；本地与挂载统一入口 */
+export async function file_size(abs_path: string): Promise<number> {
+    const res = resolve_local_path(abs_path);
+    if (res.match) {
+        const {driver, inner_path} = require_driver(res.real_path);
+        const info = await driver.stat(inner_path);
+        if (!info) {
+            throw new Error("路径不存在");
+        }
+        return Number(info.size ?? 0);
+    }
+    const stat = await FileUtil.statSync(abs_path);
+    return stat.size;
+}
+
+/** 只读文件句柄：与 fs.promises.FileHandle 的 read/close 签名一致，本地与挂载可互换 */
+export interface ReadHandle {
+    /** 从 position 处读取最多 length 字节写入 buffer 的 offset 处 */
+    read(buffer: Buffer, offset: number, length: number, position: number): Promise<{bytesRead: number}>;
+
+    close(): Promise<void>;
+}
+
+/**
+ * 以只读方式打开文件，返回统一的句柄。
+ *
+ * 本地直接返回 fs 的 FileHandle（原本就是这个用法），
+ * 挂载则用驱动的 range 读模拟出同样的定位读语义，
+ * 这样日志查看器这类需要随机定位的代码无需区分挂载与本地。
+ */
+export async function open_read(abs_path: string): Promise<ReadHandle> {
+    const res = resolve_local_path(abs_path);
+    if (!res.match) {
+        return FileUtil.open(abs_path, "r");
+    }
+    const {driver, inner_path} = require_driver(res.real_path);
+    const info = await driver.stat(inner_path);
+    if (!info) {
+        throw new Error("路径不存在");
+    }
+    // 按 offset 分段取，单次请求不超过这个块大小，避免远端不接受超大 Range
+    const chunk = 64 * 1024;
+    const total = Number(info.size ?? 0);
+    return {
+        async read(buffer: Buffer, offset: number, length: number, position: number) {
+            if (length <= 0 || position >= total) {
+                return {bytesRead: 0};
+            }
+            // 请求范围不能超过文件末尾，否则远端会因 Range 越界而报错
+            const end = Math.min(position + length - 1, total - 1);
+            let bytesRead = 0;
+            let cursor = position;
+            while (cursor <= end) {
+                const seg_end = Math.min(cursor + chunk - 1, end);
+                const stream = await driver.read(inner_path, [cursor, seg_end]);
+                const buf = await stream_to_buffer(stream, seg_end - cursor + 1);
+                if (buf.length === 0) {
+                    break;
+                }
+                buf.copy(buffer, offset + bytesRead, 0, buf.length);
+                bytesRead += buf.length;
+                cursor += buf.length;
+            }
+            return {bytesRead};
+        },
+        async close() {
+            // 每次 read 都是独立的 range 请求，没有长连接需要释放
+        },
+    };
 }

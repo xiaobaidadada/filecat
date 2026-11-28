@@ -3,11 +3,12 @@ import React, {useEffect, useRef, useState} from 'react'
 import {CmdType, WsData} from "../../../../../common/frame/WsData";
 import {ws} from "../../../util/ws";
 import { useAtom } from 'jotai';
+import {getDefaultStore} from "jotai";
 import {$stroe} from "../../../util/store";
+import {to_remote_dir_path} from "../FileUtil";
 import Header from "../../../../meta/component/Header";
 import {ActionButton} from "../../../../meta/component/Button";
 import {LogViewerPojo} from "../../../../../common/file.pojo";
-import {getRouterAfter, getRouterPath} from "../../../util/WebPath";
 import {NotyFail, NotyWaring} from "../../../util/noty";
 import {InputTextIcon} from "../../../../meta/component/Input";
 import {useTranslation} from "react-i18next";
@@ -115,6 +116,7 @@ export default function LogViewer(props) {
     }
 
     const send = async () => {
+        req.path = to_remote_dir_path(shellShow.path, getDefaultStore().get($stroe.current_mount));
         req.encoding = shellShow.encoding;
         req.context = '';
         const data = await ws.sendData(CmdType.log_viewer, req);
@@ -155,6 +157,7 @@ export default function LogViewer(props) {
         if (open_watch) return;
         open_watch = true;
         set_progress(100);
+        req.path = to_remote_dir_path(shellShow.path, getDefaultStore().get($stroe.current_mount));
         ws.addMsg(CmdType.log_viewer_watch, (wsData: WsData<LogViewerPojo>) => {
             const pojo = wsData.context as LogViewerPojo;
             if (!pojo) {
@@ -280,8 +283,6 @@ export default function LogViewer(props) {
 
 
         req.line = history_max_line;
-        req.path = `${getRouterAfter('file', getRouterPath())}${shellShow.fileName}`;
-        req.token = localStorage.getItem("token");
 
         // insert_v2(`12
         // 2321888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888
@@ -442,7 +443,7 @@ export default function LogViewer(props) {
                     }}/>,
                     <div key={2} style={{
                         width: '4rem'
-                    }}><LongText context={shellShow.fileName}/></div>,
+                    }}><LongText context={shellShow.path?.split('/').pop()}/></div>,
                     <React.Fragment key={3}> <InputTextIcon handleEnterPress={search_file} placeholder={t("回车搜索整个文件")}
                                                             icon={"search"} value={search} handleInputChange={(v) => {
                         set_search(v)

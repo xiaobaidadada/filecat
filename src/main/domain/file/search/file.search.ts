@@ -27,7 +27,7 @@ export function search_file(data: WsData<LogViewerPojo>) {
         return;
     }
     const pojo = data.context as LogViewerPojo;
-    const root_path = settingService.getFileRootPath(pojo.token);
+    const root_path = settingService.getFileRootPath(data.wss.token);
     const file_path = path.join(root_path, decodeURIComponent(pojo.path));
     userService.check_user_path(wss.token, file_path)
     // 获取文件的元数据

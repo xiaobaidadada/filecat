@@ -89,6 +89,8 @@ import {
     is_mounted,
     is_dir_item,
     assert_not_mount_root,
+    open_read,
+    file_size,
 } from "./mount_adapter";
 import {FileItemData} from "../../../common/file.pojo";
 import {pipeline} from "stream/promises";
@@ -151,6 +153,24 @@ export class FileService  {
             sysPath = path.join(root_path, sysPath);
         }
         userService.check_user_path(token, sysPath)
+        // 挂载接管：远端协议只能提供名称/大小/修改时间，其余字段留空由前端隐藏
+        const mount_res = resolve_local_path(sysPath);
+        if (mount_res.match) {
+            const {driver, inner_path} = require_driver(mount_res.real_path);
+            const info = await driver.stat(inner_path);
+            if (!info) {
+                throw new Error("路径不存在");
+            }
+            const mtime = info.mtime ? new Date(info.mtime).getTime() : undefined;
+            return {
+                name: info.name,
+                path: sysPath,
+                size: Number(info.size ?? 0),
+                isFile: info.type !== FileTypeEnum.folder,
+                isSymbolicLink: Boolean(info.isLink),
+                modifiedAt: mtime,
+            };
+        }
         const stat = await FileUtil.statSync(sysPath);
         return {
             name:  path.basename(sysPath),
@@ -1012,6 +1032,10 @@ export class FileService  {
     public async get_folder_info(fpath: string, token, wss: Wss) {
         const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(fpath));
         userService.check_user_path(token, sysPath);
+        // 挂载目录的统计要逐个远端请求，代价过高，直接不统计，前端保持无大小
+        if (resolve_local_path(sysPath).match) {
+            return;
+        }
         node_process_watcher?.on_folder_size(sysPath, (file_num: number, total_size: number) => {
             wss.send(CmdType.folder_size_info, [file_num, total_size]);
         });
@@ -2619,7 +2643,7 @@ export class FileService  {
         // 开始查找
         let linesRead = 0; // 行数
         let haveReadSize = 0; // 已经读取的字节数
-        const fd = await FileUtil.open(file_path, "r");
+        const fd = await open_read(file_path);
         let max_count = 100;
         while (haveReadSize < pojo.once_max_size) {
             if (max_count <= 0) {
@@ -2692,7 +2716,7 @@ export class FileService  {
      * @param max_len 往后最长的距离
      */
     async find_back_enter_index(pojo: LogViewerPojo, file_path, max_len = 10240) {
-        const fd = await FileUtil.open(file_path, "r");//fs.openSync(file_path, "r");
+        const fd = await open_read(file_path);
         let buffer_len = max_len;
         if (pojo.position < buffer_len) {
             buffer_len = pojo.position; // 全部读完
@@ -2734,7 +2758,7 @@ export class FileService  {
         // 开始查找
         let linesRead = 0; // 行数
         let haveReadSize = 0; // 已经读取的字节数
-        const fd = await FileUtil.open(file_path, "r"); // fs.openSync(file_path, "r");
+        const fd = await open_read(file_path);
         let buffer_len = 10240;
         let max_count = 100;
         while (haveReadSize < pojo.once_max_size) {
@@ -2806,13 +2830,14 @@ export class FileService  {
         pojo.context_list = [];
         pojo.context_position_list = [];
         pojo.context_start_position_list = [];
-        const root_path = settingService.getFileRootPath(pojo.token);
-        const file_path = path.join(root_path, decodeURIComponent(pojo.path));
+        const root_path = settingService.getFileRootPath((data.wss as Wss).token);
+        let file_path = decodeURIComponent(pojo.path);
+        if (!isAbsolutePath(file_path)) {
+            file_path = path.join(root_path, file_path);
+        }
         userService.check_user_path((data.wss as Wss).token, file_path)
         // 获取文件的元数据
-        const stats = await FileUtil.statSync(file_path);
-        // 文件当前的最大大小
-        const fileSize = stats.size;
+        const fileSize = await file_size(file_path);
         pojo.max_size = fileSize;
         if ((pojo.position <= 0 && pojo.back) || (!pojo.back && pojo.position >= fileSize)) {
             pojo.context = '';
@@ -2843,8 +2868,15 @@ export class FileService  {
         pojo.context_position_list = [];
         pojo.context_start_position_list = [];
         const root_path = settingService.getFileRootPath(data.wss.token);
-        const file_path = path.join(root_path, decodeURIComponent(pojo.path));
+        let file_path = decodeURIComponent(pojo.path);
+        if (!isAbsolutePath(file_path)) {
+            file_path = path.join(root_path, file_path);
+        }
         userService.check_user_path(wss.token, file_path)
+        // 挂载目录拿不到文件变更事件（远端协议不推送），跳过实时监听，前端保持手动刷新
+        if (resolve_local_path(file_path).match) {
+            return;
+        }
         // 使用 chokidar 监控文件变化
         let watcher = chokidar.watch(file_path, {
             persistent: true,  // 持续监听

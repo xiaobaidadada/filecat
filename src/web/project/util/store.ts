@@ -142,7 +142,7 @@ export const $stroe = {
         unit_name: ""
     }),
     // 日志 文件
-    log_viewer: atom<{show: boolean, fileName?: string, encoding?: string, wrap?: 'wrap' | 'nowrap', close?: () => any}>({
+    log_viewer: atom<{show: boolean, path?: string, encoding?: string, wrap?: 'wrap' | 'nowrap', close?: () => any}>({
         show: false
     }),
     // ssh工具连接信息

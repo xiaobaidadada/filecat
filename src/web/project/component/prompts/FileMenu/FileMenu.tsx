@@ -72,7 +72,6 @@ export function FileMenu() {
     // const [studio, set_studio] = useAtom($stroe.studio);
     const {click_file} = user_click_file();
     const file_open = use_file_open();
-    const [shell_file_log, set_file_log] = useAtom($stroe.log_viewer);
     const [workflow_show, set_workflow_show] = useAtom($stroe.workflow_realtime_show);
     const [prompt_card, set_prompt_card] = useAtom($stroe.prompt_card);
     const {initUserInfo} = useContext(GlobalContext);
@@ -347,10 +346,6 @@ export function FileMenu() {
                 // case common_menu_type.logviwer_ios_8859_1:
             {
                 file_open({name: showPrompt.data.filename, mode: "log", log_enc: v, log_wrap: "wrap"});
-                set_file_log({
-                    show: true, fileName: showPrompt.data.filename, encoding: v, wrap: 'wrap',
-                    close: () => file_open(null)
-                })
             }
                 break;
             case common_menu_type.logviwer_wrap:
@@ -359,13 +354,6 @@ export function FileMenu() {
                 const enc = item?.encoding ?? 'utf8';
                 const wrap = v === common_menu_type.logviwer_wrap ? 'wrap' : 'nowrap';
                 file_open({name: showPrompt.data.filename, mode: "log", log_enc: enc, log_wrap: wrap});
-                set_file_log({
-                    show: true,
-                    fileName: showPrompt.data.filename,
-                    encoding: enc,
-                    wrap,
-                    close: () => file_open(null)
-                })
             }
                 break;
             case common_menu_type.run_workflow:
