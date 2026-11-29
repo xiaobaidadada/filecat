@@ -304,6 +304,37 @@ export class FileService  {
         }
     }
 
+    /**
+     * 按绝对路径给文件列表补上分享信息，本地目录和挂载目录共用。
+     * 分享缓存是「绝对路径 -> 分享条目」，files 和 folders 的元素都带 name，
+     * 直接用所在目录的绝对路径拼出每一项的绝对路径去查。
+     */
+    private fill_share_list(result: GetFilePojo, dir_abs_path: string, token: string): void {
+        // 关掉展示开关时不加载分享信息，列表返回更快
+        if (!settingService.get_show_share_info()) return;
+        if (!result.folders?.length && !result.folders?.length)return;
+        // 没有分享权限的用户看不到分享信息，也就不必查缓存
+        if (!userService.have_user_auth(token, UserAuth.share_file, false)) return;
+        const share_path_map = settingService.get_share_path_map();
+        if (share_path_map.size === 0) return;
+        if(result.folders?.length) {
+            for (const item of result.folders) {
+                const share = share_path_map.get(path.resolve(dir_abs_path, item.name));
+                if (share) {
+                    item.share_list = share;
+                }
+            }
+        }
+        if (result.files?.length) {
+            for (const item of result.files) {
+                const share = share_path_map.get(path.resolve(dir_abs_path, item.name));
+                if (share) {
+                    item.share_list = share;
+                }
+            }
+        }
+    }
+
     public async getFile(param_path, token): Promise<Result<GetFilePojo | string>> {
         const result: GetFilePojo = {
             files: [],
@@ -323,7 +354,7 @@ export class FileService  {
         // 本地物理目录下的真实文件不再被读取
         const mount_res = resolve_local_path(sysPath);
         if (mount_res.match) {
-            return this.getFile_from_mount(mount_res, param_path);
+            return this.getFile_from_mount(mount_res, param_path, token);
         }
 
         if (!await FileUtil.access(sysPath)) {
@@ -396,6 +427,7 @@ export class FileService  {
                 })
             }
         }
+        this.fill_share_list(result, sysPath, token);
         result.mount_info = this.build_mount_info(sysPath, param_path);
         return Sucess(result);
     }
@@ -404,7 +436,7 @@ export class FileService  {
      * 挂载目录的「读目录 / 读文件」。
      * 与本地分支返回同样的结构，前端无需区分。
      */
-    private async getFile_from_mount(res: PathResolution, param_path: string): Promise<Result<GetFilePojo | string>> {
+    private async getFile_from_mount(res: PathResolution, param_path: string, token: string): Promise<Result<GetFilePojo | string>> {
         const {driver, inner_path, match} = require_driver(res.real_path);
         // 先判断是文件还是目录
         const info = await driver.stat(inner_path);
@@ -437,6 +469,7 @@ export class FileService  {
                 result.files?.push(base);
             }
         }
+        this.fill_share_list(result, res.real_path, token);
         result.mount_info = this.build_mount_info(res.real_path, param_path);
         return Sucess(result);
     }
@@ -923,7 +956,7 @@ export class FileService  {
         // 挂载接管
         const mount_res = resolve_local_path(sysPath);
         if (mount_res.match) {
-            return this.get_list_from_mount(mount_res, param_path, page_num, page_size, search);
+            return this.get_list_from_mount(mount_res, param_path, page_num, page_size, token, search);
         }
 
         let items = await FileUtil.readdirSync(sysPath);// 读取目录内容
@@ -981,6 +1014,7 @@ export class FileService  {
             }
             result.files.push(pojo)
         }
+        this.fill_share_list(result, sysPath, token);
         result.mount_info = this.build_mount_info(sysPath, param_path);
         return Sucess(result);
     }
@@ -994,6 +1028,7 @@ export class FileService  {
         param_path: string,
         page_num: number,
         page_size: number,
+        token: string,
         search?: string
     ): Promise<Result<GetFilePojo>> {
         const {driver, inner_path} = require_driver(res.real_path);
@@ -1024,6 +1059,7 @@ export class FileService  {
             }
             result.files.push(pojo);
         }
+        this.fill_share_list(result, res.real_path, token);
         result.mount_info = this.build_mount_info(res.real_path, param_path);
         return Sucess(result);
     }

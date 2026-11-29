@@ -91,6 +91,7 @@ export enum data_common_key {
     ai_agent_chat_session_store = "ai_agent_chat_session_store",
     share_file_list_key = "share_file_list_key",
     share_file_list_key_download_statics = "share_file_list_key_download_statics",
+    share_file_share_setting = "share_file_share_setting",
     tcp_proxy_server_base = "tcp_proxy_server_base",
     // 服务器的客户端配置
     tcp_proxy_server_client_list = "tcp_proxy_server_client_list",

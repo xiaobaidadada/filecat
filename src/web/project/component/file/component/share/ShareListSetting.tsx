@@ -2,7 +2,7 @@ import React, {useEffect, useState} from "react";
 import {RowColumn} from "../../../../../meta/component/Dashboard";
 import {CardFull} from "../../../../../meta/component/Card";
 import {ActionButton} from "../../../../../meta/component/Button";
-import {Table} from "../../../../../meta/component/Table";
+import Switch from "../../../../../meta/component/Button";import {Table} from "../../../../../meta/component/Table";
 import {InputText, Select} from "../../../../../meta/component/Input";
 import {useTranslation} from "react-i18next";
 import {file_share_item} from "../../../../../../common/req/file.req";
@@ -27,6 +27,7 @@ export default function ShareListSetting() {
 
     const headers = [t("编号"),t("路径"),t("过期小时"),t("token"),t("备注"),t("剩余时间(h)"),t("下载次数")];
     const [rows,set_rows] = useState<file_share_item>([]);
+    const [show_share_info, set_show_share_info] = useState(false);
     const [prompt_card, set_prompt_card] = useAtom($stroe.prompt_card);
 
     const add = ()=>{
@@ -52,8 +53,22 @@ export default function ShareListSetting() {
             set_rows(p);
         }
     }
+    const get_share_file_setting = async () => {
+        const result = await settingHttp.get("share_file_setting/get");
+        if (result.code === RCode.Success) {
+            set_show_share_info(result.data?.show_share_info === true);
+        }
+    }
+    const save_show_share_info = async (v: boolean) => {
+        set_show_share_info(v);
+        const r = await settingHttp.post("share_file_setting/set", {show_share_info: v});
+        if (r.code === RCode.Success) {
+            NotySuccess("success")
+        }
+    }
     useEffect(()=>{
         get_items();
+        get_share_file_setting();
     },[])
     const save = async ()=>{
         const result = await settingHttp.post("set_share_file_list", rows);
@@ -86,7 +101,9 @@ export default function ShareListSetting() {
             <CardFull self_title={<span className={" div-row "}><h2>{t("文件分享列表")}</h2>
             <ActionButton icon={"info"} title={t("提示")} onClick={info_click}/>
             </span>}
-                      rightTopCom={<div><ActionButton icon={"add"} title={t("添加")} onClick={add}/><ActionButton icon={"save"} title={t("保存")} onClick={save}/></div>}>
+                      rightTopCom={<div className={"div-row"}><Switch checked={show_share_info}
+                                                                       title={t("显示分享信息")}
+                                                                       onChange={save_show_share_info}/><ActionButton icon={"add"} title={t("添加")} onClick={add}/><ActionButton icon={"save"} title={t("保存")} onClick={save}/></div>}>
                 <Table headers={headers} onRowDrag={(from, to) => {
                     set_rows(move_element(rows, from, to));
                 }} rows={rows.map((item:file_share_item, index) => {

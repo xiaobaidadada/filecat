@@ -59,6 +59,35 @@ html[dir="rtl"] #listing {
   font-weight: bold;
 }
 
+/* 文件的分享按钮行，按钮数量跟分享条数一致；list 模式横向够长，作为普通元素显示 */
+#listing .item .file-share-bar {
+  line-height: 1;
+  display: flex;
+  align-items: center;
+}
+
+/* 方块/画廊模式位置紧张，浮在图标上方不占布局高度 */
+#listing:not(.list) .item .file-share-bar {
+  position: absolute;
+  top: -0.5em;
+  left: 0.2em;
+}
+
+/* 画廊模式图标居中且很大，按钮跟着图标走，落在图标左上角 */
+#listing.gallery .item .file-share-bar {
+  top: 0.2em;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+#listing .item .file-share-btn {
+  font-size: 1.5em;
+  margin-right: 0.2em;
+  vertical-align: middle;
+  color: var(--blue);
+  cursor: pointer;
+}
+
 #listing .item i {
   font-size: 4em;
   margin-right: 0.1em;
@@ -201,11 +230,18 @@ html[dir="rtl"] #listing {
 }
 
 #listing.list .item .name {
-  width: 50%;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 #listing.list .item .size {
-  width: 25%;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+#listing.list .item .show_mtime {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 #listing .item.header {

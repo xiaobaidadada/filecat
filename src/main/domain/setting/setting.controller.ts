@@ -5,6 +5,7 @@ import {Cache} from "../../other/cache";
 import {DataUtil} from "../data/DataUtil";
 import {settingService} from "./setting.service";
 import {mdThemeService} from "./md_theme.service";
+import {file_share_item, share_file_setting} from "../../../common/req/file.req";
 import {sys_setting_type, TokenSettingReq, TokenTimeMode} from "../../../common/req/setting.req";
 import {data_common_key, data_dir_tem_name, file_key} from "../data/data_type";
 import {userService} from "../user/user.service";
@@ -234,6 +235,19 @@ export class SettingController {
         // 全部数据配置，需要编辑权限才能看到
         userService.have_user_auth(ctx.headers.authorization, UserAuth.share_file);
         settingService.set_share_file_list(req,ctx.headers.authorization)
+        return Sucess("");
+    }
+
+    @Get("/share_file_setting/get")
+    get_share_file_setting(@Req() ctx) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.share_file);
+        return Sucess(settingService.get_share_file_setting());
+    }
+
+    @Post("/share_file_setting/set")
+    set_share_file_setting(@Body() req: share_file_setting, @Req() ctx) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.share_file);
+        settingService.set_share_file_setting(req);
         return Sucess("");
     }
 

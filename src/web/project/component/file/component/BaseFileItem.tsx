@@ -12,6 +12,10 @@ import {useNavigate} from "react-router-dom";
 import {getFileNameByLocation, getFilesByIndexs} from "../FileUtil";
 import {Icon} from "../../../../meta/component/Button";
 import {useTranslation} from "react-i18next";
+import {join_url} from "../../../../../common/StringUtil";
+import {Global} from "../../../util/global";
+import {routerConfig} from "../../../../../common/RouterConfig";
+import {copyToClipboard} from "../../../util/FunUtil";
 
 
 export function BaseFileItem(props: FileItemData & {
@@ -32,6 +36,14 @@ export function BaseFileItem(props: FileItemData & {
     async function click(index: number) {
         if (props.click) {
             props.click(index, props.name);
+        }
+    }
+
+    const copy_share_url = (e: React.MouseEvent, share_id: string) => {
+        e.stopPropagation();
+        const url = join_url(`${window.location.origin}${Global.base_url}`, `${routerConfig.share}/${share_id}`);
+        if (copyToClipboard(url)) {
+            NotySuccess(t("复制成功"));
         }
     }
 
@@ -118,14 +130,23 @@ export function BaseFileItem(props: FileItemData & {
             </div>
         }
 
+        {/*分享按钮，绝对定位相对 .item，方块/画廊模式浮在图标上方，列表模式作为普通元素*/}
+        {props.share_list && props.share_list.length > 0 &&
+            <p className={"file-share-bar"}>
+                {props.share_list.map(item => <span key={item.id} className={"material-icons file-share-btn"}
+                                                   title={item.note || t("复制分享链接")}
+                                                   onClick={(e) => copy_share_url(e, item.id)}>share</span>)}
+            </p>
+        }
+
         <div>
             <p className="name">
                 <span>{props.name}</span>
                 {props.mount_readonly && <span className="mount-readonly-tag">{t("只读")}</span>}
             </p>
-            {props.size ? <p>{props.size}</p> : <p>&mdash;</p>}
+            <p className="size">{props.size ? props.size : <>&mdash;</>}</p>
             {/*<p>34MB</p>*/}
-            <p>{props.show_mtime}</p>
+            <p className="show_mtime">{props.show_mtime}</p>
         </div>
         {props.children}
     </div>)

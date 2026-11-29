@@ -59,6 +59,9 @@ export interface FileItemData {
     mount_color?: string,
     /** 该挂载是否只读 */
     mount_readonly?: boolean,
+
+    // 分享列表说明被分享过
+    share_list?:{note?:string,id:string}[];
 }
 
 export interface FileInfoItemData {

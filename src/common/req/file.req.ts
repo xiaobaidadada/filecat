@@ -252,3 +252,8 @@ export class file_share_item {
 
     download_num?:number;// 展示的时候用下载次数
 }
+
+/** 分享相关设置，存在 data_common_key.share_file_share_setting */
+export class share_file_setting {
+    show_share_info?:boolean; // 文件列表是否补分享信息
+}

@@ -41,7 +41,7 @@ import {FileUtil} from "../file/FileUtil";
 import {get_base, get_sys_base_url_pre} from "../bin/bin";
 import {get_user_now_pwd} from "../../../common/DataUtil";
 import {ai_agentService} from "../ai_agent/ai_agent.service";
-import {file_share_item} from "../../../common/req/file.req";
+import {file_share_item, share_file_setting} from "../../../common/req/file.req";
 import {generateRandomHash} from "../../../common/StringUtil";
 import {plug_item, Plugin, PluginHttpInfo, PluginLogLevel, PluginRoute} from "../../../plugin";
 import {Env} from "../../../common/node/Env";
@@ -120,6 +120,9 @@ const DEFAULT_THEME: string = "google";
 let process_copy_env: any;
 
 export class SettingService {
+
+    /** 分享列表缓存：绝对路径 -> 该路径的分享条目，文件列表按路径查它补 share_list */
+    private share_path_map = new Map<string, {note?: string, id: string}[]>();
 
 
     /**
@@ -855,7 +858,7 @@ export class SettingService {
 
     share_timer: NodeJS.Timeout[] = []
 
-    public init_share() {
+    public reset_share() {
 
         // 清理旧timer
         if (this.share_timer) {
@@ -882,11 +885,12 @@ export class SettingService {
             new_share_list.push(it);
             const delay = targetTime - now;
             const timer = setTimeout(() => {
-                this.init_share();
+                this.reset_share();
             }, delay);
             this.share_timer.push(timer);
         }
         DataUtil.set(data_common_key.share_file_list_key, new_share_list);
+        this.build_share_path_map();
     }
 
 
@@ -906,7 +910,7 @@ export class SettingService {
 
 
         // 处理分享
-        this.init_share()
+        this.reset_share()
     }
 
     // update_files_setting: FileSettingItem[];
@@ -1054,6 +1058,42 @@ export class SettingService {
         return list;
     }
 
+    /**
+     * 分享路径缓存：绝对路径 -> 该路径上的分享条目。
+     * 文件列表按每个文件的绝对路径直接查这张表，不用每次遍历整个分享列表。
+     * 只在系统初始化和分享列表更新时（都走 init_share）重建。
+     */
+    private build_share_path_map(): void {
+        this.share_path_map.clear();
+        for (const item of this.get_share_file_list()) {
+            const brief = {note: item.note, id: item.id};
+            const exist = this.share_path_map.get(item.path);
+            if (exist) {
+                exist.push(brief);
+                continue;
+            }
+            this.share_path_map.set(item.path, [brief]);
+        }
+    }
+
+    /** 取分享路径缓存，调用方不能修改它 */
+    get_share_path_map(): Map<string, {note?: string, id: string}[]> {
+        return this.share_path_map;
+    }
+
+    /** 分享设置：show_share_info 为空或 false 时，文件列表不补分享信息 */
+    get_share_file_setting(): share_file_setting {
+        return DataUtil.get(data_common_key.share_file_share_setting) ?? {};
+    }
+
+    get_show_share_info(): boolean {
+        return this.get_share_file_setting()?.show_share_info === true;
+    }
+
+    set_share_file_setting(setting: share_file_setting) {
+        DataUtil.set(data_common_key.share_file_share_setting, setting);
+    }
+
     add_share_file(item: file_share_item, token) {
         const list = this.get_share_file_list()
         list.push(item)
@@ -1085,7 +1125,7 @@ export class SettingService {
             DataUtil.set(data_common_key.share_file_list_key_download_statics, statics, file_key.statics_tag);
         }
         // 最后重置一下过期时间设置
-        this.init_share()
+        this.reset_share()
     }
 
     public getFilesSetting(token) {
