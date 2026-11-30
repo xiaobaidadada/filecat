@@ -19,9 +19,11 @@ import {useNavigate} from "react-router-dom";
 import {ws} from "../../util/ws";
 import {CmdType, WsData} from "../../../../common/frame/WsData";
 import {parse_mcp_import} from "./mcp_import";
+import {export_agent_items, parse_agent_import} from "./agent_import";
 import {formatDuration, formatFileSize} from "../../../../common/ValueUtil";
 import {move_element} from "../../../../common/ListUtil";
 import {using_confirm} from "../prompts/prompt.util";
+import {copyToClipboard} from "../../util/FunUtil";
 
 import {PromptPageItem, SwitchPagePrompt} from "../prompts/PromptCard";
 import {use_select_config} from "../../util/react.config";
@@ -236,6 +238,55 @@ export default function AIAgentChatSetting() {
     }
     const copy = (index) => {
         setRows([...rows,{...rows[index],open: false}]);
+    }
+    /** 单独导出一个供应商的 JSON 文本到剪贴板 */
+    const export_one = (item: ai_agent_Item) => {
+        if (copyToClipboard(export_agent_items(item))) {
+            NotySuccess(t("复制成功"));
+        }
+    }
+    /** 整体导出所有供应商的 JSON 数组到剪贴板 */
+    const export_all = () => {
+        if (rows.length === 0) {
+            NotyFail(t("不能为空"));
+            return;
+        }
+        if (copyToClipboard(export_agent_items(rows))) {
+            NotySuccess(t("复制成功"));
+        }
+    }
+    /**
+     * 打开供应商导入弹窗，支持粘贴 JSON 或 curl 命令，解析后追加到列表，只改本地状态不保存。
+     */
+    const import_agent = () => {
+        const textarea_ref = React.createRef<HTMLTextAreaElement>();
+        set_prompt_card({
+            open: true,
+            title: t("导入供应商配置"),
+            context_div: (
+                <div>
+                    <InputTextarea
+                        textareaRef={textarea_ref}
+                        focus={true}
+                        spellCheck={false}
+                        style={{width: "100%", height: "18rem"}}
+                        placeholder={'curl https://xxx.com/v2/chat/completions -H "Authorization: Bearer sk-xxx" -d \'{"model":"xxx"}\''}
+                    />
+                </div>
+            ),
+            confirm: () => {
+                let items;
+                try {
+                    items = parse_agent_import(textarea_ref.current?.value ?? "");
+                } catch (e: any) {
+                    NotyFail(e?.message === "empty" ? t("不能为空") : t("解析失败"));
+                    return;
+                }
+                setRows([...rows, ...items]);
+                set_prompt_card({open: false});
+            },
+            cancel: () => set_prompt_card({open: false})
+        });
     }
     const copy_mcp = (item: ai_mcp_server_item) => {
         set_mcp_list([...mcp_list,{...item,open:false}]);
@@ -565,7 +616,10 @@ export default function AIAgentChatSetting() {
                                     })
                                     editor_data.set_value_temp(global_cfg.yaml_env ?? '');
                                 }}/>
-                                <ActionButton icon={"add"} title={t("添加")} onClick={add}/><ActionButton icon={"save"} title={t("保存")} onClick={async ()=>{
+                                <ActionButton icon={"add"} title={t("添加")} onClick={add}/>
+                                <ActionButton icon={"import"} title={t("导入")} onClick={import_agent}/>
+                                <ActionButton icon={"copy_all"} title={t("导出")} onClick={export_all}/>
+                                <ActionButton icon={"save"} title={t("保存")} onClick={async ()=>{
                                 await save()
                             }}/></div>}>
                                 <Table headers={headers} onRowDrag={(from, to) => {
@@ -623,7 +677,8 @@ export default function AIAgentChatSetting() {
                                         }} no_border={true}/>,
                                         <div>
                                             <ActionButton icon={"delete"} title={t("删除")} onClick={() => del(index)}/>
-                                            <ActionButton icon={"copy_all"} title={t("复制")} onClick={() => copy(index)}/>
+                                            <ActionButton icon={"plus-box-multiple-outline"} title={t("复制")} onClick={() => copy(index)}/>
+                                            <ActionButton icon={"copy_all"} title={t("导出")} onClick={() => export_one(item)}/>
                                         </div>,
                                     ];
                                     return new_list;
@@ -635,7 +690,7 @@ export default function AIAgentChatSetting() {
                     <Row>
                         <Column widthPer={70} maxWidth={"100rem"}>
                             <CardFull self_title={<span className={" div-row "}><h2>{t("MCP")+" "+t("设置")} - stdio</h2> <ActionButton icon={"info"} onClick={()=>{tip(mcp_tip)}} title={"信息"}/></span>} rightTopCom={<div><ActionButton icon={"add"} title={t("添加")} onClick={()=>add_mcp("stdio")}/>
-                                <ActionButton icon={"file_upload"} title={t("导入")} onClick={import_mcp}/>
+                                <ActionButton icon={"import"} title={t("导入")} onClick={import_mcp}/>
                                 <ActionButton icon={"save"} title={t("保存")} onClick={()=>{
                                 save_mcp()
                             }}/></div>}>
@@ -700,7 +755,7 @@ export default function AIAgentChatSetting() {
                                         }} no_border={true}/>,
                                         <div>
                                             <ActionButton icon={"delete"} title={t("删除")} onClick={() => del_mcp(item)}/>
-                                            <ActionButton icon={"copy_all"} title={t("复制")} onClick={() => copy_mcp(item)}/>
+                                            <ActionButton icon={"plus-box-multiple-outline"} title={t("复制")} onClick={() => copy_mcp(item)}/>
                                         </div>,
                                     ];
                                     return new_list;
@@ -711,7 +766,7 @@ export default function AIAgentChatSetting() {
                     <Row>
                         <Column widthPer={70} maxWidth={"100rem"}>
                             <CardFull self_title={<span className={" div-row "}><h2>{t("MCP")+" "+t("设置")} - HTTP</h2> </span>} rightTopCom={<div><ActionButton icon={"add"} title={t("添加")} onClick={()=>add_mcp("http")}/>
-                                <ActionButton icon={"file_upload"} title={t("导入")} onClick={import_mcp}/>
+                                <ActionButton icon={"import"} title={t("导入")} onClick={import_mcp}/>
                                 <ActionButton icon={"save"} title={t("保存")} onClick={()=>{
                                 save_mcp()
                             }}/></div>}>
@@ -767,7 +822,7 @@ export default function AIAgentChatSetting() {
                                         }} no_border={true}/>,
                                         <div>
                                             <ActionButton icon={"delete"} title={t("删除")} onClick={() => del_mcp(item)}/>
-                                            <ActionButton icon={"copy_all"} title={t("复制")} onClick={() => copy_mcp(item)}/>
+                                            <ActionButton icon={"plus-box-multiple-outline"} title={t("复制")} onClick={() => copy_mcp(item)}/>
                                         </div>,
                                     ];
                                     return new_list;

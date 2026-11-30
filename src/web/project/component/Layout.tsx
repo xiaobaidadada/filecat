@@ -97,13 +97,13 @@ function Layout() {
     ]
     if (check_user_auth(UserAuth.vir_net) || check_user_auth(UserAuth.ddns) ) {
         three = [
-            {icon: "dns", name: t("系统网络"), rto: `${routerConfig.net}`, component: <Net/>},
+            {icon: "language", name: t("系统网络"), rto: `${routerConfig.net}`, component: <Net/>},
             ...three
         ];
     }
     if (check_user_auth(UserAuth.tcp_proxy)) {
         three = [
-            {icon: "vpn_lock", name: t("内网穿透"), rto: `${routerConfig.net_proxy}`, component: <TcpProxy/>},
+            {icon: "lan-connect", name: t("内网穿透"), rto: `${routerConfig.net_proxy}`, component: <TcpProxy/>},
             ...three
         ];
     }

@@ -180,7 +180,8 @@ export function using_file_quick_keyboard(file_list, folder_list,inputRef) {
             if (!isFocused) {
                 return;
             }
-            if (!event.ctrlKey) {
+            // macOS 用 Command(metaKey) 多选，Windows/Linux 用 Ctrl
+            if (!(event.ctrlKey || event.metaKey)) {
                 if (event.key === 'Escape') {
                     setSelectList([])
                 } else if (event.key === 'Shift') {
@@ -201,7 +202,7 @@ export function using_file_quick_keyboard(file_list, folder_list,inputRef) {
             }
         };
         const handleKeyUp = (event) => {
-            if (!event.ctrlKey) {
+            if (!(event.ctrlKey || event.metaKey)) {
                 setEnterKey("");
             }
         };

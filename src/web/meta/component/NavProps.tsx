@@ -5,11 +5,11 @@ import {get_filter_key, get_router_key_set} from "../../project/util/WebPath";
 import { useAtom } from 'jotai';
 import {$stroe} from "../../project/util/store";
 import {Overlay} from "./Dashboard";
-import {Icon} from "./Button";
+import {Icon, icon_mdi_key} from "./Button";
 import {useLocation} from "react-router-dom";
 
 export interface NavItem {
-    icon?: MaterialIcon, // 隐藏的不需要
+    icon?: MaterialIcon|icon_mdi_key, // 隐藏的不需要
     name?: string, // 隐藏的也不需要
     rto?: string,
     clickFun?: Function, // 隐藏的也不需要

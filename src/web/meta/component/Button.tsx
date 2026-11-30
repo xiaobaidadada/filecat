@@ -1,42 +1,46 @@
 import React, {useState} from 'react';
 import {MaterialIcon} from "material-icons";
-import { useAtom } from 'jotai';
+import {useAtom} from 'jotai';
 import {$stroe} from "../../project/util/store";
 import {editor_data} from "../../project/util/store.util";
 
 
-export function ButtonLittle(props:{text:string,clickFun?:()=>void,color?:string}) {
+export function ButtonLittle(props: { text: string, clickFun?: () => void, color?: string }) {
     return (<button className={"little-button button"} style={{
         backgroundColor: props.color
-    }}  onClick={props.clickFun}>{props.text}</button>)
+    }} onClick={props.clickFun}>{props.text}</button>)
 }
 
-export function ButtonLittleStatus(props:{text:string,clickFun?:(open?:boolean)=>void,defaultStatus:boolean}) {
+export function ButtonLittleStatus(props: {
+    text: string,
+    clickFun?: (open?: boolean) => void,
+    defaultStatus: boolean
+}) {
     const [color, setColor] = React.useState(props.defaultStatus);
-    return (<button className={"little-button-status"}  style={{
-        backgroundColor:!color?"var(--surfaceSecondary)":"var(--icon-blue)"
-    }} onClick={()=>{
+    return (<button className={"little-button-status"} style={{
+        backgroundColor: !color ? "var(--surfaceSecondary)" : "var(--icon-blue)"
+    }} onClick={() => {
         const v = !color;
         setColor(v);
-        if(props.clickFun ){
+        if (props.clickFun) {
             props.clickFun(v);
         }
     }}>{props.text}</button>)
 }
 
-export function Button(props: { text: string,color?:string, clickFun?: ()=>void }) {
+export function Button(props: { text: string, color?: string, clickFun?: () => void }) {
     return (<input
         className="button button--block"
         type="submit"
         value={props.text}
         onClick={props.clickFun}
         style={{
-            backgroundColor: props.color??'var(--blue)'
+            backgroundColor: props.color ?? 'var(--blue)'
         }}
     />)
 }
 
-export function ButtonText(props:{text:string,clickFun?:()=>void}) {
+export function ButtonText(props: { text: string, clickFun?: () => void }) {
     return (<input
         className="button button--flat "
         type="button"
@@ -45,30 +49,43 @@ export function ButtonText(props:{text:string,clickFun?:()=>void}) {
     />)
 }
 
-export function ActionButton(props:{icon?:MaterialIcon|icon_mdi_key,title:string,onClick?:(event?:any)=>void,tip?:any,selected?:boolean,key?:any}) {
+export function ActionButton(props: {
+    icon?: MaterialIcon | icon_mdi_key,
+    title: string,
+    onClick?: (event?: any) => void,
+    tip?: any,
+    selected?: boolean,
+    key?: any
+}) {
     return (
         <div className="action" title={props.title} onClick={props.onClick}>
             {
                 props.icon ?
                     <Icon icon={props.icon} style={{
-                        color:props.selected===true?"var(--icon-blue)":undefined
+                        color: props.selected === true ? "var(--icon-blue)" : undefined
                     }}/> :
                     props.title
             }
-            {props.tip!==undefined && <div className={"actio_tip"}>{props.tip}</div>}
+            {props.tip !== undefined && <div className={"actio_tip"}>{props.tip}</div>}
         </div>
     );
 }
 
-export function AceButton(props:{icon?:MaterialIcon,title?:string,value?:string,save:(value:string) => void,model?:string }) {
+export function AceButton(props: {
+    icon?: MaterialIcon,
+    title?: string,
+    value?: string,
+    save: (value: string) => void,
+    model?: string
+}) {
     const [editorSetting, setEditorSetting] = useAtom($stroe.editorSetting);
     return <ActionButton icon={props.icon} title={props.title} onClick={() => {
         editor_data.set_value_temp(props.value ?? '')
         setEditorSetting({
-            model: props.model??"ace/mode/ini",
+            model: props.model ?? "ace/mode/ini",
             open: true,
             fileName: "",
-            save:async (context)=>{
+            save: async (context) => {
                 props.save(context);
                 editor_data.set_value_temp('')
             }
@@ -136,22 +153,43 @@ export default function Switch({
     );
 }
 
-export  type icon_mdi_key = "act"|"rename" ;
+export  type icon_mdi_key =
+    "act"
+    | "rename"
+    | "import"
+    | "plus-box-multiple-outline"
+    | "lan-connect"
+    | "web-box"
+    | "mdi-web"
+    | "file-powerpoint-box"
+    | "github";
 
-const icon_mdi_map:Record<icon_mdi_key,string> = {
-    "act":"F1C26",
-    "rename":"F060E",
+const icon_mdi_map: Record<icon_mdi_key, string> = {
+    "act": "F0C25",
+    "rename": "F060E",
+    "import": "F02FA",
+    "plus-box-multiple-outline": "F1143",
+    "lan-connect": "F0318",
+    "web-box": "F0F94",
+    "mdi-web": "F059F",
+    "file-powerpoint-box": "F0228",
+    "github": "F02A4",
 }
 
-export function Icon(props:{icon: MaterialIcon|icon_mdi_key|'',style?:any,aria_label?:string,not_use_icon_style?:boolean}) {
+export function Icon(props: {
+    icon: MaterialIcon | icon_mdi_key | '',
+    style?: any,
+    aria_label?: string,
+    not_use_icon_style?: boolean
+}) {
     const mdi_code = icon_mdi_map[props.icon as icon_mdi_key];
     if (mdi_code) {
         return <i
-            className={`mdi-icon ${props.not_use_icon_style?"":"icon"}`}
+            className={`mdi-icon ${props.not_use_icon_style ? "" : "icon"}`}
             aria-label={props.aria_label} data-icon={props.icon} style={{...props.style}}
         >{String.fromCodePoint(parseInt(mdi_code, 16))}</i>
     }
     return <i
-        className={`material-icons ${props.not_use_icon_style?"":"icon"}`}
+        className={`material-icons ${props.not_use_icon_style ? "" : "icon"}`}
         aria-label={props.aria_label} data-icon={props.icon} style={{...props.style}}>{props.icon}</i>
 }

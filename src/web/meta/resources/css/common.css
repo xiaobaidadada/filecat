@@ -72,10 +72,7 @@
 }
 
 
-.material-icons.icon,
-.mdi-icon.icon {
-    color: var(--action);
-}
+
 /* ============================================
    多实例列表项（InstanceItem 组件）
    一个列表里可添加多个实例，每个实例有标题栏 + 字段/按钮 + 子内容

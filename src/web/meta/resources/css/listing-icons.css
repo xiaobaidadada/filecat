@@ -28,11 +28,12 @@
 .file-icons [data-type=timeline] i::before { content: "\F066C"; font-family: "Material Design Icons" }
 .file-icons [data-type=excel] i::before { content: "\F021C"; font-family: "Material Design Icons" }
 .file-icons [data-type=docx] i::before { content: "\F022D"; font-family: "Material Design Icons" }
-.file-icons [data-type=pptx] i::before { content: "\F0429"; font-family: "Material Design Icons" }
+.file-icons [data-type=pptx] i::before { content: "\F0228"; font-family: "Material Design Icons" }
 .file-icons [data-type=ebook] i::before { content: 'book' }
-.file-icons [data-type=act] i::before { content: "\F1C26"; font-family: "Material Design Icons" }
+.file-icons [data-type=act] i::before { content: "\F0C25"; font-family: "Material Design Icons" }
 .file-icons [data-type=dev] i::before { content: 'power' }
-.file-icons [data-type=url] i::before { content: 'link' }
+.file-icons [data-type=url] i::before { content: "\F0D1C"; font-family: "Material Design Icons" }
+
 
 /* #f90 - Image */
 
@@ -231,10 +232,12 @@
 
 .file-icons [aria-label$=".iso"] i,
 .file-icons [aria-label$=".php"] i,
-.file-icons [aria-label$=".rar"] i,
+.file-icons [aria-label$=".rar"] i
+{ color: var(--icon-violet) }
+
 .file-icons [aria-label$=".excalidraw"] i,
 .file-icons [aria-label$=".draw"] i
-{ color: var(--icon-violet) }
+{ color: var(--icon-excalidraw) }
 
 /* Overrides */
 
@@ -245,9 +248,6 @@
 .file-icons [data-mount="true"] i::before { content: 'cloud' }
 .file-icons [aria-selected=true] i { color: var(--item-selected) }
 
-/*特殊的 filecat work flow*/
-.file-icons [aria-label$=".workflow.yml"] i { color: var(--icon-blue) }
-.file-icons [aria-label$=".workflow.yml"] i::before { content: 'api' }
 
 .file-icons [aria-label$=".act"] i { color: var(--icon-blue) }
 
@@ -260,7 +260,6 @@
 
 
 .file-icons [aria-label$=".url"] i { color: var(--icon-blue) }
-.file-icons [aria-label$=".url"] i::before { content: 'link' }
 
 .file-icons [aria-label$="Dockerfile"] i { color: var(--icon-blue) }
 .file-icons [aria-label$="Dockerfile"] i::before { content: "\F0868"; font-family: "Material Design Icons" }

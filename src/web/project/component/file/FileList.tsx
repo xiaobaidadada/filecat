@@ -643,7 +643,7 @@ export default function FileList() {
                                 {/* AI 聊天面板开关：打开后按「当前目录」定位该目录的 AI 会话。
                                     与 AI 聊天页同一权限（UserAuth.ai_agent_page），无权限则不显示 */}
                                 {check_user_auth(UserAuth.ai_agent_page) && file_cap.ai_chat_available && (
-                                    <ActionButton icon={"smart_toy"} title={t("AI 聊天")} selected={chat_open}
+                                    <ActionButton icon={"question_answer"} title={t("AI 聊天")} selected={chat_open}
                                                   onClick={() => set_chat_open(!chat_open)}/>
                                 )}
                                 <div className="mobile-context-btn">

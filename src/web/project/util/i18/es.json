@@ -1418,8 +1418,8 @@
   "在右侧插入列": "Insertar columna a la derecha",
   "在左侧插入列": "Insertar columna a la izquierda",
   "删除当前列": "Eliminar columna",
-  "合并单元格": "Combinar celdas",
-  "拆分单元格": "Dividir celda",
-  "切换表头行": "Alternar fila de encabezado",
-  "删除表格": "Eliminar tabla"
+  "删除表格": "Eliminar tabla",
+  "导出": "Exportar",
+  "解析失败": "Error de análisis",
+  "导入供应商配置": "Importar configuración de proveedor"
 }

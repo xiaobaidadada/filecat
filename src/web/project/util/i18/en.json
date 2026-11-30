@@ -681,9 +681,9 @@
   "删除行": "Delete row",
   "删除列": "Delete column",
   "上方插入行": "Insert row above",
-  "切换表头行": "Toggle Header Row",
-  "合并单元格": "Merge Cells",
-  "拆分单元格": "Split Cell",
+  "切换表头行": "Toggle header row",
+  "合并单元格": "Merge cells",
+  "拆分单元格": "Split cell",
   "下方插入行": "Insert row below",
   "左侧插入列": "Insert column left",
   "右侧插入列": "Insert column right",
@@ -1422,8 +1422,8 @@
   "在右侧插入列": "Insert column right",
   "在左侧插入列": "Insert column left",
   "删除当前列": "Delete column",
-  "合并单元格": "Merge cells",
-  "拆分单元格": "Split cell",
-  "切换表头行": "Toggle header row",
-  "删除表格": "Delete table"
+  "删除表格": "Delete table",
+  "导出": "Export",
+  "解析失败": "Parse failed",
+  "导入供应商配置": "Import provider config"
 }

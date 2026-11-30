@@ -672,7 +672,7 @@
   "删除列": "Spalte löschen",
   "上方插入行": "Zeile oberhalb einfügen",
   "切换表头行": "Kopfzeile umschalten",
-  "合并单元格": "Zellen zusammenführen",
+  "合并单元格": "Zellen verbinden",
   "拆分单元格": "Zelle teilen",
   "下方插入行": "Zeile unterhalb einfügen",
   "左侧插入列": "Spalte links einfügen",
@@ -1418,8 +1418,8 @@
   "在右侧插入列": "Spalte rechts einfügen",
   "在左侧插入列": "Spalte links einfügen",
   "删除当前列": "Spalte löschen",
-  "合并单元格": "Zellen verbinden",
-  "拆分单元格": "Zelle teilen",
-  "切换表头行": "Kopfzeile umschalten",
-  "删除表格": "Tabelle löschen"
+  "删除表格": "Tabelle löschen",
+  "导出": "Exportieren",
+  "解析失败": "Parsen fehlgeschlagen",
+  "导入供应商配置": "Anbieterkonfiguration importieren"
 }

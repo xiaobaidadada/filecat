@@ -841,6 +841,10 @@ table th {
   color: #34a853; /* Google绿色 - 问答/聊天 */
 }
 
+.mdi-icon.icon[data-icon="act"] {
+  color: var(--icon-blue);
+}
+
 .material-icons.icon[data-icon="computer"] {
   color: #5f6368; /* Google灰色 - 计算机 */
 }
