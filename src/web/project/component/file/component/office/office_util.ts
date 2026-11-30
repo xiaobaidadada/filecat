@@ -28,7 +28,24 @@ export function get_dir_path() {
 
 /** 保存路径：目录按段编码 + 文件名原样，与 md 保存同一套规则 */
 export function get_save_path(name: string) {
-    return `${encodeURIComponent(get_dir_path())}${name}`;
+    // name 来自 url 参数，本身是编码态（中文目录是 %E6%96%87%E6%A1%88%2F 这种），
+    // 先解码再用，否则编码前缀会被当成文件名一部分，编辑器标题栏显示乱码
+    let plain = name;
+    try {
+        plain = decodeURIComponent(name);
+    } catch {
+        // 不是合法编码就按原样用
+    }
+    // 解码后可能仍是带目录的完整路径，只保留最后一段作为文件名
+    const i = plain.lastIndexOf("/");
+    const file_name = i < 0 ? plain : plain.slice(i + 1);
+    return `${encodeURIComponent(get_dir_path())}${file_name}`;
+}
+
+/** 从保存路径里取文件名，交给编辑器作标题 */
+export function file_name_of(path: string): string {
+    const i = path.lastIndexOf("/");
+    return i < 0 ? path : path.slice(i + 1);
 }
 
 /** 把已有路径的每个目录段编码，文件名保持原样 */

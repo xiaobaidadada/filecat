@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from "react";
-import {fetch_bytes, write_back} from "./office_util";
+import {fetch_bytes, write_back, file_name_of} from "./office_util";
 import {create_docx_editor, DocxEditor, DocxEditorHost} from "./DocxEditorAdapter";
 import {fileHttp} from "../../../../util/config";
 
@@ -138,10 +138,4 @@ export default function DocxPane(props: Props) {
             {!ready && <div className="office-editor__tip">读取中…</div>}
         </div>
     );
-}
-
-/** 从保存路径里取文件名，用于编辑器标题栏 */
-function file_name_of(path: string): string {
-    const i = path.lastIndexOf("/");
-    return i < 0 ? path : path.slice(i + 1);
 }

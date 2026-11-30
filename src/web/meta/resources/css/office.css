@@ -33,6 +33,12 @@
     white-space: nowrap;
 }
 
+/* 编辑器内部自带的文件名与外壳标题重复，隐藏掉（保留同一行的 File / 保存 / 语言按钮） */
+.office-editor__body .titlebar .name,
+.office-editor__body .titlebar .docname {
+    display: none;
+}
+
 .office-editor__dirty {
     width: .45em;
     height: .45em;
