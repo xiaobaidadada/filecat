@@ -1415,5 +1415,15 @@
   "hide_ver": "Hide Version Info",
   "简易文本编辑器": "Simple Text Editor",
   "is_admin": "Administrator",
-  "显示分享信息": "Show share info"
+  "显示分享信息": "Show share info",
+  "在下方插入行": "Insert row below",
+  "在上方插入行": "Insert row above",
+  "删除当前行": "Delete row",
+  "在右侧插入列": "Insert column right",
+  "在左侧插入列": "Insert column left",
+  "删除当前列": "Delete column",
+  "合并单元格": "Merge cells",
+  "拆分单元格": "Split cell",
+  "切换表头行": "Toggle header row",
+  "删除表格": "Delete table"
 }

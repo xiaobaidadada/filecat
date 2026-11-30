@@ -183,6 +183,7 @@ export enum EditorAutoSaveEnum {
     timeline = "timeline",
     image = "image",
     excel = "excel",
+    csv = "csv", // CSV 表格
     docx = "docx", // Word 文档
     pptx = "pptx", // 演示文稿
 }

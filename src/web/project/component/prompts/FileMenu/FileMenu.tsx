@@ -170,6 +170,10 @@ export function FileMenu() {
         r: "Excel " + t("编辑器"),
         v: common_menu_type.excel_open
     }
+    const csv_editor_way = {
+        r: "CSV " + t("编辑器"),
+        v: common_menu_type.csv_open
+    }
     const docx_editor_way = {
         r: "Word " + t("编辑器"),
         v: common_menu_type.docx_open
@@ -205,6 +209,7 @@ export function FileMenu() {
             sql_query_way,
             image_editor_way,
             excel_editor_way,
+            csv_editor_way,
             docx_editor_way,
             pptx_editor_way,
             ebook_reader_way,
@@ -452,6 +457,12 @@ export function FileMenu() {
                 const name = showPrompt.data.filename;
                 click_file({name, mode: "excel", close: () => file_open(null)});
                 file_open({name, mode: "excel"});
+            }
+                break;
+            case common_menu_type.csv_open: {
+                const name = showPrompt.data.filename;
+                click_file({name, mode: "csv", close: () => file_open(null)});
+                file_open({name, mode: "csv"});
             }
                 break;
             case common_menu_type.docx_open: {

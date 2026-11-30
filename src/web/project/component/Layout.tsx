@@ -26,6 +26,7 @@ const ExcalidrawEditor = React.lazy(() => import("./file/component/ExcalidrawEdi
 const MindEditor = React.lazy(() => import("./file/component/MindEditor"))
 const TimelineEditor = React.lazy(() => import("./file/component/TimelineEditor"))
 const XlsxEditor = React.lazy(() => import("./file/component/office/XlsxEditor"))
+const CsvEditorFull = React.lazy(() => import("./file/component/csv_editor/CsvEditorFull"))
 const DocxEditor = React.lazy(() => import("./file/component/office/DocxEditor"))
 const PptxEditor = React.lazy(() => import("./file/component/office/PptxEditor"))
 const EbookReader = React.lazy(() => import("./file/component/ebook/EbookReader"))
@@ -57,6 +58,7 @@ function Layout() {
     const [mind_editor, set_mind_editor] = useAtom($stroe.mind_editor);
     const [timeline_editor, set_timeline_editor] = useAtom($stroe.timeline_editor);
     const [excel_editor] = useAtom($stroe.excel_editor);
+    const [csv_editor] = useAtom($stroe.csv_editor);
     const [docx_editor] = useAtom($stroe.docx_editor);
     const [pptx_editor] = useAtom($stroe.pptx_editor);
     const [ebook_reader] = useAtom($stroe.ebook_reader);
@@ -149,9 +151,7 @@ function Layout() {
     }
     if (!user_base_info.sys_env?.hide_version) {
         MainNavList[MainNavList.length - 1].push({
-            dom: <span className={"credits"} onClick={() => window.open("https://github.com/xiaobaidadada/filecat", "_blank")}>
-                {`FileCat version : ${process.env.version}`}
-            </span>
+            dom: <span className={"credits"}><a href={"https://github.com/xiaobaidadada/filecat"} target="_blank"> {`FileCat version : ${process.env.version}`}</a></span>
         });
     }
     // const pcCollapsed = nav_style?.pc_collapsed ?? false;
@@ -189,6 +189,9 @@ function Layout() {
                     </Suspense>}
                     {excel_editor.url !== undefined && <Suspense fallback={<div></div>}>
                         <XlsxEditor/>
+                    </Suspense>}
+                    {csv_editor.url !== undefined && <Suspense fallback={<div></div>}>
+                        <CsvEditorFull/>
                     </Suspense>}
                     {docx_editor.url !== undefined && <Suspense fallback={<div></div>}>
                         <DocxEditor/>

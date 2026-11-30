@@ -28,6 +28,8 @@ export enum FileTypeEnum {
     timeline = "timeline",
     /** 表格文件 xlsx */
     excel = "excel",
+    /** CSV 表格（纯文本表格，用表格编辑器打开） */
+    csv = "csv",
     /** Word 文档 docx */
     docx = "docx",
     /** 演示文稿 pptx */

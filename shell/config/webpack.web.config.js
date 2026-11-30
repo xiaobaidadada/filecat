@@ -144,7 +144,10 @@ module.exports = {
             {directory: path.join(__dirname, "..", "..", "src", "web", "project", 'component', "file", "component", "image", "js")},
             {directory: path.join(__dirname, "..", "..", "src", "web", "project", 'component', "proxy", "rdp", "client", "js")},
             {directory: path.join(__dirname, "..", "..", "src", "web", "meta", 'resources', "img", "./",)},
-            {directory: path.join(__dirname, "..", "..", "src", "web", "meta", 'resources', "css", "themes",)}
+            {directory: path.join(__dirname, "..", "..", "src", "web", "meta", 'resources', "css", "themes",)},
+            // xlsx 编辑器独立产物不参与 webpack 构建，dev 下按 URL 根路径直接提供
+            {directory: path.join(__dirname, "..", "..", "src", "web", "project", "component", "file", "component", "office", "xlsx-editor-dist")},
+            {directory: path.join(__dirname, "..", "..", "src", "web", "project", "component", "file", "component", "office", "docx-editor-dist")}
         ],
         port: 3301,
         open: false,

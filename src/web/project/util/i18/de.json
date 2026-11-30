@@ -1411,5 +1411,15 @@
   "hide_ver": "Versionsinfo ausblenden",
   "简易文本编辑器": "Einfacher Texteditor",
   "is_admin": "Administrator",
-  "显示分享信息": "Freigabeinfos anzeigen"
+  "显示分享信息": "Freigabeinfos anzeigen",
+  "在下方插入行": "Zeile darunter einfügen",
+  "在上方插入行": "Zeile darüber einfügen",
+  "删除当前行": "Zeile löschen",
+  "在右侧插入列": "Spalte rechts einfügen",
+  "在左侧插入列": "Spalte links einfügen",
+  "删除当前列": "Spalte löschen",
+  "合并单元格": "Zellen verbinden",
+  "拆分单元格": "Zelle teilen",
+  "切换表头行": "Kopfzeile umschalten",
+  "删除表格": "Tabelle löschen"
 }

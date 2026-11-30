@@ -68,6 +68,7 @@ export enum common_menu_type {
     image_preview = "image_preview",
     // 以专门的编辑器打开对应文件（双击时也会自动走这些编辑器）
     excel_open = "excel_open",
+    csv_open = "csv_open",
     docx_open = "docx_open",
     pptx_open = "pptx_open",
     ebook_open = "ebook_open",

@@ -47,6 +47,7 @@ const TimelineInline = React.lazy(() => import("../timeline/TimelineInline"));
 // 内嵌表格编辑器（.xlsx）
 const XlsxPane = React.lazy(() => import("../office/XlsxPane"));
 const DocxPane = React.lazy(() => import("../office/DocxPane"));
+const CsvPane = React.lazy(() => import("../csv_editor/CsvPane"));
 const PptxPane = React.lazy(() => import("../office/PptxPane"));
 
 /** 是否用 md 编辑器（所见即所得）打开：只认 .md 后缀，其余一律走 Ace 文本编辑 */
@@ -77,6 +78,11 @@ function is_excel_file(name: string): boolean {
 /** 是否是 Word 文件：.docx / .docm 后缀 */
 function is_docx_file(name: string): boolean {
     return getFileFormat(name) === FileTypeEnum.docx;
+}
+
+/** 是否是 CSV 表格文件：.csv 后缀 */
+function is_csv_file(name: string): boolean {
+    return getFileFormat(name) === FileTypeEnum.csv;
 }
 
 /** 是否是演示文稿：.pptx 后缀 */
@@ -140,6 +146,8 @@ export default function Studio(props) {
     const is_excel = is_excel_file(edit_filename.name);
     // 当前文件是否是 Word（.docx / .docm）
     const is_docx = is_docx_file(edit_filename.name);
+    // 当前文件是否是 CSV 表格（.csv）
+    const is_csv = is_csv_file(edit_filename.name);
     // 当前文件是否是演示文稿（.pptx）
     const is_pptx = is_pptx_file(edit_filename.name);
     // 当前文件是否是电子书（epub/mobi/azw3/fb2/cbz）
@@ -160,6 +168,8 @@ export default function Studio(props) {
     const excel_api = useRef<{ save: (ok_text: string) => Promise<boolean> } | null>(null);
     // Word 编辑器句柄（保存按钮）
     const docx_api = useRef<{ save: (ok_text: string) => Promise<boolean> } | null>(null);
+    // CSV 编辑器句柄（保存按钮）
+    const csv_api = useRef<{ save: (ok_text: string) => Promise<boolean> } | null>(null);
     // 演示文稿编辑器句柄（保存按钮）
     const pptx_api = useRef<{ save: (ok_text: string) => Promise<boolean> } | null>(null);
     // 表格视图状态句柄（切文件时缓存 sheet 与滚动位置）
@@ -239,6 +249,11 @@ export default function Studio(props) {
             ? location.pathname.slice(prefix.length)
             : "";
         const p = getRouterAfter('file', decodeURIComponent(rest));
+        // 根目录返回空串，不能是 "/"：子项路径是 `${folder_path}${name}`，
+        // 带前导斜杠会拼出 /api/file//name，后端按绝对路径找不到文件
+        if (!p) {
+            return "";
+        }
         return p.endsWith("/") ? p : `${p}/`;
     })();
 
@@ -365,8 +380,8 @@ export default function Studio(props) {
         // set_edit_model(model);
         // editor_data 是全局缓存，换文件期间先清空，避免请求返回前 Ace 拿到上一个文件的内容
         editor_data.set_value_temp("");
-        // 表格是二进制文件，由 XlsxPane 自己按 url 读取字节，这里不能当文本读
-        if (!is_excel_file(name)) {
+        // 表格 / CSV 由各自的 Pane 按 url 读文件，这里不能当文本预读
+        if (!is_excel_file(name) && !is_csv_file(name)) {
             const rsq = await fileHttp.get(`${encodeURIComponent(pre_path)}`)
             // setEditorValue(rsq.data);
             editor_data.set_value_temp(rsq.data);
@@ -454,6 +469,10 @@ export default function Studio(props) {
                 pptx_api.current?.save(t("保存成功"));
                 return;
             }
+            if (is_csv) {
+                csv_api.current?.save(t("保存成功"));
+                return;
+            }
             if (have_update) {
                 file_save();
             }
@@ -465,7 +484,7 @@ export default function Studio(props) {
         return () => {
             document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [have_update, is_md, is_draw, is_mind, is_timeline, is_excel, is_docx, is_pptx]);
+    }, [have_update, is_md, is_draw, is_mind, is_timeline, is_excel, is_docx, is_pptx, is_csv]);
     const handleDrag = useCallback(lodash.throttle((event) => {
 
         const size = parseFloat(getComputedStyle(studio_nav_ref.current).fontSize);
@@ -610,6 +629,7 @@ export default function Studio(props) {
                 : is_excel ? <ActionButton title={t("保存")} icon={"save"} onClick={() => excel_api.current?.save(t("保存成功"))}/>
                 : is_docx ? <ActionButton title={t("保存")} icon={"save"} onClick={() => docx_api.current?.save(t("保存成功"))}/>
                 : is_pptx ? <ActionButton title={t("保存")} icon={"save"} onClick={() => pptx_api.current?.save(t("保存成功"))}/>
+                : is_csv ? <ActionButton title={t("保存")} icon={"save"} onClick={() => csv_api.current?.save(t("保存成功"))}/>
                 : <ActionButton title={t("保存")} icon={"save"} onClick={file_save}/>
             )}
         </Header>
@@ -794,6 +814,19 @@ export default function Studio(props) {
                             on_dirty={set_have_update}
                             bind_save={(fn) => {
                                 docx_api.current = {save: fn};
+                            }}
+                        />
+                    </React.Suspense>
+                </div>
+                : is_csv
+                ? <div className={"studio-editor studio-editor--csv"} key={edit_file_path}>
+                    <React.Suspense fallback={null}>
+                        <CsvPane
+                            url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}
+                            save_path={edit_file_path}
+                            on_dirty={set_have_update}
+                            bind_save={(fn) => {
+                                csv_api.current = {save: fn};
                             }}
                         />
                     </React.Suspense>

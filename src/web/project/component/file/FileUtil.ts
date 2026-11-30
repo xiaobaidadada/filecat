@@ -432,6 +432,10 @@ const preview_file_type_list = ["text",
     FileTypeEnum.mind,
     FileTypeEnum.timeline,
     FileTypeEnum.excel,
+    FileTypeEnum.csv,
+    FileTypeEnum.docx,
+    FileTypeEnum.pptx,
+    FileTypeEnum.ebook,
     FileTypeEnum.pdf,
     FileTypeEnum.image,
     FileTypeEnum.video
@@ -452,6 +456,8 @@ export function get_open_mode_by_type(type: FileTypeEnum | undefined): open_mode
     if (type === FileTypeEnum.timeline) return "timeline";
     // 表格文件有独立编辑器
     if (type === FileTypeEnum.excel) return "excel";
+    // CSV 用表格编辑器打开
+    if (type === FileTypeEnum.csv) return "csv";
     // Word 文档有独立编辑器
     if (type === FileTypeEnum.docx) return "docx";
     // 演示文稿有独立编辑器
@@ -480,7 +486,7 @@ export function use_share_preview() {
 }
 
 // 打开文件的方式（写入 url 参数，刷新后据此恢复）
-export type open_mode = "text" | "md" | "image_edit" | "log" | "preview" | "excalidraw" | "mind" | "timeline" | "excel" | "docx" | "pptx" | "ebook" | "sqlite" | "plain" | "open";
+export type open_mode = "text" | "md" | "image_edit" | "log" | "preview" | "excalidraw" | "mind" | "timeline" | "excel" | "csv" | "docx" | "pptx" | "ebook" | "sqlite" | "plain" | "open";
 
 export interface file_open_param {
     name: string;
@@ -562,6 +568,7 @@ export const user_click_file = () => {
     const [mind_editor, set_mind_editor] = useAtom($stroe.mind_editor);
     const [timeline_editor, set_timeline_editor] = useAtom($stroe.timeline_editor);
     const [excel_editor, set_excel_editor] = useAtom($stroe.excel_editor);
+    const [csv_editor, set_csv_editor] = useAtom($stroe.csv_editor);
     const [docx_editor, set_docx_editor] = useAtom($stroe.docx_editor);
     const [pptx_editor, set_pptx_editor] = useAtom($stroe.pptx_editor);
     const [ebook_reader, set_ebook_reader] = useAtom($stroe.ebook_reader);
@@ -656,6 +663,11 @@ export const user_click_file = () => {
         }
         if (mode === "excel") {
             set_excel_editor({url, name, close: param.close});
+            param.on_opened?.();
+            return true;
+        }
+        if (mode === "csv") {
+            set_csv_editor({url, name, close: param.close});
             param.on_opened?.();
             return true;
         }

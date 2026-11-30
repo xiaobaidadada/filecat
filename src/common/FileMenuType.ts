@@ -43,6 +43,8 @@ const format_map = new Map<string, FileTypeEnum>([
     ["xlsx", FileTypeEnum.excel],
     ["xlsm", FileTypeEnum.excel],
     ["xls", FileTypeEnum.excel],
+    // CSV 是纯文本表格，走专门的表格编辑器
+    ["csv", FileTypeEnum.csv],
     // Word 文档：docm 与 docx 同为 OOXML 包，同样可读写
     ["docx", FileTypeEnum.docx],
     ["docm", FileTypeEnum.docx],

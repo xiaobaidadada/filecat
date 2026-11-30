@@ -19,6 +19,10 @@ export function get_dir_path() {
         // URL 里含 % 但不是合法编码，按原样用
         dir = raw;
     }
+    // 根目录返回空串：补成 "/" 会被 encode 成 %2F，拼进保存路径后写坏文件名
+    if (!dir || dir === "/") {
+        return "";
+    }
     return dir.endsWith("/") ? dir : `${dir}/`;
 }
 

@@ -1411,5 +1411,15 @@
   "hide_ver": "Masquer les infos de version",
   "简易文本编辑器": "Éditeur de texte simple",
   "is_admin": "Administrateur",
-  "显示分享信息": "Afficher les infos de partage"
+  "显示分享信息": "Afficher les infos de partage",
+  "在下方插入行": "Insérer une ligne en dessous",
+  "在上方插入行": "Insérer une ligne au-dessus",
+  "删除当前行": "Supprimer la ligne",
+  "在右侧插入列": "Insérer une colonne à droite",
+  "在左侧插入列": "Insérer une colonne à gauche",
+  "删除当前列": "Supprimer la colonne",
+  "合并单元格": "Fusionner les cellules",
+  "拆分单元格": "Scinder la cellule",
+  "切换表头行": "Basculer la ligne d'en-tête",
+  "删除表格": "Supprimer le tableau"
 }

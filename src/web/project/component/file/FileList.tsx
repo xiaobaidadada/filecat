@@ -69,6 +69,7 @@ export default function FileList() {
     const [, set_mind_editor] = useAtom($stroe.mind_editor);
     const [, set_timeline_editor] = useAtom($stroe.timeline_editor);
     const [, set_excel_editor] = useAtom($stroe.excel_editor);
+    const [, set_csv_editor] = useAtom($stroe.csv_editor);
     const [, set_docx_editor] = useAtom($stroe.docx_editor);
     const [, set_pptx_editor] = useAtom($stroe.pptx_editor);
     const [, set_ebook_reader] = useAtom($stroe.ebook_reader);
@@ -234,6 +235,7 @@ export default function FileList() {
         set_mind_editor({});
         set_timeline_editor({});
         set_excel_editor({});
+        set_csv_editor({});
         set_docx_editor({});
         set_pptx_editor({});
         set_ebook_reader({});
@@ -247,7 +249,7 @@ export default function FileList() {
     const auto_open_preview = () => {
         const name = searchParams.get("preview_file_name");
         const mode = searchParams.get("preview_mode") as open_mode | null;
-        if (!name || !mode) return false;
+        if (!name) return false;
         const path = getRouterAfter('file', getRouterPath());
         // 同一目录下只自动打开一次：双击打开自身会写 url 参数，url 变化又会重新触发，
         // 但文件已经打开了，不能重复打开，也不能因此去请求列表

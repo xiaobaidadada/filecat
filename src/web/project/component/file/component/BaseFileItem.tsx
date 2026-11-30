@@ -134,7 +134,7 @@ export function BaseFileItem(props: FileItemData & {
         {props.share_list && props.share_list.length > 0 &&
             <p className={"file-share-bar"}>
                 {props.share_list.map(item => <span key={item.id} className={"material-icons file-share-btn"}
-                                                   title={item.note || t("复制分享链接")}
+                                                   title={item.note}
                                                    onClick={(e) => copy_share_url(e, item.id)}>share</span>)}
             </p>
         }

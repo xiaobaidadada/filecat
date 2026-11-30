@@ -77,11 +77,174 @@
     text-align: center;
 }
 
+/* ============ csv ============ */
+.csv-editor {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    background: var(--surfacePrimary, #fff);
+}
+
+.csv-editor__mount {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* 右键菜单的遮罩，点空白处关掉菜单 */
+.csv-editor__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    cursor: default;
+}
+
+.csv-editor > .office-editor__tip {
+    position: absolute;
+    inset: 0;
+}
+
+/* ProseMirror 表格：用主题变量，单元格保持可编辑的边界感 */
+.csv-editor .ProseMirror {
+    min-height: 100%;
+    padding: 1rem;
+    outline: none;
+    font-size: .875rem;
+    color: var(--textPrimary, #222);
+}
+
+.csv-editor .ProseMirror-focused {
+    outline: none;
+}
+
+.csv-editor .ProseMirror table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: max-content;
+    min-width: 100%;
+    overflow: hidden;
+}
+
+.csv-editor .ProseMirror td,
+.csv-editor .ProseMirror th {
+    border: 1px solid var(--borderPrimary, #dcdcdc);
+    padding: .35em .6em;
+    vertical-align: top;
+    position: relative;
+    min-width: 6rem;
+    box-sizing: border-box;
+}
+
+.csv-editor .ProseMirror th {
+    background: var(--surfaceSecondary, #f6f7f8);
+    font-weight: 600;
+    text-align: left;
+}
+
+.csv-editor .ProseMirror p {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* 选中的单元格：浅色高亮，与项目其他选中态一致 */
+.csv-editor .ProseMirror .selectedCell:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--blue, #4a90e2);
+    opacity: .12;
+    pointer-events: none;
+}
+
+/* 列宽拖拽手柄：平时不可见，鼠标靠近才显出细线 */
+.csv-editor .ProseMirror .column-resize-handle {
+    position: absolute;
+    right: -2px;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--blue, #4a90e2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s;
+}
+
+.csv-editor .ProseMirror.resize-cursor {
+    cursor: col-resize;
+}
+
+.csv-editor .ProseMirror.resize-cursor .column-resize-handle {
+    opacity: .8;
+}
+
+/* ============ docx ============ */
+.docx-host {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.docx-host__mount {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.docx-host > .office-editor__tip {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--surfacePrimary, #fff);
+}
+
 /* ============ xlsx ============ */
 .studio-editor--excel > * {
     flex: 1;
     min-width: 0;
     min-height: 0;
+}
+
+/* 官方编辑器容器：铺满父级，加载提示浮在上面避免挤压编辑器 */
+.xlsx-host {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.xlsx-host__mount {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.xlsx-host > .office-editor__tip {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--surfacePrimary, #fff);
 }
 
 .xlsx-body {
@@ -120,6 +283,42 @@
     font-weight: 600;
 }
 
+/* 工具栏：插入/删除行列等操作 */
+.xlsx-tools {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: .25em;
+    padding-left: .5em;
+}
+
+.xlsx-tool {
+    padding: .15em .55em;
+    font-size: .78em;
+    border: 1px solid var(--borderPrimary, #e0e0e0);
+    border-radius: .25em;
+    background: var(--surfacePrimary);
+    color: var(--textPrimary);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.xlsx-tool:hover:not(:disabled) {
+    background: var(--surfaceSecondary);
+}
+
+.xlsx-tool:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.xlsx-tool__pos {
+    font-size: .76em;
+    opacity: .7;
+    padding-left: .35em;
+    white-space: nowrap;
+}
+
 .xlsx-scroll {
     flex: 1;
     min-height: 0;
@@ -144,10 +343,68 @@
     box-sizing: border-box;
     user-select: none;
     z-index: 3;
+    /* 拖拽手柄向外延伸，不能被裁剪 */
+    overflow: visible;
 }
 
 .xlsx-head--row {
     z-index: 2;
+}
+
+/* 列头/行头选中态 */
+.xlsx-head--sel {
+    background: var(--primary-light, #d2e3fc);
+    opacity: 1;
+}
+
+/* 拖拽调整列宽/行高的手柄 */
+.xlsx-resize {
+    position: absolute;
+    z-index: 1;
+}
+
+.xlsx-resize--col {
+    top: 0;
+    right: -.25em;
+    width: .5em;
+    height: 100%;
+    cursor: col-resize;
+}
+
+.xlsx-resize--col:hover {
+    background: var(--primary, #2196f3);
+}
+
+.xlsx-resize--row {
+    left: 0;
+    bottom: -.2em;
+    width: 100%;
+    height: .4em;
+    cursor: row-resize;
+}
+
+.xlsx-resize--row:hover {
+    background: var(--primary, #2196f3);
+}
+
+/* 单元格槽位：负责定位与选区 */
+.xlsx-cell-slot {
+    position: absolute;
+    box-sizing: border-box;
+}
+
+.xlsx-cell-slot--anchor::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--primary, #2196f3);
+    pointer-events: none;
+    z-index: 3;
+}
+
+/* 选区内单元格的高亮 */
+.xlsx-cell--sel {
+    background: var(--primary-light-trans, rgba(33, 150, 243, .18));
 }
 
 .xlsx-cell {

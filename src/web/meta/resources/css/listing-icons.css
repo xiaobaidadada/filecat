@@ -190,7 +190,8 @@
 .file-icons [aria-label$=".xls"] i,
 .file-icons [aria-label$=".xlsx"] i,
 .file-icons [aria-label$=".xlsm"] i,
-.file-icons [aria-label$=".gcfg"] i
+.file-icons [aria-label$=".gcfg"] i,
+.file-icons [aria-label$=".csv"] i
 { color: var(--icon-green) }
 
 /* #00f - Document/Microsoft/Apple/Closed */

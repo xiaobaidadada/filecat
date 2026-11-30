@@ -263,18 +263,10 @@ export default function Share() {
 
                                         <ButtonText text={"preview"} clickFun={() => {
                                             const item = display_items[0]
-                                            share_review(item.name)
-                                            // click_file({
-                                            //     file_path: item.path,
-                                            //     file_url: fileHttp.getDownloadUrlV2(item.path,"share_download", {
-                                            //         share_id: share_id.current,
-                                            //         share_token: share_token.current
-                                            //     }),
-                                            //     name:item.name, size: item.origin_size,
-                                            //     opt_shell: true,
-                                            //     mtime: item.mtime,
-                                            //     not_type_tip:t("未知类型，请下载查看")
-                                            // });
+                                            // 不支持在线预览的类型给出提示，避免点击后毫无反馈
+                                            if (!share_review(item.name)) {
+                                                NotyFail(t("未知类型，请下载查看"))
+                                            }
                                         }}/>
                                     </div>
                                 </CardFull>

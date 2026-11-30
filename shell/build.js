@@ -36,6 +36,32 @@ function ensure_copyFileSync(sourcePath, destPath) {
     copyFileSync(sourcePath, destPath);
 }
 
+/**
+ * 复制各 Office 编辑器的独立产物到 build/dist。
+ * 产物由对应上游仓库单独构建，不参与本项目 webpack。
+ * 缺文件直接报错：静默跳过会导致构建出的包缺少编辑器。
+ */
+function copy_office_editor_assets() {
+    const editors = [
+        {dir: "xlsx-editor-dist", label: "xlsx", names: ["xlsx-editor.js", "xlsx-site.css"]},
+        {dir: "docx-editor-dist", label: "docx", names: ["docx-editor.js", "word-kit-site.css"]},
+    ];
+    for (const editor of editors) {
+        for (const name of editor.names) {
+            const source = path.join(__dirname, "..", "src", "web", "project", "component", "file", "component", "office", editor.dir, name);
+            if (!fs.existsSync(source)) {
+                throw new Error(`缺少 ${editor.label} 编辑器产物: ${source}`);
+            }
+            const dest = path.join(__dirname, "..", "build", "dist", name);
+            ensure_copyFileSync(source, dest);
+            const size = fs.statSync(dest).size;
+            if (size === 0) {
+                throw new Error(`${editor.label} 编辑器产物为空: ${dest}`);
+            }
+        }
+    }
+}
+
 function get_platform () {
     const platform = os.platform();
     if(platform === "win32") {
@@ -163,6 +189,7 @@ const tasksLister = new Listr(
                         // copyFileSync(path.join(__dirname, "..", "src", "web", "meta", "resources","css","themes","dark.css"), path.join(__dirname, "..", "build", "dist","dark.css"));
                         // copyFileSync(path.join(__dirname, "..", "src", "web", "meta", "resources","css","themes","modern.css"), path.join(__dirname, "..", "build", "dist","modern.css"));
                         // copyFileSync(path.join(__dirname, "..", "src", "web", "meta", "component","resources","img","svg.png"), path.join(__dirname, "..", "build", "dist","svg.png"))
+                        copy_office_editor_assets();
                         res(true);
                     });
                 })

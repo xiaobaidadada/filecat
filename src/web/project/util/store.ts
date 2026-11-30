@@ -207,6 +207,12 @@ export const $stroe = {
         name?: string,
         close?: () => any,
     }>({}),
+    // CSV 表格编辑器
+    csv_editor: atom<{
+        url?: string,
+        name?: string,
+        close?: () => any,
+    }>({}),
     // Word 文档编辑器（.docx）
     docx_editor: atom<{
         url?: string,

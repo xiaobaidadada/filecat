@@ -1411,5 +1411,15 @@
   "hide_ver": "Ocultar información de versión",
   "简易文本编辑器": "Editor de texto simple",
   "is_admin": "Administrador",
-  "显示分享信息": "Mostrar info. de compartidos"
+  "显示分享信息": "Mostrar info. de compartidos",
+  "在下方插入行": "Insertar fila debajo",
+  "在上方插入行": "Insertar fila arriba",
+  "删除当前行": "Eliminar fila",
+  "在右侧插入列": "Insertar columna a la derecha",
+  "在左侧插入列": "Insertar columna a la izquierda",
+  "删除当前列": "Eliminar columna",
+  "合并单元格": "Combinar celdas",
+  "拆分单元格": "Dividir celda",
+  "切换表头行": "Alternar fila de encabezado",
+  "删除表格": "Eliminar tabla"
 }

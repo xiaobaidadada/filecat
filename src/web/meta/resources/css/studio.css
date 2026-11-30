@@ -1357,8 +1357,9 @@ line.git-log__graph-edge {
     min-height: 0;
 }
 
-/* Word / PPT 内嵌到 Studio：Pane 自己撑满，这里只负责给个 flex 容器 */
-.studio-editor--office {
+/* Word / PPT / CSV 内嵌到 Studio：Pane 自己撑满，这里只负责给个 flex 容器 */
+.studio-editor--office,
+.studio-editor--csv {
     display: flex;
     margin: 0;
     flex-basis: 0;
@@ -1366,7 +1367,8 @@ line.git-log__graph-edge {
     overflow: auto;
 }
 
-.studio-editor--office > * {
+.studio-editor--office > *,
+.studio-editor--csv > * {
     flex: 1;
     min-width: 0;
 }
