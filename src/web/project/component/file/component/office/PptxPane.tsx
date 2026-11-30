@@ -111,7 +111,6 @@ export default function PptxPane(props: Props) {
     return (
         <div className="pptx-pane">
             {error && <div className="office-editor__tip office-editor__tip--error">{error}</div>}
-            {loading && !error && <div className="office-editor__tip">读取中…</div>}
             <div className="pptx-pane__host" ref={host_ref}/>
         </div>
     );

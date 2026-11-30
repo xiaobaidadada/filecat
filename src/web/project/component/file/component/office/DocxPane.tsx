@@ -135,7 +135,6 @@ export default function DocxPane(props: Props) {
     }
     return (
         <div className="docx-host" ref={host_ref}>
-            {!ready && <div className="office-editor__tip">读取中…</div>}
         </div>
     );
 }

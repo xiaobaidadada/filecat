@@ -143,7 +143,6 @@ export default function XlsxPane(props: Props) {
     }
     return (
         <div className="xlsx-host" ref={host_ref}>
-            {!ready && <div className="office-editor__tip">读取中…</div>}
         </div>
     );
 }

@@ -87,7 +87,7 @@ export default function CsvPane(props: Props) {
 		return <div className="office-editor__tip office-editor__tip--error">{error}</div>;
 	}
 	if (text === null) {
-		return <div className="office-editor__tip">读取中…</div>;
+		return <div className="office-editor__tip">loading</div>;
 	}
 	return (
 		<CsvEditor
