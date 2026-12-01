@@ -48,8 +48,8 @@ html[dir="rtl"] #listing {
 
 #listing .item p {
   margin: 0;
-  /* 浏览器默认 line-height: normal 只有约 1.15，中文字形下伸出框会被 overflow: hidden 裁掉 */
-  line-height: 1.5;
+  /* 1.15 与默认 normal 接近，配合下方 padding 足够容纳中文字形下伸部分 */
+  line-height: 1.15;
 }
 
 #listing .item .size,
@@ -128,7 +128,7 @@ html[dir="rtl"] #listing {
 #listing.mosaic .item {
   width: calc(var(--filewidth) - 1em);
   margin: 0.5em;
-  padding: 0.3em;
+  padding: 0.5em;
   border-radius: 0.2em;
   box-shadow:
           0 1px 3px rgba(0, 0, 0, 0.06),
