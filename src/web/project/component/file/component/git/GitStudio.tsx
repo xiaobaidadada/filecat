@@ -523,6 +523,7 @@ export default function GitStudio() {
             return (
                 <GitCommitDetail dir_path={dirPath}
                                  hash={diffTarget.hash}
+                                 head_hash={repoInfo?.head_hash}
                                  on_close={() => setDiffTarget(null)}
                                  on_changed={refresh_repo}/>
             );

@@ -1421,5 +1421,16 @@
   "删除表格": "Tabelle löschen",
   "导出": "Exportieren",
   "解析失败": "Parsen fehlgeschlagen",
-  "导入供应商配置": "Anbieterkonfiguration importieren"
+  "导入供应商配置": "Anbieterkonfiguration importieren",
+  "分离头指针": "Losgelöster HEAD",
+  "迁出到此提交": "Zu diesem Commit auschecken",
+  "将切换到该提交的代码状态，处于分离头指针": "Wechselt den Arbeitsbaum zu diesem Commit (losgelöster HEAD)",
+  "已迁出": "Ausgecheckt",
+  "合并到当前分支": "In aktuellen Branch mergen",
+  "还原提交": "Commit zurücksetzen",
+  "将生成一个反向提交来还原": "Erstellt einen Gegen-Commit zum Zurücksetzen",
+  "已还原": "Zurückgesetzt",
+  "将撤销最近一次提交，改动会保留在工作区": "Macht den letzten Commit rückgängig, Änderungen bleiben im Arbeitsbaum",
+  "删除提交": "Commit verwerfen",
+  "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Entfernt diesen Commit aus der Branch-Historie, spätere Commits werden neu geschrieben"
 }

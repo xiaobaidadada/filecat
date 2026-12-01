@@ -12,7 +12,6 @@
 }
 
 .studio {
-    user-select: none;
     display: flex;
     flex-direction: column;
     background-color: #ffffff;
@@ -23,6 +22,20 @@
     height: 100%;
     width: 100%;
     z-index: 999;
+}
+
+/* 只有控件（按钮/标签/树节点）禁止选中，文字内容区必须能选，否则用户复制不了 */
+.studio button,
+.studio .action,
+.studio .tabs,
+.studio .tab,
+.studio .studio-nav__title,
+.studio .studio-item,
+.studio .studio-nav-folder__item,
+.studio .file_item,
+.studio .git-menu,
+.studio .git-branch-chip {
+    user-select: none;
 }
 .studio .studio-body {
     padding-top: .5em;

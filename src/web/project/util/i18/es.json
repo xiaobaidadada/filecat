@@ -1421,5 +1421,16 @@
   "删除表格": "Eliminar tabla",
   "导出": "Exportar",
   "解析失败": "Error de análisis",
-  "导入供应商配置": "Importar configuración de proveedor"
+  "导入供应商配置": "Importar configuración de proveedor",
+  "分离头指针": "HEAD separado",
+  "迁出到此提交": "Cambiar a este commit",
+  "将切换到该提交的代码状态，处于分离头指针": "Cambiará el árbol de trabajo a este commit (HEAD separado)",
+  "已迁出": "Cambiado",
+  "合并到当前分支": "Fusionar en la rama actual",
+  "还原提交": "Revertir commit",
+  "将生成一个反向提交来还原": "Creará un commit inverso para revertir",
+  "已还原": "Revertido",
+  "将撤销最近一次提交，改动会保留在工作区": "Deshará el último commit, los cambios se mantienen en el árbol de trabajo",
+  "删除提交": "Eliminar commit",
+  "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Eliminará este commit del historial de la rama actual, los commits posteriores se reescribirán"
 }

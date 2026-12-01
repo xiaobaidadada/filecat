@@ -31,6 +31,8 @@ interface CommitMeta {
 interface Props {
     dir_path: string;
     hash: string;
+    /** 当前 HEAD 的完整 hash，用于判断该提交是不是最新提交 */
+    head_hash?: string;
     on_close: () => void;
     /** 提交被 revert / cherry-pick 后刷新仓库状态 */
     on_changed?: () => void;
@@ -39,7 +41,7 @@ interface Props {
 /**
  * 提交详情：顶部元信息，下方文件改动列表，点文件看该文件在此提交中的 diff。
  */
-export default function GitCommitDetail({dir_path, hash, on_close, on_changed}: Props) {
+export default function GitCommitDetail({dir_path, hash, head_hash, on_close, on_changed}: Props) {
     const {t} = useTranslation();
     const confirm_del = using_confirm();
     const [meta, setMeta] = useState<CommitMeta | null>(null);
@@ -92,15 +94,52 @@ export default function GitCommitDetail({dir_path, hash, on_close, on_changed}: 
         );
     }
 
-    /** 撤销该提交（生成反向提交，不改写历史，安全） */
+    /** 是否为当前 HEAD 提交，只有它才能用「撤销提交」。head_hash 是短 hash，用完整 hash 前缀比较 */
+    const is_head = !!head_hash && !!hash && hash.startsWith(head_hash);
+
+    /** 还原：生成一个反向提交，不改写历史，任何提交都能做 */
     const revert_commit = () => {
         confirm_del({
-            title: t('撤销提交'),
-            sub_title: `${t('将生成一个反向提交来撤销')} ${meta.short_hash} ?`,
+            title: t('还原提交'),
+            sub_title: `${t('将生成一个反向提交来还原')} ${meta.short_hash} ?`,
             confirm_fun: async () => {
                 try {
                     const rsq = await gitHttp.post('revert', {path: dir_path, hash});
-                    if (rsq.code === 0) { NotySuccess(t('已撤销')); on_changed?.(); }
+                    if (rsq.code === 0) { NotySuccess(t('已还原')); on_changed?.(); }
+                    else NotyFail(rsq.message);
+                } catch (e: any) {
+                    NotyFail(e?.message);
+                }
+            },
+        });
+    };
+
+    /** 撤销：把最后一次提交退掉，改动保留在暂存区，只有 HEAD 提交能做 */
+    const undo_commit = () => {
+        confirm_del({
+            title: t('撤销提交'),
+            sub_title: t('将撤销最近一次提交，改动会保留在工作区'),
+            confirm_fun: async () => {
+                try {
+                    const rsq = await gitHttp.post('undo_commit', {path: dir_path});
+                    if (rsq.code === 0) { NotySuccess(t('已撤销')); on_changed?.(); on_close(); }
+                    else NotyFail(rsq.message);
+                } catch (e: any) {
+                    NotyFail(e?.message);
+                }
+            },
+        });
+    };
+
+    /** 删除：从当前分支历史中彻底移除该提交，会改写后续提交的 hash */
+    const drop_commit = () => {
+        confirm_del({
+            title: t('删除提交'),
+            sub_title: `${t('将从当前分支历史中移除该提交，后续提交的 hash 会被改写')} ${meta.short_hash} ?`,
+            confirm_fun: async () => {
+                try {
+                    const rsq = await gitHttp.post('drop_commit', {path: dir_path, hash});
+                    if (rsq.code === 0) { NotySuccess(t('已删除')); on_changed?.(); on_close(); }
                     else NotyFail(rsq.message);
                 } catch (e: any) {
                     NotyFail(e?.message);
@@ -126,6 +165,23 @@ export default function GitCommitDetail({dir_path, hash, on_close, on_changed}: 
         });
     };
 
+    /** 迁出到该提交（detached HEAD） */
+    const checkout_commit = () => {
+        confirm_del({
+            title: t('迁出到此提交'),
+            sub_title: `${t('将切换到该提交的代码状态，处于分离头指针')} ${meta.short_hash} ?`,
+            confirm_fun: async () => {
+                try {
+                    const rsq = await gitHttp.post('checkout_commit', {path: dir_path, hash});
+                    if (rsq.code === 0) { NotySuccess(t('已迁出')); on_changed?.(); }
+                    else NotyFail(rsq.message);
+                } catch (e: any) {
+                    NotyFail(e?.message);
+                }
+            },
+        });
+    };
+
     return (
         <div className="git-card git-card--diff">
             {/* 提交元信息 */}
@@ -137,7 +193,14 @@ export default function GitCommitDetail({dir_path, hash, on_close, on_changed}: 
                         <ActionButton icon={"compare_arrows"} title={t('与工作区对比')}
                                       onClick={diff_with_worktree}/>
                     )}
-                    <ActionButton icon={"undo"} title={t('撤销提交')} onClick={revert_commit}/>
+                    <ActionButton icon={"undo"} title={t('还原提交')} onClick={revert_commit}/>
+                    {is_head && (
+                        <ActionButton icon={"history"} title={t('撤销提交')} onClick={undo_commit}/>
+                    )}
+                    {!is_head && (
+                        <ActionButton icon={"delete"} title={t('删除提交')} onClick={drop_commit}/>
+                    )}
+                    <ActionButton icon={"call_split"} title={t('迁出到此提交')} onClick={checkout_commit}/>
                     <ActionButton icon={"content_cut"} title={t('摘取提交')} onClick={cherry_pick}/>
                     <ActionButton icon={"close"} title={t('关闭')} onClick={on_close}/>
                 </div>

@@ -85,7 +85,9 @@ export default function GitRemotePanel({dir_path, current_branch, on_checkout, o
     const merge_into_current = async (branch: string) => {
         confirm_del({
             title: t('合并到当前分支'),
-            sub_title: `${t('将')} ${branch} ${t('合并到')} ${current_branch} ?`,
+            sub_title: current_branch
+                ? `${t('将')} ${branch} ${t('合并到')} ${current_branch} ?`
+                : `${t('将')} ${branch} ${t('合并到当前分支')} ?`,
             confirm_fun: async () => {
                 try {
                     const rsq = await gitHttp.post('merge', {path: dir_path, branch});

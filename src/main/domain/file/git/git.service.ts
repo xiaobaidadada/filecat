@@ -249,7 +249,8 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             // %D 是 ref 名称列表，%p 是父提交（短 hash，与 %h 同长度，前端据此画树形血缘）
-            const output = await this.execGit(cwd, `log --max-count=${maxCount} --skip=${skip} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`);
+            // --all 保证分离头指针时也能看到 HEAD 之后的提交；显式带上 HEAD 让前端知道当前停在哪个提交
+            const output = await this.execGit(cwd, `log --all HEAD --max-count=${maxCount} --skip=${skip} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`);
             // 未推送到上游的提交集合；无上游分支时视为全部已推送
             const unpushed = await this.get_unpushed_set(cwd);
             const entries: GitLogEntry[] = [];
@@ -294,7 +295,14 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             // --format 只取分支名，避免 "* " 前缀和颜色干扰解析
             const local = await this.execGit(cwd, 'branch --format="%(refname:short)"');
-            const current = (await this.execGit(cwd, "rev-parse --abbrev-ref HEAD")).trim();
+            // 空仓库还没有 HEAD，detached HEAD 时返回 "HEAD"，两种情况都不能让接口失败
+            let current = "";
+            try {
+                const ref = (await this.execGit(cwd, "rev-parse --abbrev-ref HEAD")).trim();
+                current = ref === "HEAD" ? "" : ref;
+            } catch (e) {
+                current = "";
+            }
             const branches = local ? local.split("\n").map(s => s.trim()).filter(Boolean) : [];
             return Sucess({current, branches});
         } catch (e: any) {
@@ -571,8 +579,9 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             // %D 是 ref 名称列表，%p 是父提交（短 hash，用于前端画连线）
+            // --all 让分离头指针时也能看到 HEAD 之后的分支提交
             const output = await this.execGit(cwd,
-                `log --max-count=${maxCount} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`);
+                `log --all HEAD --max-count=${maxCount} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`);
             const entries = [];
             for (const line of output.split("\n")) {
                 if (!line.trim()) continue;
@@ -708,8 +717,34 @@ export class GitServiceImpl {
 
     async gitCheckout(token: string, relativePath: string, branch: string): Promise<Result<any>> {
         try {
+            if (!branch) return Fail("branch or commit is required");
             const cwd = this.resolveWritePath(token, relativePath);
-            const output = await this.execGit(cwd, `checkout "${branch}"`);
+            await this.ensureGitRepo(cwd);
+            // branch 既可以是分支名，也可以是提交 hash（此时进入 detached HEAD）
+            const safe = branch.replace(/"/g, '\\"');
+            const output = await this.execGit(cwd, `checkout "${safe}"`);
+            return Sucess(output || "ok");
+        } catch (e: any) {
+            return Fail(this.err_msg(e));
+        }
+    }
+
+    /**
+     * 迁出到指定提交。
+     * 与 gitCheckout 的区别是先做安全检查：工作区有未提交改动时直接拒绝，
+     * 避免 detached HEAD 状态下的改动丢失难以找回。
+     */
+    async gitCheckoutCommit(token: string, relativePath: string, hash: string): Promise<Result<any>> {
+        try {
+            if (!hash) return Fail("commit hash is required");
+            const cwd = this.resolveWritePath(token, relativePath);
+            await this.ensureGitRepo(cwd);
+            const status = await this.execGit(cwd, 'status --porcelain');
+            if (status.trim()) {
+                return Fail("working tree has uncommitted changes, please commit or stash first");
+            }
+            const safe = hash.replace(/"/g, '\\"');
+            const output = await this.execGit(cwd, `checkout "${safe}"`);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1088,7 +1123,8 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            let args = `log --max-count=${maxCount} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`;
+            // --all HEAD：分离头指针时也能搜到全部分支提交
+            let args = `log --all HEAD --max-count=${maxCount} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`;
             if (keyword && keyword.trim()) args += ` --grep="${keyword.trim().replace(/"/g, '\\"')}" -i`;
             if (author && author.trim()) args += ` --author="${author.trim().replace(/"/g, '\\"')}" -i`;
             const output = await this.execGit(cwd, args);
@@ -1146,6 +1182,84 @@ export class GitServiceImpl {
             const output = await this.execGit(cwd, `revert --no-edit "${safe}"`, 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
+            return Fail(this.err_msg(e));
+        }
+    }
+
+    /**
+     * 撤销最近一次提交（Undo Commit）。
+     *
+     * 只允许撤销 HEAD，用 reset --soft 回退，暂存区和工作区都不动，
+     * 因此改动会完整保留，可以重新修改后再次提交。
+     */
+    async gitUndoCommit(token: string, relativePath: string): Promise<Result<any>> {
+        try {
+            const cwd = this.resolveWritePath(token, relativePath);
+            await this.ensureGitRepo(cwd);
+            let headHash = "";
+            try {
+                headHash = (await this.execGit(cwd, "rev-parse HEAD")).trim();
+            } catch (e) {
+                return Fail("no commit to undo");
+            }
+            if (!headHash) return Fail("no commit to undo");
+            const output = await this.execGit(cwd, "reset --soft HEAD~1", 60000);
+            return Sucess(output || "ok");
+        } catch (e: any) {
+            return Fail(this.err_msg(e));
+        }
+    }
+
+    /**
+     * 从当前分支历史中移除某个提交（drop）。
+     *
+     * 用 rebase --onto 把这个提交的「父提交 → 提交 → 子提交」这段跳过：
+     * 等价于 git rebase --onto <hash>^ <hash>，会改写该提交之后所有提交的 hash。
+     * 只允许删除非 HEAD 的提交，HEAD 用「撤销提交」更合适。
+     */
+    async gitDropCommit(token: string, relativePath: string, hash: string): Promise<Result<any>> {
+        try {
+            if (!hash) return Fail("hash is required");
+            const cwd = this.resolveWritePath(token, relativePath);
+            await this.ensureGitRepo(cwd);
+            const status = await this.execGit(cwd, 'status --porcelain');
+            if (status.trim()) {
+                return Fail("working tree has uncommitted changes, please commit or stash first");
+            }
+            const safe = hash.replace(/[^0-9a-zA-Z_.\-]/g, "");
+            if (!safe) return Fail("invalid hash");
+
+            // 必须是当前 HEAD 的祖先，否则不在本分支历史里，drop 无从谈起
+            let ancestors = "";
+            try {
+                ancestors = await this.execGit(cwd, `rev-list HEAD`);
+            } catch (e) {
+                return Fail("no commit history");
+            }
+            const fullList = ancestors.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            if (!fullList.some(h => h.startsWith(safe))) {
+                return Fail("commit is not in current branch history");
+            }
+
+            const headHash = (await this.execGit(cwd, "rev-parse HEAD")).trim();
+            if (headHash.startsWith(safe)) {
+                return Fail("cannot drop HEAD commit, use undo commit instead");
+            }
+            const parentCount = (await this.execGit(cwd, `rev-list --parents -n 1 ${safe}`)).trim().split(/\s+/).length - 1;
+            if (parentCount > 1) {
+                return Fail("cannot drop a merge commit");
+            }
+
+            // --onto <父提交> <被删提交> HEAD：把被删提交之后的提交重新接到父提交上
+            const output = await this.execGit(cwd, `rebase --onto ${safe}^ ${safe} HEAD`, 120000);
+            return Sucess(output || "ok");
+        } catch (e: any) {
+            // rebase 冲突时中止，避免仓库卡在 rebase 中
+            try {
+                const cwd = this.resolveWritePath(token, relativePath);
+                await this.execGit(cwd, "rebase --abort");
+            } catch (e2) {
+            }
             return Fail(this.err_msg(e));
         }
     }
@@ -1227,8 +1341,20 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const branch = (await this.execGit(cwd, "rev-parse --abbrev-ref HEAD")).trim();
-            const head_hash = (await this.execGit(cwd, "rev-parse --short HEAD")).trim();
+            // 空仓库 / detached HEAD 时没有分支名和提交，不能因此让概览接口失败
+            let branch = "";
+            try {
+                const ref = (await this.execGit(cwd, "rev-parse --abbrev-ref HEAD")).trim();
+                branch = ref === "HEAD" ? "" : ref;
+            } catch (e) {
+                branch = "";
+            }
+            let head_hash = "";
+            try {
+                head_hash = (await this.execGit(cwd, "rev-parse --short HEAD")).trim();
+            } catch (e) {
+                head_hash = "";
+            }
             let remote_url = "";
             try {
                 remote_url = (await this.execGit(cwd, "remote get-url origin")).trim();

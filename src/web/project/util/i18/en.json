@@ -1425,5 +1425,16 @@
   "删除表格": "Delete table",
   "导出": "Export",
   "解析失败": "Parse failed",
-  "导入供应商配置": "Import provider config"
+  "导入供应商配置": "Import provider config",
+  "分离头指针": "Detached HEAD",
+  "迁出到此提交": "Checkout this commit",
+  "将切换到该提交的代码状态，处于分离头指针": "Will switch the working tree to this commit (detached HEAD)",
+  "已迁出": "Checked out",
+  "合并到当前分支": "Merge into current branch",
+  "还原提交": "Revert commit",
+  "将生成一个反向提交来还原": "Will create a reverse commit to revert",
+  "已还原": "Reverted",
+  "将撤销最近一次提交，改动会保留在工作区": "Will undo the latest commit, changes are kept in the working tree",
+  "删除提交": "Drop commit",
+  "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Will remove this commit from the current branch history, later commits will be rewritten"
 }

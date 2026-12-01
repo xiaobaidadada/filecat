@@ -163,6 +163,16 @@ export class GitController {
         return gitService.gitRevert(ctx.headers.authorization, data.path, data.hash);
     }
 
+    @Post("/undo_commit")
+    async undo_commit(@Req() ctx, @Body() data: { path: string }): Promise<Result<any>> {
+        return gitService.gitUndoCommit(ctx.headers.authorization, data.path);
+    }
+
+    @Post("/drop_commit")
+    async drop_commit(@Req() ctx, @Body() data: { path: string; hash: string }): Promise<Result<any>> {
+        return gitService.gitDropCommit(ctx.headers.authorization, data.path, data.hash);
+    }
+
     @Post("/cherry_pick")
     async cherryPick(@Req() ctx, @Body() data: { path: string; hash: string }): Promise<Result<any>> {
         return gitService.gitCherryPick(ctx.headers.authorization, data.path, data.hash);
@@ -286,6 +296,11 @@ export class GitController {
     @Post("/checkout")
     async checkout(@Req() ctx, @Body() data: { path: string; branch: string }): Promise<Result<any>> {
         return gitService.gitCheckout(ctx.headers.authorization, data.path, data.branch);
+    }
+
+    @Post("/checkout_commit")
+    async checkout_commit(@Req() ctx, @Body() data: { path: string; hash: string }): Promise<Result<any>> {
+        return gitService.gitCheckoutCommit(ctx.headers.authorization, data.path, data.hash);
     }
 
     @Post("/diff")

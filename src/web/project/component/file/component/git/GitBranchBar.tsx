@@ -44,7 +44,11 @@ export default function GitBranchBar({current, branches, on_checkout, on_create,
 
     return (
         <div className="git-branch-row">
-            <span className="git-branch__name">{t('分支')}: {current}</span>
+            <span className="git-branch__name">
+                {current
+                    ? `${t('分支')}: ${current}`
+                    : t('分离头指针')}
+            </span>
             {(ahead > 0 || behind > 0) && (
                 <span className="git-branch__counts">
                     {ahead > 0 && <span className="git-ahead" title={t('领先上游')}>↑{ahead}</span>}
