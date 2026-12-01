@@ -147,6 +147,8 @@ export class MountController {
         password?: string;
         private_key?: string;
         secret_key?: string;
+        access_token?: string;
+        refresh_token?: string;
     }, @Req() r) {
         userService.have_user_auth(r.headers.authorization, UserAuth.file_mount);
         const acc = await mountService.save_account(body);
@@ -351,6 +353,13 @@ export class MountController {
     @Post("/baidu/import")
     async baidu_import(@Body() body: { id: string; uk: string; access_token: string; refresh_token: string }) {
         return Sucess(await mountService.baidu_import_account(body.id, body.uk, body.access_token, body.refresh_token));
+    }
+
+    /** 立即用 refresh_token 换取新的 access_token 并落库 */
+    @Post("/baidu/refresh")
+    async baidu_refresh(@Body() body: { id: string; uk: string }, @Req() r) {
+        userService.have_user_auth(r.headers.authorization, UserAuth.file_mount);
+        return Sucess(await mountService.baidu_refresh_token(body.id, body.uk));
     }
 
     @Post("/baidu/verify/all")

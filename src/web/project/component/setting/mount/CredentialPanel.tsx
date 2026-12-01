@@ -504,6 +504,10 @@ export default function CredentialPanel() {
                               toolbar={<>
                                   <ActionButton icon={"save"} title={t("保存")}
                                                 onClick={() => save_account(acc)}/>
+                                  {acc.token !== undefined && (
+                                      <ActionButton icon={"sync"} title={t("刷新 token")}
+                                                    onClick={() => refresh_baidu_token(acc, index)}/>
+                                  )}
                                   <ActionButton icon={"network_check"} title={t("验证")}
                                                 onClick={() => verify_account(acc)}/>
                                   <ActionButton icon={"delete"} title={t("删除")}
@@ -543,6 +547,21 @@ export default function CredentialPanel() {
                         <InputRow label={t("授权时间")} label_width={"7rem"}>
                             <p>{acc.token?.obtained_at ? fmt_time(acc.token.obtained_at) : "-"}</p>
                         </InputRow>
+                        {/* token 允许手工修改，用于从别处复制凭证 */}
+                        <InputRow label={"access_token"} label_width={"7rem"}>
+                            <InputText type={"password"} placeholder={t("粘贴 access_token")}
+                                       value={acc.token?.access_token ?? ""}
+                                       handleInputChange={(v) => change_account(index, {
+                                           token: {...acc.token, access_token: v},
+                                       })}/>
+                        </InputRow>
+                        <InputRow label={"refresh_token"} label_width={"7rem"}>
+                            <InputText type={"password"} placeholder={t("粘贴 refresh_token")}
+                                       value={acc.token?.refresh_token ?? ""}
+                                       handleInputChange={(v) => change_account(index, {
+                                           token: {...acc.token, refresh_token: v},
+                                       })}/>
+                        </InputRow>
                     </>}
                 </InstanceItem>
             ))}
@@ -565,12 +584,39 @@ export default function CredentialPanel() {
                     body[f.key] = String(v);
                 }
             }
+            // OAuth 账号的 token 允许手工修改，其它类型没有这两个字段
+            if (acc.token) {
+                body.access_token = acc.token.access_token ?? "";
+                body.refresh_token = acc.token.refresh_token ?? "";
+            }
             const rsq = await mountHttp.post("credential/account_save", body);
             NotySuccess(t("保存成功"));
             // 用后端返回的账号（含新分配的 id）就地替换本地这条，
             // 避免整体重拉时丢掉其它还没保存的新增行
             const saved = rsq?.data;
             set_accounts((prev) => prev.map((v) => (v === acc ? {...v, ...saved} : v)));
+        } catch (e) {
+            // Http 层已提示
+        }
+    };
+
+    /** 立即用 refresh_token 换新的 access_token，成功后把新 token 写回本地这条账号 */
+    const refresh_baidu_token = async (acc: MountAccountRow, index: number) => {
+        if (!acc.id) {
+            NotyFail(t('请先保存账号'));
+            return;
+        }
+        try {
+            const rsq = await mountHttp.post("baidu/refresh", {id, uk: acc.id});
+            const d = rsq?.data;
+            if (!d?.access_token) {
+                NotyFail(t('刷新失败'));
+                return;
+            }
+            change_account(index, {
+                token: {...acc.token, access_token: d.access_token, refresh_token: d.refresh_token, expires_at: d.expires_at},
+            });
+            NotySuccess(t('刷新成功'));
         } catch (e) {
             // Http 层已提示
         }

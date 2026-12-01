@@ -1432,5 +1432,8 @@
   "已还原": "Revertido",
   "将撤销最近一次提交，改动会保留在工作区": "Deshará el último commit, los cambios se mantienen en el árbol de trabajo",
   "删除提交": "Eliminar commit",
-  "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Eliminará este commit del historial de la rama actual, los commits posteriores se reescribirán"
+  "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Eliminará este commit del historial de la rama actual, los commits posteriores se reescribirán",
+  "刷新 token": "Actualizar token",
+  "刷新失败": "Error al actualizar",
+  "请先保存账号": "Guarda la cuenta primero"
 }

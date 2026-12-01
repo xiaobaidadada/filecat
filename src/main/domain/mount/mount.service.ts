@@ -159,7 +159,6 @@ export class MountService {
     }
 
 
-
     /** 新增挂载 */
     async add(item: Omit<FileMountItem, "id" | "created_at">): Promise<FileMountItem> {
         const list = this.list_raw();
@@ -350,6 +349,7 @@ export class MountService {
     }
 
     /** 取某个凭据下的账号列表（给前端用） */
+
     /**
      * 新增/修改凭据下的账号。
      * 有 account_id 表示修改（密码留空 = 不修改），否则新增。
@@ -368,6 +368,9 @@ export class MountService {
         password?: string;
         private_key?: string;
         secret_key?: string;
+        /** OAuth 账号可手工修改的 token 字段，其它类型忽略 */
+        access_token?: string;
+        refresh_token?: string;
     }): Promise<MountAccount> {
         const list = this.list_credentials();
         const cred = list.find(v => v.id === req.credential_id);
@@ -385,6 +388,7 @@ export class MountService {
             exist.password = req.password ?? exist.password;
             exist.private_key = req.private_key ?? exist.private_key;
             exist.secret_key = req.secret_key ?? exist.secret_key;
+            this.apply_manual_tokens(exist, req);
             saved = exist;
         } else {
             saved = {
@@ -403,6 +407,27 @@ export class MountService {
         this.set_credentials(list);
         this.invalidate_credential_cache(cred);
         return saved;
+    }
+
+    /**
+     * 写入用户手工填写的 OAuth token。
+     *
+     * 只处理显式传了值的字段，未传保持原值。access_token 或 refresh_token 一旦变更，
+     * expires_at 归零，让下次取 token 时按 refresh_token 重新换取，避免沿用旧的过期时间。
+     */
+    private apply_manual_tokens(acc: MountAccount, req: { access_token?: string; refresh_token?: string }): void {
+        const access = req.access_token?.trim();
+        const refresh = req.refresh_token?.trim();
+        if (access === undefined && refresh === undefined) {
+            return;
+        }
+        const old = acc.token;
+        acc.token = {
+            access_token: access ?? old?.access_token ?? "",
+            refresh_token: refresh ?? old?.refresh_token ?? "",
+            expires_at: old?.expires_at ?? 0,
+            obtained_at: old?.obtained_at ?? Date.now(),
+        };
     }
 
     /** 账号信息变更后清掉该凭据的运行期缓存（内网穿透的登录态、驱动实例等） */
@@ -445,7 +470,7 @@ export class MountService {
         password?: string;
         private_key?: string;
         secret_key?: string;
-    }): Promise<{ok: boolean; error?: string; count?: number}> {
+    }): Promise<{ ok: boolean; error?: string; count?: number }> {
         const cred = this.get_credential(req.credential_id);
         if (!cred) {
             return {ok: false, error: "凭据不存在"};
@@ -473,12 +498,15 @@ export class MountService {
     }
 
     /** 批量验证凭据下的所有账号 */
-    async verify_all_accounts(credential_id: string): Promise<{ok: boolean; results: Array<{account_id: string; note: string; ok: boolean; error?: string}>}> {
+    async verify_all_accounts(credential_id: string): Promise<{
+        ok: boolean;
+        results: Array<{ account_id: string; note: string; ok: boolean; error?: string }>
+    }> {
         const cred = this.get_credential(credential_id);
         if (!cred) {
             return {ok: false, results: []};
         }
-        const results: Array<{account_id: string; note: string; ok: boolean; error?: string}> = [];
+        const results: Array<{ account_id: string; note: string; ok: boolean; error?: string }> = [];
         for (const acc of cred.accounts ?? []) {
             const rs = await this.verify_account({credential_id, account_id: acc.id});
             results.push({account_id: acc.id, note: acc.note ?? "", ok: rs.ok, error: rs.error});
@@ -502,7 +530,7 @@ export class MountService {
         account_id?: string;
         root_dir?: string;
         id?: string;
-    }): Promise<{ok: boolean; error?: string; count?: number}> {
+    }): Promise<{ ok: boolean; error?: string; count?: number }> {
         try {
             let mount: FileMountItem;
             if (req.id) {
@@ -557,7 +585,7 @@ export class MountService {
      * 连接信息和账号都从凭据里取，按 account_id 选中其中一个账号。
      */
     async list_shares(driver: MountDriverType, credential_id: string, path?: string,
-                      account_id?: string): Promise<{name: string; remark: string}[]> {
+                      account_id?: string): Promise<{ name: string; remark: string }[]> {
         const cred = this.get_credential(credential_id);
         if (!cred) {
             throw new Error("凭据不存在");
@@ -614,7 +642,7 @@ export class MountService {
      * 只有内网穿透挂载的对端可能是 FileCat，其它驱动没有这个概念。
      */
     async get_remote_root_dirs(credential_id: string, account_id?: string)
-        : Promise<{dirs: {note: string; path: string}[]; index: number}> {
+        : Promise<{ dirs: { note: string; path: string }[]; index: number }> {
         const cred = this.get_credential(credential_id);
         if (!cred) {
             throw new Error("凭据不存在");
@@ -675,7 +703,7 @@ export class MountService {
         credential?: Partial<CredentialItem>;
         driver?: MountDriverType;
         account_id?: string;
-    }): Promise<{ok: boolean; error?: string; count?: number}> {
+    }): Promise<{ ok: boolean; error?: string; count?: number }> {
         try {
             const type = req.type ?? (req.driver ? DRIVER_CREDENTIAL_TYPE[req.driver] : undefined);
             if (!type) {
@@ -713,6 +741,7 @@ export class MountService {
             return {ok: false, error: e?.message ?? "连接失败"};
         }
     }
+
     // ==================== 百度网盘授权 ====================
 
     /**
@@ -733,7 +762,10 @@ export class MountService {
      * @param id 百度凭据 id（= 应用）
      * @param redirect_uri 与生成链接时保持一致：一键授权传实际回调 URL，oob 传 "oob"
      */
-    async baidu_exchange_code(id: string, code: string, redirect_uri: string): Promise<{uk: string; baidu_name: string}> {
+    async baidu_exchange_code(id: string, code: string, redirect_uri: string): Promise<{
+        uk: string;
+        baidu_name: string
+    }> {
         const store = new BaiduTokenStore(id);
         const r = await store.exchange_code(code, redirect_uri);
         this.dispose_by_credential(id);
@@ -744,7 +776,10 @@ export class MountService {
      * 手动导入百度账号（直接提供 id + token，不走 OAuth）。
      * 后端会先用 access_token 请求百度 uinfo 验证，通过后才写入 accounts。
      */
-    async baidu_import_account(id: string, uk: string, access_token: string, refresh_token: string): Promise<{uk: string; baidu_name: string}> {
+    async baidu_import_account(id: string, uk: string, access_token: string, refresh_token: string): Promise<{
+        uk: string;
+        baidu_name: string
+    }> {
         const store = new BaiduTokenStore(id);
         const r = await store.import_by_token(uk, access_token, refresh_token);
         this.dispose_by_credential(id);
@@ -755,13 +790,38 @@ export class MountService {
      * 校验某个百度账号（顺带同步百度侧信息）。
      * @param account_id 账号 id（= 百度 uk）
      */
-    async baidu_verify(id: string, account_id: string): Promise<{valid: boolean; error?: string; account_name?: string}> {
+    async baidu_verify(id: string, account_id: string): Promise<{
+        valid: boolean;
+        error?: string;
+        account_name?: string
+    }> {
         return new BaiduTokenStore(id, account_id).verify();
     }
 
+    /**
+     * 立即用 refresh_token 换取新的 access_token。
+     *
+     * refresh_token 是一次性的，刷新成功后百度会返回新的 refresh_token，
+     * BaiduTokenStore.refresh 内部已把它写回凭据，这里只负责清掉驱动缓存。
+     */
+    async baidu_refresh_token(id: string, account_id: string): Promise<{
+        access_token: string;
+        refresh_token: string;
+        expires_at: number
+    }> {
+        const store = new BaiduTokenStore(id, account_id);
+        await store.force_refresh();
+        const token = store.get_account()?.token;
+        if (!token?.access_token) {
+            throw new Error("刷新后仍取不到 access_token");
+        }
+        this.dispose_by_credential(id);
+        return {access_token: token.access_token, refresh_token: token.refresh_token, expires_at: token.expires_at};
+    }
+
     /** 批量校验全部百度账号（每个应用的每个账号） */
-    async baidu_verify_all(): Promise<Array<{id: string; account_id: string; valid: boolean; error?: string}>> {
-        const out: Array<{id: string; account_id: string; valid: boolean; error?: string}> = [];
+    async baidu_verify_all(): Promise<Array<{ id: string; account_id: string; valid: boolean; error?: string }>> {
+        const out: Array<{ id: string; account_id: string; valid: boolean; error?: string }> = [];
         // 串行执行，避免并发触发百度限流
         for (const cred of this.list_credentials().filter(v => v.type === "baidu")) {
             for (const acc of cred.accounts ?? []) {

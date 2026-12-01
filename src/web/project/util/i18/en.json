@@ -1436,5 +1436,8 @@
   "已还原": "Reverted",
   "将撤销最近一次提交，改动会保留在工作区": "Will undo the latest commit, changes are kept in the working tree",
   "删除提交": "Drop commit",
-  "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Will remove this commit from the current branch history, later commits will be rewritten"
+  "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Will remove this commit from the current branch history, later commits will be rewritten",
+  "刷新 token": "Refresh token",
+  "刷新失败": "Refresh failed",
+  "请先保存账号": "Save the account first"
 }
