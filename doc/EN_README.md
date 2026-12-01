@@ -1,4 +1,3 @@
-
 <p align="center">
   <img src="./src/web/meta/resources/img/logo-70.png" alt="FileCat Logo" width="70" height="70">
 </p>
@@ -42,8 +41,6 @@
 
 FileCat is a self-hosted Web file server and a **lightweight server management tool**. Once deployed, you can manage files on your server anytime and anywhere through a browser, while also enjoying a wide range of server management and operations features.
 
-FileCat 是一个自己部署使用的轻量级web文件与工具服务器，UI设计支持移动设备访问，此项目在文件服务器的基础上，提供了很多为开发者使用的功能（内网穿透、CI/CD、大文件日志查看、系统信息查看、安全的SSH终端等)，文件访问支持多种格式的预览和编辑，并支持markdown(.md)的所见即所得编辑体验。
-
 FileCat uses the UI of [filebrowser](https://github.com/filebrowser/filebrowser).
 
 > **Core philosophy**: Centered around file management, FileCat integrates AI Agent, remote desktop, intranet tunneling, system monitoring, and other capabilities to make server management simpler.
@@ -55,7 +52,7 @@ FileCat uses the UI of [filebrowser](https://github.com/filebrowser/filebrowser)
 | Category | Features |
 |------|------|
 | File Management | Browse, upload, download, rename, move, copy, compress and extract; drag-and-drop upload and paged infinite scrolling |
-| File Preview | Online preview for images, video, audio, PDF, Office documents, Epub 、 Markdown, source code, logs and more |
+| File Preview | Online preview for images, video, audio, PDF, Office documents, Epub, Markdown, source code, logs and more |
 | Office Editor | Edit Word (docx), Excel (xlsx) and PowerPoint (pptx) right in the browser — no local Office installation required |
 | Markdown WYSIWYG | Typora-like live-preview editing with 7 built-in themes, Mermaid / SVG diagrams and KaTeX formulas |
 | Code Editor | Built-in Ace editor with syntax highlighting, multi-language detection and a split-pane Studio mode |
