@@ -20,6 +20,7 @@ import {HttpProxyServerInstance, HttpServerProxy} from "../../../common/req/net.
 import {navindex_pojo_type, temp_delete_sys_tag_name} from "../../../common/req/sys.pojo";
 import {DataUtil} from "./DataUtil";
 import {sort} from "../../../common/ListUtil";
+import {generateSaltyUUID} from "../../../common/StringUtil";
 import {userService} from "../user/user.service";
 import {stringify_yaml, parse_yaml} from "../../../common/node/yaml.util";
 
@@ -579,6 +580,35 @@ export class DataMigration {
                 const global_cfg: any = DataUtil.get(data_common_key.ai_agent_global_setting, file_key.ai_setting_data);
                 if (global_cfg && migrate_one(global_cfg)) {
                     DataUtil.set(data_common_key.ai_agent_global_setting, global_cfg, file_key.ai_setting_data);
+                }
+            },
+        },
+        {
+            /*
+             * 机器人配置补 uuid。
+             *
+             * 旧版用列表下标定位机器人连接，删除任意一条都会让后续下标前移，
+             * 已有连接的对应关系全部错位，只能整体重建。改为 uuid 后增删改都只影响自己。
+             *
+             * 迁移要点：已存在 uuid 的跳过，避免重启后连接标识变化。
+             */
+            version: data_version_type.ai_rebot_uuid,
+            name: "机器人配置补 uuid",
+            run: () => {
+                const data: any = DataUtil.get(data_common_key.ai_rebot_setting, file_key.ai_setting_data);
+                const list: any[] = Array.isArray(data?.list) ? data.list : [];
+                if (list.length === 0) {
+                    return;
+                }
+                let changed = false;
+                for (const item of list) {
+                    if (item && !item.uuid) {
+                        item.uuid = generateSaltyUUID();
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    DataUtil.set(data_common_key.ai_rebot_setting, {list}, file_key.ai_setting_data);
                 }
             },
         },

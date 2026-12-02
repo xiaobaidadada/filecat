@@ -1116,6 +1116,16 @@ export class Ai_agentService {
         await robotService.reload();
     }
 
+    /** 只重建指定的机器人配置，其它机器人连接保持不变 */
+    public async reloadRobotOne(uuid: string) {
+        await robotService.reload_one(uuid);
+    }
+
+    /** 只停止指定机器人的连接，用于删除配置 */
+    public stopRobotOne(uuid: string) {
+        robotService.stop_one(uuid);
+    }
+
     public getMcpTools() {
         return ai_agentMcpService.getTools();
     }

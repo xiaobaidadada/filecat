@@ -1,6 +1,7 @@
 import {Body, Get, JsonController, Param, Post, QueryParam, Req, Res} from "routing-controllers";
 import {UserAuth} from "../../../common/req/user.req";
 import {Fail, Sucess} from "../../other/Result";
+import {generateSaltyUUID} from "../../../common/StringUtil";
 import {Cache} from "../../other/cache";
 import {DataUtil} from "../data/DataUtil";
 import {settingService} from "./setting.service";
@@ -16,7 +17,7 @@ import {ServerEvent} from "../../other/config";
 import {ai_agentService} from "../ai_agent/ai_agent.service";
 import {aiAgentMemoryService} from "../ai_agent/ai_agent.memory";
 import {aiAgentLongTermMemoryService} from "../ai_agent/ai_agent.long_term_memory";
-import {ai_agent_global_setting, ai_agent_Item, ai_mcp_server_item, ai_rebot_setting, ai_system_prompt_item} from "../../../common/req/filecat.ai.pojo";
+import {ai_agent_global_setting, ai_agent_Item, ai_mcp_server_item, ai_rebot_item, ai_rebot_setting, ai_system_prompt_item} from "../../../common/req/filecat.ai.pojo";
 import {Public} from "../../other/middleware/decorator";
 import mime from "mime-types";
 import {md_editor_setting_pojo} from "../../../common/req/common.pojo";
@@ -187,6 +188,44 @@ export class SettingController {
         settingService.ai_rebot_setting_save(req);
         // 通知机器人服务重新加载配置
         await ai_agentService.reloadRobots().catch(console.error);
+        return Sucess("1");
+    }
+
+    /** 保存单个机器人配置：按 uuid 覆盖，uuid 不存在表示新增 */
+    @Post("/ai_rebot_setting/save_item")
+    async ai_rebot_setting_save_item(@Body() req: { item: ai_rebot_item }, @Req() ctx) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
+        const data = settingService.ai_rebot_setting();
+        const list = data.list || [];
+        const item = {...req.item};
+
+        // 新增时生成 uuid，后续保存和删除都靠它定位
+        if (!item.uuid) {
+            item.uuid = generateSaltyUUID();
+            list.push(item);
+        } else {
+            const idx = list.findIndex(it => it.uuid === item.uuid);
+            if (idx < 0) {
+                list.push(item);
+            } else {
+                list[idx] = item;
+            }
+        }
+        settingService.ai_rebot_setting_save({list});
+        // 只重建这一条，其它机器人的连接不受影响
+        await ai_agentService.reloadRobotOne(item.uuid).catch(console.error);
+        return Sucess(item.uuid);
+    }
+
+    /** 删除单个机器人配置 */
+    @Post("/ai_rebot_setting/remove_item")
+    async ai_rebot_setting_remove_item(@Body() req: { uuid: string }, @Req() ctx) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
+        const data = settingService.ai_rebot_setting();
+        const list = (data.list || []).filter(it => it.uuid !== req.uuid);
+        settingService.ai_rebot_setting_save({list});
+        // 只停止被删的那一条，其它机器人的连接继续运行
+        ai_agentService.stopRobotOne(req.uuid);
         return Sucess("1");
     }
 

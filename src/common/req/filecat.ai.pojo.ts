@@ -714,6 +714,8 @@ export type RobotPlatform = 'qq' | 'dingtalk' | 'wecom' | 'lark';
 
 /** 单个机器人配置 */
 export class ai_rebot_item {
+    /** 稳定唯一标识，连接与增删改都按它定位，不受列表顺序影响 */
+    uuid?: string;
     /** 机器人平台 */
     platform: RobotPlatform = 'qq';
     /** 机器人名称/备注 */

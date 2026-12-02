@@ -60,7 +60,10 @@ export async function chatWithAI(params: BotChatParams): Promise<string | null> 
         systemUserId,
         sessionId,
         `${sourceLabel} ${chatType === 'C2C' ? '单聊' : '群聊'} - ${uniqueId.slice(0, 8)}...`,
-        source
+        source,
+        undefined,
+        // 第 6 个参数才是创建会话时使用的 id，不传会导致每次新建会话
+        sessionId
     );
 
     const userMsg: ai_agent_message_item = { role: 'user', content };

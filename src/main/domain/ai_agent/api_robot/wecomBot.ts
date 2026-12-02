@@ -68,6 +68,8 @@ export class WeComBotConnection {
                 const chatid = frame.body?.chatid || '';
                 const chattype = frame.body?.chattype || 'single';
                 const chatType = chattype === 'group' ? 'GROUP' : 'C2C';
+                // 单聊没有 chatid，用发送者 userid 区分不同人的会话
+                const uniqueId = chatType === 'GROUP' ? chatid : (frame.body?.from?.userid || chatid);
 
                 // console.log(`[WeCom Bot] 收到${chatType === 'C2C' ? '单聊' : '群聊'}消息:`, chatid, text.slice(0, 50));
 
@@ -77,7 +79,7 @@ export class WeComBotConnection {
 
                 try {
                     const reply = await chatWithAI({
-                        uniqueId: chatid,
+                        uniqueId: uniqueId,
                         content: text,
                         chatType,
                         source: 'robot_wecom',

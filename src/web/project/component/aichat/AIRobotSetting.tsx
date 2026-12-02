@@ -94,12 +94,15 @@ export interface RebotCardItem {
 export function RebotCardContainer(props: {
     items: RebotCardItem[];
     setItems: (items: RebotCardItem[]) => void;
-    save: () => Promise<void>;
+    /** 只保存指定这一条，uuid 为空表示新增 */
+    save_item: (item: RebotCardItem) => Promise<void>;
+    /** 删除指定 uuid 的这一条 */
+    remove_item: (uuid: string) => Promise<void>;
     have_auth_edit?: boolean;
 }) {
     const { t } = useTranslation();
     const [showAddSelect, setShowAddSelect] = useState(false);
-    const [saving, setSaving] = useState(false);
+    const [saving_uuid, setSavingUuid] = useState<string | null>(null);
 
     const updateItem = (idx: number, patch: Partial<RebotCardItem>) => {
         const next = [...props.items];
@@ -107,18 +110,23 @@ export function RebotCardContainer(props: {
         props.setItems(next);
     };
 
-    const del = (index: number) => {
+    const del = async (index: number) => {
+        const target = props.items[index];
         const next = [...props.items];
         next.splice(index, 1);
         props.setItems(next);
+        if (!target.uuid) return;
+        await props.remove_item(target.uuid);
     };
 
     const copy = (index: number) => {
-        props.setItems([...props.items, { ...props.items[index], open: false, name: (props.items[index].name || '') + ' (副本)' }]);
+        // 副本是新配置，清掉 uuid 让后端重新生成
+        props.setItems([...props.items, { ...props.items[index], uuid: undefined, open: false, name: (props.items[index].name || '') + ' (副本)' }]);
     };
 
     const add = (platformKey: string) => {
         props.setItems([...props.items, {
+            uuid: undefined,
             platform: platformKey,
             name: '',
             open: false,
@@ -129,10 +137,14 @@ export function RebotCardContainer(props: {
         setShowAddSelect(false);
     };
 
-    const handleSave = async () => {
-        setSaving(true);
-        await props.save();
-        setSaving(false);
+    const save_one = async (item: RebotCardItem) => {
+        if (saving_uuid !== null) return;
+        setSavingUuid(item.uuid ?? 'new');
+        try {
+            await props.save_item(item);
+        } finally {
+            setSavingUuid(null);
+        }
     };
 
     return (
@@ -153,11 +165,6 @@ export function RebotCardContainer(props: {
                         ) : (
                             <ActionButton icon={"add"} title={t("添加机器人")} onClick={() => setShowAddSelect(true)} />
                         )}
-                        <ActionButton
-                            icon={"save"}
-                            title={saving ? t("保存中...") : t("保存")}
-                            onClick={() => { if (!saving) handleSave(); }}
-                        />
                     </>
                 )}
             </div>
@@ -174,10 +181,12 @@ export function RebotCardContainer(props: {
                 <div className="airebot-setting__grid">
                     {props.items.map((item, index) => (
                         <RebotCard
-                            key={index}
+                            key={item.uuid ?? `new_${index}`}
                             item={item}
                             index={index}
+                            saving={saving_uuid === (item.uuid ?? 'new')}
                             onChange={updateItem}
+                            onSave={save_one}
                             onDelete={del}
                             onCopy={copy}
                         />
@@ -192,10 +201,12 @@ export function RebotCardContainer(props: {
 export const RebotCard: React.FC<{
     item: RebotCardItem;
     index: number;
+    saving?: boolean;
     onChange: (idx: number, patch: Partial<RebotCardItem>) => void;
+    onSave: (item: RebotCardItem) => void;
     onDelete: (idx: number) => void;
     onCopy: (idx: number) => void;
-}> = ({ item, index, onChange, onDelete, onCopy }) => {
+}> = ({ item, index, saving, onChange, onSave, onDelete, onCopy }) => {
     const { t } = useTranslation();
     const meta = PLATFORM_META[item.platform] ?? PLATFORM_META[DEFAULT_PLATFORM];
 
@@ -217,6 +228,8 @@ export const RebotCard: React.FC<{
                         checked={!!item.open}
                         onChange={(v) => onChange(index, { open: v })}
                     />
+                    <ActionButton icon={"save"} title={saving ? t("保存中...") : t("保存")}
+                                  onClick={() => { if (!saving) onSave(item); }} />
                     <ActionButton icon={"content_copy"} title={t("复制")} onClick={() => onCopy(index)} />
                     <ActionButton icon={"delete"} title={t("删除")} onClick={() => onDelete(index)} />
                 </div>
@@ -329,12 +342,20 @@ export default function AIRobotSetting() {
         getItems();
     }, []);
 
-    const save = async () => {
-        const list = rows.map((item, i) => ({ ...item, index: i }));
-        const data: ai_rebot_setting = { list };
-        const result = await settingHttp.post("ai_rebot_setting/save", data);
+    /** 保存单条配置：uuid 为空表示新增，由后端生成后返回 */
+    const save_item = async (item: ai_rebot_item) => {
+        const result = await settingHttp.post("ai_rebot_setting/save_item", { item });
         if (result.code === RCode.Success) {
             NotySuccess(t("保存成功"));
+            await getItems();
+        }
+    };
+
+    /** 删除单条配置 */
+    const remove_item = async (uuid: string) => {
+        const result = await settingHttp.post("ai_rebot_setting/remove_item", { uuid });
+        if (result.code === RCode.Success) {
+            NotySuccess(t("删除成功"));
             await getItems();
         }
     };
@@ -357,7 +378,8 @@ export default function AIRobotSetting() {
                     <RebotCardContainer
                         items={rows}
                         setItems={setRows}
-                        save={save}
+                        save_item={save_item}
+                        remove_item={remove_item}
                         have_auth_edit={check_user_auth(UserAuth.ai_agent_setting)}
                     />
                 </Column>
