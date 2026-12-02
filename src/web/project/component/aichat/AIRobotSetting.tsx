@@ -2,7 +2,7 @@ import {useTranslation} from "react-i18next";
 import React, {useEffect, useState} from "react";
 import Switch, {ActionButton} from "../../../meta/component/Button";
 import {HeaderPortal} from "../../../meta/component/HeaderPortal";
-import {Column, Dashboard, Row} from "../../../meta/component/Dashboard";
+import {Column, Dashboard, MenuSelect, OverlayTransparent, Row} from "../../../meta/component/Dashboard";
 import {InputText, Select} from "../../../meta/component/Input";
 import {Card, StatusCircle} from "../../../meta/component/Card";
 import {settingHttp} from "../../util/config";
@@ -101,7 +101,7 @@ export function RebotCardContainer(props: {
     have_auth_edit?: boolean;
 }) {
     const { t } = useTranslation();
-    const [showAddSelect, setShowAddSelect] = useState(false);
+    const [add_menu, set_add_menu] = useState<{ x: number, y: number } | null>(null);
     const [saving_uuid, setSavingUuid] = useState<string | null>(null);
 
     const updateItem = (idx: number, patch: Partial<RebotCardItem>) => {
@@ -134,7 +134,6 @@ export function RebotCardContainer(props: {
             clientSecret: '',
             note: '',
         }]);
-        setShowAddSelect(false);
     };
 
     const save_one = async (item: RebotCardItem) => {
@@ -151,23 +150,20 @@ export function RebotCardContainer(props: {
         <React.Fragment>
             <div className="airebot-setting__toolbar">
                 {props.have_auth_edit !== false && (
-                    <>
-                        {showAddSelect ? (
-                            <div className="airebot-setting__add-select">
-                                <Select
-                                    options={PLATFORM_SELECT_OPTIONS}
-                                    defaultValue={DEFAULT_PLATFORM}
-                                    onChange={(v) => add(v)}
-                                    width="180px"
-                                />
-                                <ActionButton icon={"cancel"} title={t("取消")} onClick={() => setShowAddSelect(false)} />
-                            </div>
-                        ) : (
-                            <ActionButton icon={"add"} title={t("添加机器人")} onClick={() => setShowAddSelect(true)} />
-                        )}
-                    </>
+                    <ActionButton icon={"add"} title={t("添加机器人")} onClick={(event) => {
+                        set_add_menu({ x: event.clientX, y: event.clientY });
+                    }} />
                 )}
             </div>
+
+            {add_menu && <OverlayTransparent click={() => set_add_menu(null)} children={
+                <MenuSelect x={add_menu.x} y={add_menu.y}
+                            items={PLATFORM_SELECT_OPTIONS.map(o => ({ r: o.title, v: o.value }))}
+                            click={(v) => {
+                                set_add_menu(null);
+                                add(v);
+                            }}/>
+            }/>}
 
             {props.items.length === 0 ? (
                 <div className="airebot-setting__empty">
@@ -230,7 +226,7 @@ export const RebotCard: React.FC<{
                     />
                     <ActionButton icon={"save"} title={saving ? t("保存中...") : t("保存")}
                                   onClick={() => { if (!saving) onSave(item); }} />
-                    <ActionButton icon={"content_copy"} title={t("复制")} onClick={() => onCopy(index)} />
+                    <ActionButton icon={"plus-box-multiple-outline"} title={t("复制")} onClick={() => onCopy(index)} />
                     <ActionButton icon={"delete"} title={t("删除")} onClick={() => onDelete(index)} />
                 </div>
             }
