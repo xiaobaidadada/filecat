@@ -36,6 +36,16 @@ export interface fileInfoReq {
     context?: string
 }
 
+/** 按类型新建文件的请求，文件内容由后端按 type 生成 */
+export interface newFileReq {
+    /** 目标文件相对路径，需带扩展名 */
+    name: string;
+    /** 文件类型，取 new_file_type 的值（即扩展名），空串表示纯空文件 */
+    type: string;
+    /** .url 类型写入的地址 */
+    site_url?: string;
+}
+
 
 /** workflow 输入项的下拉选项（对象形式） */
 export interface workflow_pre_input_option {

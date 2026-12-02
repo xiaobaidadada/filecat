@@ -1435,5 +1435,9 @@
   "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Entfernt diesen Commit aus der Branch-Historie, spätere Commits werden neu geschrieben",
   "刷新 token": "Token aktualisieren",
   "刷新失败": "Aktualisierung fehlgeschlagen",
-  "请先保存账号": "Bitte zuerst das Konto speichern"
+  "请先保存账号": "Bitte zuerst das Konto speichern",
+  "文档": "Dokument",
+  "表格": "Tabelle",
+  "演示文稿": "Präsentation",
+  "数据库": "Datenbank"
 }

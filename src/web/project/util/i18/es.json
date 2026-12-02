@@ -1435,5 +1435,9 @@
   "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Eliminará este commit del historial de la rama actual, los commits posteriores se reescribirán",
   "刷新 token": "Actualizar token",
   "刷新失败": "Error al actualizar",
-  "请先保存账号": "Guarda la cuenta primero"
+  "请先保存账号": "Guarda la cuenta primero",
+  "文档": "Documento",
+  "表格": "Hoja de cálculo",
+  "演示文稿": "Presentación",
+  "数据库": "Base de datos"
 }

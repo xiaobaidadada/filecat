@@ -39,7 +39,8 @@ export class ShowPromptData {
     show: boolean;
     type: PromptEnum|string;
     overlay: boolean;
-    data: FileMenuData;
+    /** 各弹窗自己的数据，结构随 type 而变 */
+    data: any;
 }
 
 export class SqliteQueryContext {

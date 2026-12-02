@@ -481,6 +481,23 @@ export function use_handleContextMenu() {
             ]
         }
         const list: any[] = [
+            {
+                r: t("创建文件"),
+                v: "",
+                items: [
+                    // 直接创建空文件（值为空后缀），其余按格式创建并写入初始内容
+                    {r: t("empty"), v: "new_file_"},
+                    {r: `excalidraw${t("格式")}`, v: "new_file_.draw"},
+                    {r: t("思维导图"), v: "new_file_.mind"},
+                    {r: t("时间线"), v: "new_file_.timeline"},
+                    {r: `workflow${t("格式")}`, v: "new_file_.act"},
+                    {r: `url${t("格式")}`, v: "new_file_.url"},
+                    {r: `Word${t("文档")}`, v: "new_file_.docx"},
+                    {r: `Excel${t("表格")}`, v: "new_file_.xlsx"},
+                    {r: `PPT${t("演示文稿")}`, v: "new_file_.pptx"},
+                    {r: `SQLite${t("数据库")}`, v: "new_file_.sqlite"},
+                ]
+            },
             common_handle_item,
             // {r: t("以配置表方式打开目录"), v: "gcfg_dir_config"}
         ];
@@ -509,6 +526,18 @@ export function use_handleContextMenu() {
             console.log(v)
             if (v === false) return;
             const user_save_user_file_list_show_type_pojo:any = {}
+            // 右键空白处创建文件：直接创建空文件，其余格式创建后写入初始内容
+            if (typeof v === "string" && v.startsWith("new_file_")) {
+                const format = v.slice("new_file_".length);
+                setShowPrompt({
+                    show: true,
+                    type: PromptEnum.FileNew,
+                    overlay: true,
+                    // format 预选格式，由 FileNew 弹窗读取
+                    data: {dir: getRouterAfter('file', getRouterPath()), format}
+                });
+                return;
+            }
             if (v === "gcfg_dir_config") {
                 // 以配置表方式打开当前目录
                 const dirPath = getRouterAfter('file', getRouterPath());

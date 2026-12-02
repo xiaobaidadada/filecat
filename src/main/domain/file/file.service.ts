@@ -16,7 +16,8 @@ import fse from 'fs-extra'
 import path from "path";
 import {Fail, Result, Sucess} from "../../other/Result";
 import {rimraf} from "rimraf";
-import {cutCopyReq, file_share_item, fileInfoReq, ws_file_upload_req} from "../../../common/req/file.req";
+import {cutCopyReq, file_share_item, fileInfoReq, newFileReq, ws_file_upload_req} from "../../../common/req/file.req";
+import {new_file_content} from "./new_file_content";
 import {formatFileSize} from "../../../common/ValueUtil";
 import {settingService} from "../setting/setting.service";
 import {CmdType, WsData} from "../../../common/frame/WsData";
@@ -1953,6 +1954,39 @@ export class FileService  {
         } else {
             await FileUtil.writeFileSync(sysPath, data.context ?? "");
         }
+    }
+
+    /**
+     * 按类型新建文件，内容由后端生成，前端不需要传内容。
+     *
+     * 与 todoNew 分开是因为要支持 Office / SQLite 这类二进制文件，
+     * 它们无法用字符串 context 表达。
+     */
+    public async newFileByType(token, data?: newFileReq) {
+        if (!data || !data.name) {
+            return;
+        }
+        const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(data.name));
+        userService.check_user_path(token, sysPath);
+        userService.check_user_only_path(token, sysPath);
+
+        const content = new_file_content(data.type ?? "", data.site_url ?? "");
+        const buf = Buffer.isBuffer(content) ? content : Buffer.from(content, "utf8");
+
+        // 挂载接管
+        const mount_res = resolve_local_path(sysPath);
+        if (mount_res.match) {
+            const r = require_driver(mount_res.real_path);
+            assert_cap(r.driver, "write", "新建文件", mount_res.match);
+            const {Readable} = require("stream");
+            await r.driver.write(r.inner_path, Readable.from([buf]), buf.length);
+            return;
+        }
+
+        if (await FileUtil.access(sysPath)) {
+            return;
+        }
+        await FileUtil.writeFileSync(sysPath, buf);
     }
 
     public async rename(token, data?: fileInfoReq) {

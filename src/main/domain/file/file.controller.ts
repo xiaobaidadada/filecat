@@ -14,6 +14,7 @@ import {
     file_deep_search_req,
     file_share_item,
     fileInfoReq,
+    newFileReq,
     saveTxtReq,
     saveBinReq,
     WorkflowGetReq,
@@ -170,6 +171,14 @@ export class FileController {
     async newFile(@Req() ctx, @Body() data?: fileInfoReq) {
         userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
         await FileServiceImpl.newFile(ctx.headers.authorization, data);
+        return Sucess("1");
+    }
+
+    /** 按类型新建文件，内容全部由后端生成 */
+    @Post('/new/file_by_type')
+    async newFileByType(@Req() ctx, @Body() data?: newFileReq) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
+        await FileServiceImpl.newFileByType(ctx.headers.authorization, data);
         return Sucess("1");
     }
 

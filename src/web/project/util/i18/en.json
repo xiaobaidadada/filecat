@@ -1439,5 +1439,9 @@
   "将从当前分支历史中移除该提交，后续提交的 hash 会被改写": "Will remove this commit from the current branch history, later commits will be rewritten",
   "刷新 token": "Refresh token",
   "刷新失败": "Refresh failed",
-  "请先保存账号": "Save the account first"
+  "请先保存账号": "Save the account first",
+  "文档": "Document",
+  "表格": "Spreadsheet",
+  "演示文稿": "Presentation",
+  "数据库": "Database"
 }
