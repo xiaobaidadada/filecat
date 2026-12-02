@@ -1443,5 +1443,6 @@
   "文档": "Document",
   "表格": "Spreadsheet",
   "演示文稿": "Presentation",
-  "数据库": "Database"
+  "数据库": "Database",
+  "综合排序": "Smart sort"
 }

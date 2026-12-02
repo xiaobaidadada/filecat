@@ -435,13 +435,18 @@ export function use_handleContextMenu() {
                     items: [
                         {
                             r: (<span
-                                style={get_select_style(!user_base_info.user_data.dir_show_type)}>{t("系统默认")}</span>),
+                                style={get_select_style(user_base_info.user_data.dir_show_type === DirListShowTypeEmum.defualt)}>{t("系统默认")}</span>),
                             v: DirListShowTypeEmum.defualt
                         },
                         {
                             r: (<span
                                 style={get_select_style(user_base_info.user_data.dir_show_type === DirListShowTypeEmum.name)}>{t("名字")}</span>),
                             v: DirListShowTypeEmum.name
+                        },
+                        {
+                            r: (<span
+                                style={get_select_style(user_base_info.user_data.dir_show_type === DirListShowTypeEmum.comprehensive)}>{t("综合排序")}</span>),
+                            v: DirListShowTypeEmum.comprehensive
                         },
                         {
                             r: (<span
@@ -595,6 +600,7 @@ export function use_handleContextMenu() {
                 user_save_user_file_list_show_type_pojo['is_file_show_type'] = true
             } else if(v === DirListShowTypeEmum.defualt ||
                 v === DirListShowTypeEmum.name ||
+                v === DirListShowTypeEmum.comprehensive ||
                 v === DirListShowTypeEmum.size_max_min ||
                 v === DirListShowTypeEmum.size_min_max ||
                 v === DirListShowTypeEmum.time_max_min ||

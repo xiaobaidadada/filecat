@@ -1,6 +1,6 @@
 import {getByIndexs, getNextByLoop, sort, webPathJoin} from "../../../../common/ListUtil";
 import {getRouterAfter, getRouterPath} from "../../util/WebPath";
-import {FileTypeEnum, GetFilePojo} from "../../../../common/file.pojo";
+import {FileItemData, FileTypeEnum, GetFilePojo} from "../../../../common/file.pojo";
 import {DirListShowTypeEmum, fileTypes, SysEnum, UserBaseInfo} from "../../../../common/req/user.req";
 import {QuickCmdItem} from "../../../../common/req/setting.req";
 import {PromptEnum} from "../prompts/Prompt";
@@ -45,6 +45,68 @@ export function getFileNameByLocation(fileName) {
     return `${getRouterAfter('file', getRouterPath())}${fileName}`;
 }
 
+/** 一小时内修改过的文件视为“最近文件” */
+const RECENT_MS = 60 * 60 * 1000;
+/** 超过 * MB 视为“超大文件” */
+const HUGE_SIZE = 100 * 1024 * 1024;
+
+/** 常见工程/配置文件名，综合排序时优先展示 */
+const COMMON_FILE_NAMES = new Set([
+    "readme.md", "readme.txt", "readme", "license", "license.md", "license.txt",
+    "dockerfile", "docker-compose.yml", "docker-compose.yaml", ".dockerignore",
+    "package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
+    "makefile", "cmakelists.txt", "go.mod", "go.sum", "cargo.toml", "cargo.lock",
+    "pom.xml", "build.gradle", "requirements.txt", "setup.py", "pyproject.toml",
+    "tsconfig.json", "webpack.config.js", "vite.config.ts", ".gitignore",
+    ".gitattributes", ".editorconfig", ".env", "robots.txt", "composer.json",
+]);
+
+
+/** 常见工程文件的扩展名 */
+const COMMON_FILE_EXTS = new Set([".md", ".yml", ".yaml", ".toml", ".lock"]);
+
+/** mtime 可能是字符串或数字，统一转成时间戳 */
+function to_time(value?: string | number): number {
+    if (value == null) return 0;
+    if (typeof value === "number") return value;
+    const n = Number(value);
+    if (!Number.isNaN(n)) return n;
+    const t = Date.parse(value);
+    return Number.isNaN(t) ? 0 : t;
+}
+
+/** size 可能是带单位的字符串，能转数字就转，转不了按 0 */
+function to_size(value?: any): number {
+    if (value == null) return 0;
+    if (typeof value === "number") return value;
+    const n = Number(value);
+    return Number.isNaN(n) ? 0 : n;
+}
+
+/**
+ * 计算综合排序的优先级分组，数字越小越靠前。
+ *
+ * 顺序为：一小时内修改 > 超大文件 > 隐藏文件 > 常见工程文件名 > 常见工程扩展名 > 其它。
+ * 同一分组内再按名称排序。
+ */
+function comprehensive_rank(item: FileItemData, now: number): number {
+    if (now - to_time(item.mtime) <= RECENT_MS) return 0;
+    if (to_size(item.size) >= HUGE_SIZE) return 1;
+    if (item.name.startsWith(".")) return 2;
+
+    const lower = item.name.toLowerCase();
+    if (COMMON_FILE_NAMES.has(lower)) return 3;
+    const dot = lower.lastIndexOf(".");
+    if (dot > 0 && COMMON_FILE_EXTS.has(lower.slice(dot))) return 4;
+
+    return 5;
+}
+
+/** 按名称比较，用本地化规则让中文按拼音、英文按字母 */
+function compare_name(a: FileItemData, b: FileItemData): number {
+    return a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: "base"});
+}
+
 export function file_sort(data: GetFilePojo, type: DirListShowTypeEmum) {
     // 排序一下
     switch (type) {
@@ -66,6 +128,17 @@ export function file_sort(data: GetFilePojo, type: DirListShowTypeEmum) {
             break;
         case DirListShowTypeEmum.name:
             sort(data.folders, v => v.name);
+            break;
+        case DirListShowTypeEmum.comprehensive: {
+            // 同一次排序共用一个基准时间，避免边排边算导致分组不稳定
+            const now = Date.now();
+            const compare = (a: FileItemData, b: FileItemData) => {
+                const diff = comprehensive_rank(a, now) - comprehensive_rank(b, now);
+                return diff !== 0 ? diff : compare_name(a, b);
+            };
+            if (data.files) data.files.sort(compare);
+            if (data.folders) data.folders.sort(compare);
+        }
             break;
         default:
             break;

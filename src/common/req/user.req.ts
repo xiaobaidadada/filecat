@@ -132,12 +132,13 @@ export enum FileListShowTypeEnum {
 export const fileTypes = Object.values(FileListShowTypeEnum);
 
 export enum DirListShowTypeEmum {
-    defualt = "", // 操作系统默认的 ； NTFS  默认按字母顺序存储目录项 Ext4、APFS、XFS 等 返回的文件顺序是 文件系统的原始存储顺序（不保证按字母顺序）
+    defualt = "defualt", // 操作系统默认的 ； NTFS  默认按字母顺序存储目录项 Ext4、APFS、XFS 等 返回的文件顺序是 文件系统的原始存储顺序（不保证按字母顺序）
     time_minx_max = "time_minx_max", // 时间从小到大排序
     time_max_min = "time_max_min",
     size_min_max = "size_min_max", // 从小到大
     size_max_min = "size_max_min", // 从大到小排序
-    name = "name" // 按字母顺序排序
+    name = "name", // 按字母顺序排序
+    comprehensive = "comprehensive" // 综合排序：最近修改、超大文件、隐藏文件、常见工程文件依次靠前，最后按名称
 }
 
 export enum FileListPaginationModeEmum {
