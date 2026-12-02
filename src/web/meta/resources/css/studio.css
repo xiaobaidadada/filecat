@@ -45,6 +45,8 @@
     height: 100%;
     display: flex;
     flex-grow: 1; /* 子项将等比例扩展 */
+    /* 移动端左侧面板改成抽屉，需要相对这里做绝对定位 */
+    position: relative;
 }
 
 .studio .studio-nav {
@@ -74,6 +76,53 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+}
+
+/* 抽屉遮罩：默认不显示（PC 端侧栏是固定分栏，不需要遮罩） */
+.studio-nav-overlay {
+    display: none;
+}
+
+/* 移动端：左侧面板改成抽屉，滑出时覆盖在编辑区上方，点遮罩收起。
+   PC 端完全保持原有的分栏 + 拖拽调宽行为不变。 */
+@media (max-width: 736px) {
+    .studio--file .studio-nav {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1001;
+        /* 内联的 width 是 em 单位、按桌面比例算的，移动端统一给一个适屏宽度 */
+        width: 16em !important;
+        max-width: 85%;
+        /* 内联的 display 在移动端不用管：交给 transform 做滑入滑出，才有过渡动画 */
+        display: flex !important;
+        transform: translateX(-100%);
+        transition: transform .2s ease;
+        box-shadow: 0 0 .6em rgba(0, 0, 0, .15);
+    }
+
+    /* 内联 style 写了 display:none 表示面板收起，此时滑到视口外 */
+    .studio--file .studio-nav[style*="display: none"] {
+        transform: translateX(-100%);
+        pointer-events: none;
+    }
+
+    .studio--file .studio-nav:not([style*="display: none"]) {
+        transform: translateX(0);
+    }
+
+    .studio-nav-overlay--show {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 1000;
+        background-color: rgba(0, 0, 0, .1);
+    }
+
+    /* 抽屉覆盖在内容上，不需要拖拽分隔条 */
+    .studio--file .studio__divider {
+        display: none;
+    }
 }
 
 .studio-nav .studio-item{

@@ -309,6 +309,11 @@ export class ShellService {
     }) {
         return async (exe_cmd:string, params:any[]) => {
             cwd = pty_shell?.cwd ?? cwd
+            if (pty_shell) {
+                if(!userService.check_user_path_by_user_id(user_id,cwd,false)) {
+                    return  exec_type.not
+                }
+            }
             // 特殊自定义命令
             switch (exe_cmd) {
                 case    filecat_cmd.filecat_down:

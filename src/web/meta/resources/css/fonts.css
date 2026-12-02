@@ -1,5 +1,16 @@
 @import "material-icons/iconfont/filled.css";
 
+/* 文件类型图标用的 MDI 子集字体，只含 listing-icons.css / icon_mdi_map 用到的 22 个码点，
+   完整 MDI 字体 394KB 太大，首次加载会先渲染成方框，刷新后才正常。
+   子集 2.2KB，font-display: block 避免用回退字体渲染出错误字形。 */
+@font-face {
+  font-family: "MDI File";
+  font-style: normal;
+  font-weight: normal;
+  font-display: block;
+  src: url(../fonts/mdi-file.woff2) format("woff2");
+}
+
 @font-face {
   font-family: "Roboto";
   font-style: normal;
@@ -242,7 +253,7 @@
 }
 
 .mdi-icon {
-  font-family: "Material Design Icons";
+  font-family: "MDI File";
   font-size: 1.5rem;
   font-style: normal;
   font-weight: normal;

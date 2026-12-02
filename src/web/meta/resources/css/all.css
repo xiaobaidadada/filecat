@@ -44,4 +44,6 @@
 /*@import "./themes/dark.css";*/
 
 /*https://pictogrammers.com/library/mdi/icon/file-pdf-box/ mdi扩充库 */
-@import '@mdi/font/css/materialdesignicons.min.css';
+/* 完整 MDI 字体（394KB）不再全局引入，文件图标改用 fonts.css 里的 2.2KB 子集字体 "MDI File"。
+   调试时可临时打开这一行，配合把 font-family 换回 "Material Design Icons" 使用全部 7000+ 图标。 */
+/* @import '@mdi/font/css/materialdesignicons.min.css'; */

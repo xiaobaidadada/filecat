@@ -9,9 +9,9 @@
 /* ===== 已有基础类型 data-type画图形 aria-label画颜色 aria-label有时候也画一些图（特殊文本覆盖） ===== */
 .file-icons [data-type=audio] i::before { content: 'volume_up' }
 .file-icons [data-type=blob] i::before { content: 'insert_drive_file' }
-.file-icons [data-type=database] i::before { content: "\F01BC"; font-family: "Material Design Icons" }
+.file-icons [data-type=database] i::before { content: "\F01BC"; font-family: "MDI File" }
 .file-icons [data-type=image] i::before { content: 'image' }
-.file-icons [data-type=pdf] i::before { content: "\F0226"; font-family: "Material Design Icons" }
+.file-icons [data-type=pdf] i::before { content: "\F0226"; font-family: "MDI File" }
 .file-icons [data-type=text] i::before { content: 'description' }
 .file-icons [data-type=video] i::before { content: 'movie' }
 .file-icons [data-type=invalid_link] i::before { content: 'link_off' }
@@ -22,17 +22,17 @@
 .file-icons [data-type=directory] i::before { content: 'folder_open' }
 .file-icons [data-type=unknow] i::before { content: 'description' }
 .file-icons [data-type=uncompress] i::before { content: 'folder_zip' }
-.file-icons [data-type=md] i::before { content: "\F0354"; font-family: "Material Design Icons" }
-.file-icons [data-type=excalidraw] i::before { content: "\F0F49"; font-family: "Material Design Icons" }
-.file-icons [data-type=mind] i::before { content: "\F04AA"; font-family: "Material Design Icons" }
-.file-icons [data-type=timeline] i::before { content: "\F066C"; font-family: "Material Design Icons" }
-.file-icons [data-type=excel] i::before { content: "\F021C"; font-family: "Material Design Icons" }
-.file-icons [data-type=docx] i::before { content: "\F022D"; font-family: "Material Design Icons" }
-.file-icons [data-type=pptx] i::before { content: "\F0228"; font-family: "Material Design Icons" }
+.file-icons [data-type=md] i::before { content: "\F0354"; font-family: "MDI File" }
+.file-icons [data-type=excalidraw] i::before { content: "\F0F49"; font-family: "MDI File" }
+.file-icons [data-type=mind] i::before { content: "\F04AA"; font-family: "MDI File" }
+.file-icons [data-type=timeline] i::before { content: "\F066C"; font-family: "MDI File" }
+.file-icons [data-type=excel] i::before { content: "\F021C"; font-family: "MDI File" }
+.file-icons [data-type=docx] i::before { content: "\F022D"; font-family: "MDI File" }
+.file-icons [data-type=pptx] i::before { content: "\F0228"; font-family: "MDI File" }
 .file-icons [data-type=ebook] i::before { content: 'book' }
-.file-icons [data-type=act] i::before { content: "\F0C25"; font-family: "Material Design Icons" }
+.file-icons [data-type=act] i::before { content: "\F0C25"; font-family: "MDI File" }
 .file-icons [data-type=dev] i::before { content: 'power' }
-.file-icons [data-type=url] i::before { content: "\F0D1C"; font-family: "Material Design Icons" }
+.file-icons [data-type=url] i::before { content: "\F0D1C"; font-family: "MDI File" }
 
 
 /* #f90 - Image */
@@ -96,10 +96,10 @@
 .file-icons [aria-label$=".sh"] i::before,
 .file-icons [aria-label$=".bash"] i::before,
 .file-icons [aria-label$=".ps1"] i::before
-{ content: "\F018D"; font-family: "Material Design Icons"  }
+{ content: "\F018D"; font-family: "MDI File"  }
 .file-icons [aria-label$=".cmd"] i::before,
 .file-icons [aria-label$=".bat"] i::before
-{ content: "\F05B3"; font-family: "Material Design Icons"  }
+{ content: "\F05B3"; font-family: "MDI File"  }
 
 /* #999 - Installer */
 
@@ -221,6 +221,7 @@
 .file-icons [aria-label$=".msi"] i,
 .file-icons [aria-label$=".odt"] i,
 .file-icons [aria-label$=".ps1"] i,
+.file-icons [aria-label$=".cmd"] i,
 .file-icons [aria-label$=".rtf"] i,
 .file-icons [aria-label$=".vob"] i,
 .file-icons [aria-label$=".wim"] i,
@@ -262,12 +263,12 @@
 .file-icons [aria-label$=".url"] i { color: var(--icon-blue) }
 
 .file-icons [aria-label$="Dockerfile"] i { color: var(--icon-blue) }
-.file-icons [aria-label$="Dockerfile"] i::before { content: "\F0868"; font-family: "Material Design Icons" }
+.file-icons [aria-label$="Dockerfile"] i::before { content: "\F0868"; font-family: "MDI File" }
 
 .file-icons [aria-label$="Makefile"] i { color: var(--icon-blue) }
-.file-icons [aria-label$="Makefile"] i::before { content: "\F0AFA"; font-family: "Material Design Icons" }
+.file-icons [aria-label$="Makefile"] i::before { content: "\F0AFA"; font-family: "MDI File" }
 
 
-
+.file-icons [aria-label$=".md"] i { color: var(--textPrimary) }
 
 

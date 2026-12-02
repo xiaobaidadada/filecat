@@ -216,7 +216,16 @@ export default function Studio(props) {
     // 左侧面板内容：目录 / 大纲（大纲只对 md 文件可用）
     const [nav_content, set_nav_content] = useState<NavContent>("folder");
     // 左侧面板开关。切到非 md 文件时自动回到目录视图
-    const [show_nav, set_show_nav] = useState(true);
+    // 移动端侧栏是抽屉形式，默认收起（省出编辑区宽度）；PC 端是固定分栏，默认展开
+    const [show_nav, set_show_nav] = useState(() => window.innerWidth > 736);
+
+    // 窗口跨越移动端断点时重置面板状态：移动端默认收起，PC 端默认展开。
+    // 否则在移动端收起抽屉后把窗口拉宽，PC 端就会看到一块被收起的空白分栏。
+    useEffect(() => {
+        const on_resize = () => set_show_nav(window.innerWidth > 736);
+        window.addEventListener("resize", on_resize);
+        return () => window.removeEventListener("resize", on_resize);
+    }, []);
 
     // ===== 右侧 AI 聊天面板 =====
     // 是否展开右侧聊天面板：状态同步到 url 参数 chat_open，刷新/切换文件后仍保持。
@@ -637,6 +646,9 @@ export default function Studio(props) {
             {/* 左侧面板：用 display 控制显隐，而不是条件渲染。
                 条件渲染会在收起时把 FolderTree 整棵树卸载，树节点展开状态（Folder 的局部 state）随之丢失，
                 再次展开时所有已打开的目录都会被折叠回去。这里始终挂载、仅隐藏，从而保留展开/加载状态。 */}
+            {/* 移动端抽屉遮罩：PC 端由 CSS 隐藏（display:none），只在移动端展开面板时出现，点它收起面板 */}
+            <div className={"studio-nav-overlay" + (show_nav ? " studio-nav-overlay--show" : "")}
+                 onClick={() => set_show_nav(false)}/>
             <div className={"studio-nav"}
                  style={{display: show_nav ? undefined : "none", width: `${nav_width - 1}em`}}
                  onContextMenu={(event) => {
