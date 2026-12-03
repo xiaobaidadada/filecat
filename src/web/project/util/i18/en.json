@@ -1452,5 +1452,6 @@
   "综合排序-按大小逆序": "Size Descending",
   "综合排序-隐藏文件": "Hidden Files",
   "综合排序-常见工程文件": "Common Project Files",
-  "综合排序-按后缀归组": "Group by Extension"
+  "综合排序-按后缀归组": "Group by Extension",
+  "拖动调整高度": "Drag to resize"
 }

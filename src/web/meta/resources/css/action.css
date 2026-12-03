@@ -500,3 +500,11 @@ body.rtl .card.floating .card-content .file-list {
     left: 4px !important;
     right: 4px !important;
 }
+
+/* ace 暗色主题行高亮去掉上下白边 */
+.ace-cloud_editor_dark .ace_marker-layer .ace_active-line,
+.ace-cloud_editor_dark .ace_gutter-cursor {
+  border-top: none;
+  border-bottom: none;
+  background: rgba(255, 255, 255, 0.04);
+}

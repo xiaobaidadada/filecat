@@ -127,6 +127,12 @@ export function is_text_file(name: string): boolean {
         case 'bat':
         case "Dockerfile":
         case "LICENSE":
+        case "cmake":
+        case "gyp":
+        case "gypi":
+        case "gni":
+        case "gn":
+        case "svg":
             return true;
         default:
             return false;

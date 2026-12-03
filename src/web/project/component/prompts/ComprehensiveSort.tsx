@@ -1,6 +1,9 @@
 import React, {useState} from "react";
 import {useAtom} from "jotai";
+import {useNavigate} from "react-router-dom";
 import {$stroe} from "../../util/store";
+import {webPathJoin} from "../../../../common/ListUtil";
+import {getRouterPath} from "../../util/WebPath";
 import {CardPrompt} from "../../../meta/component/Card";
 import {useTranslation} from "react-i18next";
 import {Overlay} from "../../../meta/component/Dashboard";
@@ -28,6 +31,7 @@ const RULE_LABEL: Record<ComprehensiveSortKey, string> = {
 
 export function ComprehensiveSort() {
     const {t} = useTranslation();
+    const navigate = useNavigate();
     const {initUserInfo, user_base_info} = React.useContext(GlobalContext);
     const [showPrompt, setShowPrompt] = useAtom($stroe.showPrompt);
 
@@ -93,6 +97,8 @@ export function ComprehensiveSort() {
         NotySuccess(t("保存成功"));
         await initUserInfo();
         close();
+        // 重新进入当前路径，触发文件列表按新顺序重新加载
+        navigate(webPathJoin(getRouterPath()));
     };
 
     const headers = [t("优先级"), t("规则"), t("启用")];

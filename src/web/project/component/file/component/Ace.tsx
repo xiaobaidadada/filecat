@@ -87,7 +87,8 @@ export default function Ace(props:{name: string,model?:string,on_change?:()=>voi
             showPrintMargin: false,
             // readOnly: true,
             theme: `ace/theme/${theme}`,
-            mode: props.model ?? modest.getModeForPath(props.name ?? '').mode,
+            // 调用方没给 model（或给了空串）时按文件名推断，否则会静默退化成纯文本、丢掉语法高亮
+            mode: props.model || modest.getModeForPath(props.name ?? '').mode,
             wrap: false,
             highlightActiveLine:false, // 鼠标放在一行上的高亮
             fontSize:14,

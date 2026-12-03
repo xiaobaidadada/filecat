@@ -752,12 +752,12 @@ export function FileMenu() {
                 if (showPrompt.data.useSelectedList) {
                     // 多选下载：与文件列表菜单栏的下载逻辑一致
                     const files = getFilesByIndexs(nowFileList, selectedFile);
-                    const fileNames = files.map(file => encodeURIComponent(getFileNameByLocation(file.name)));
+                    const fileNames = files.map(file => getFileNameByLocation(file.name));
                     const url = fileHttp.getDownloadUrl(fileNames);
                     window.open(url);
                 } else {
                     // 单选下载：下载右键点击的单个文件
-                    const filePath = encodeURIComponent(get_menu_file_path());
+                    const filePath = get_menu_file_path();
                     const url = fileHttp.getDownloadUrl(filePath);
                     window.open(url);
                 }

@@ -45,9 +45,6 @@ export function getFileNameByLocation(fileName) {
     return `${getRouterAfter('file', getRouterPath())}${fileName}`;
 }
 
-/** 一小时内修改过的文件视为“最近文件” */
-const RECENT_MS = 60 * 60 * 1000;
-
 /** 常见工程/配置文件名，综合排序时优先展示 */
 const COMMON_FILE_NAMES = new Set([
     "readme.md", "readme.txt", "readme", "license", "license.md", "license.txt",
@@ -87,30 +84,29 @@ function to_size(value?: any): number {
  * 按 rules 顺序逐条判断，第一个「命中」的规则决定分组；
  * 大小规则本身不筛选文件，只影响组内顺序，因此不参与这里的分组。
  */
-function comprehensive_rank(item: FileItemData, now: number, rules: ComprehensiveSortRule[]): number {
+function comprehensive_rank(item: FileItemData, rules: ComprehensiveSortRule[]): number {
     const lower = item.name.toLowerCase();
     const dot = lower.lastIndexOf(".");
 
     // 已启用的分组规则保留原顺序，序号即优先级
     const enabled = rules.filter(v => v.enable && is_group_rule(v.key));
     for (let i = 0; i < enabled.length; i++) {
-        if (match_rule(enabled[i].key, item, lower, dot, now)) return i;
+        if (match_rule(enabled[i].key, item, lower, dot)) return i;
     }
     // 都不命中时排到最后
     return enabled.length;
 }
 
-/** 分组类规则：能判断「文件是否属于这一类」；大小规则不算 */
+/** 分组类规则：能判断「文件是否属于这一类」；大小、时间规则不算 */
 function is_group_rule(key: ComprehensiveSortKey): boolean {
     return key !== ComprehensiveSortKey.size_asc
-        && key !== ComprehensiveSortKey.size_desc;
+        && key !== ComprehensiveSortKey.size_desc
+        && key !== ComprehensiveSortKey.recent;
 }
 
 /** 判断单个文件是否命中某条分组规则 */
-function match_rule(key: ComprehensiveSortKey, item: FileItemData, lower: string, dot: number, now: number): boolean {
+function match_rule(key: ComprehensiveSortKey, item: FileItemData, lower: string, dot: number): boolean {
     switch (key) {
-        case ComprehensiveSortKey.recent:
-            return now - to_time(item.mtime) <= RECENT_MS;
         case ComprehensiveSortKey.hidden:
             return item.name.startsWith(".");
         case ComprehensiveSortKey.common:
@@ -137,19 +133,25 @@ function size_direction(rules: ComprehensiveSortRule[]): number {
 }
 
 /**
- * 大小规则是否排在所有分组规则之前。
+ * 取第一条生效的排序信号（大小或时间），排在前面时整份列表不再分组。
  *
- * 排在前面说明用户希望「先按大小排」，此时整份列表不再分组；
- * 排在后面则只在同一分组内起作用。
+ * 返回 "size" 表示先按大小排，"time" 表示先按修改时间排，null 表示不提前。
  */
-function size_first(rules: ComprehensiveSortRule[]): boolean {
+function first_sort_signal(rules: ComprehensiveSortRule[]): "size" | "time" | null {
     for (const rule of rules) {
         if (!rule.enable) continue;
-        if (is_group_rule(rule.key)) return false;
+        // 遇到分组规则说明用户希望先分组，后续排序信号只在组内生效
+        if (is_group_rule(rule.key)) return null;
         if (rule.key === ComprehensiveSortKey.size_asc
-            || rule.key === ComprehensiveSortKey.size_desc) return true;
+            || rule.key === ComprehensiveSortKey.size_desc) return "size";
+        if (rule.key === ComprehensiveSortKey.recent) return "time";
     }
-    return false;
+    return null;
+}
+
+/** 时间排序是否启用（启用后组内按修改时间从新到旧） */
+function time_enabled(rules: ComprehensiveSortRule[]): boolean {
+    return rules.some(v => v.enable && v.key === ComprehensiveSortKey.recent);
 }
 
 /** 按名称比较，用本地化规则让中文按拼音、英文按字母 */
@@ -191,23 +193,32 @@ export function file_sort(data: GetFilePojo, type: DirListShowTypeEmum, sort_rul
             sort(data.folders, v => v.name);
             break;
         case DirListShowTypeEmum.comprehensive: {
-            // 同一次排序共用一个基准时间，避免边排边算导致分组不稳定
-            const now = Date.now();
             const rules = sort_rules ?? COMPREHENSIVE_SORT_DEFAULT;
             // 后缀排序开启时才按后缀二次分组，否则同组内仍按名字
             const ext_enabled = rules.some(v => v.enable && v.key === ComprehensiveSortKey.ext);
             const size_dir = size_direction(rules);
-            // 大小规则排在分组规则之前时，不再分组，整份列表直接按大小排
-            const by_size_only = size_dir !== 0 && size_first(rules);
+            const by_time = time_enabled(rules);
+            // 第一条排序信号排在分组规则之前时，整份列表直接按它排，不再分组
+            const signal = first_sort_signal(rules);
             const compare = (a: FileItemData, b: FileItemData) => {
-                if (by_size_only) {
+                if (signal === "size") {
                     const by_size = compare_size(a, b, size_dir);
                     if (by_size !== 0) return by_size;
                     return compare_name(a, b);
                 }
-                const diff = comprehensive_rank(a, now, rules) - comprehensive_rank(b, now, rules);
+                if (signal === "time") {
+                    const by_time_val = to_time(b.mtime) - to_time(a.mtime);
+                    if (by_time_val !== 0) return by_time_val;
+                    return compare_name(a, b);
+                }
+                const diff = comprehensive_rank(a, rules) - comprehensive_rank(b, rules);
                 if (diff !== 0) return diff;
-                // 分组之后，同一组内按大小规则排序
+                // 分组之后，同一组内先按修改时间从新到旧
+                if (by_time) {
+                    const by_time_val = to_time(b.mtime) - to_time(a.mtime);
+                    if (by_time_val !== 0) return by_time_val;
+                }
+                // 再按大小规则排序
                 if (size_dir !== 0) {
                     const by_size = compare_size(a, b, size_dir);
                     if (by_size !== 0) return by_size;

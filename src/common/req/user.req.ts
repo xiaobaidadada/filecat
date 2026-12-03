@@ -252,7 +252,7 @@ export interface ComprehensiveSortRule {
 
 // 综合排序可选的规则类型
 export enum ComprehensiveSortKey {
-    recent = "recent",     // 最近一小时内修改
+    recent = "recent",     // 最近修改（按修改时间从新到旧）
     size_asc = "size_asc",   // 按大小顺序（小在前）
     size_desc = "size_desc", // 按大小逆序（大在前）
     hidden = "hidden",     // 隐藏文件（点开头）

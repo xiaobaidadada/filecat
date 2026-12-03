@@ -18,9 +18,9 @@ import {PromptEnum} from "../../../prompts/Prompt";
 import {useTranslation} from "react-i18next";
 import { MAX_SIZE_TXT } from "../../../../../../common/ValueUtil";
 import {useLocation, useNavigate, useSearchParams} from "react-router-dom";
-import {UserAuth} from "../../../../../../common/req/user.req";
+import {UserAuth, DirListShowTypeEmum} from "../../../../../../common/req/user.req";
 import {routerConfig} from "../../../../../../common/RouterConfig";
-import {use_file_capabilities, use_ai_forward, useUpdateUrlParams} from "../../FileUtil";
+import {use_file_capabilities, use_ai_forward, useUpdateUrlParams, file_sort} from "../../FileUtil";
 import {get_view_state, set_view_state, clear_all_view_state, ViewStateKind, ViewState} from "../../../../util/view_state";
 import {path_join} from "../../../../../../common/path_util";
 import {UserBaseInfo} from "../../../../../../common/req/user.req";
@@ -303,21 +303,33 @@ export default function Studio(props) {
         }
     }
 
+    /**
+     * 按当前文件排序设置给 Studio 目录内容排序。
+     *
+     * Studio 的树只分文件夹和文件两组，这里复用文件列表同一套 file_sort 规则。
+     */
+    const sort_items = (list: FileTree[]): FileTree[] => {
+        const folder_list: FileTree[] = [];
+        const file_list: FileTree[] = [];
+        for (const item of list) {
+            if (item.type === "folder") {
+                folder_list.push(item);
+            } else if (item.type === "file") {
+                file_list.push(item);
+            }
+        }
+        const sort_type = user_base_info?.user_data?.dir_show_type ?? DirListShowTypeEmum.defualt;
+        const sort_rules = user_base_info?.user_data?.comprehensive_sort;
+        file_sort({folders: folder_list as any, files: file_list as any}, sort_type, sort_rules);
+        return [...folder_list, ...file_list];
+    }
+
     const get_item = async () => {
         const p = folder_path;
         set_pre_path(p);
         const rsp = await fileHttp.post('studio/get/item', {path: p});
         if (rsp.code === RCode.Success) {
-            const folder_list = [];
-            const file_list = [];
-            for (const item of rsp.data.list) {
-                if(item.type === "folder") {
-                    folder_list.push(item);
-                } else if (item.type === "file") {
-                    file_list.push(item);
-                }
-            }
-            set_list([...folder_list,...file_list]);
+            set_list(sort_items(rsp.data.list));
         }
     }
 
@@ -424,17 +436,7 @@ export default function Studio(props) {
             set_expand_paths(prev => prev.includes(pre_path) ? prev : [...prev, pre_path]);
             const rsp = await fileHttp.post('studio/get/item', {path: `${pre_path}`});
             if (rsp.code === RCode.Success) {
-                const folder_list = [];
-                const file_list = [];
-                for (const item of rsp.data.list) {
-                    if(item.type === "folder") {
-                        folder_list.push(item);
-                    } else if (item.type === "file") {
-                        file_list.push(item);
-                    }
-                }
-                set_children([...folder_list,...file_list]);
-                // set_children(rsp.data.list);
+                set_children(sort_items(rsp.data.list));
             }
         } else {
             // 点击文件
@@ -695,7 +697,7 @@ export default function Studio(props) {
                     <React.Suspense fallback={null}>
                         <MdEditor pane={{
                             path: edit_file_path,
-                            url: fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path)),
+                            url: fileHttp.getDownloadUrl(edit_file_path),
                             name: edit_filename.name,
                             on_dirty: set_have_update,
                             on_outline: (items, active) => {
@@ -731,7 +733,7 @@ export default function Studio(props) {
                         <ExcalidrawInline
                             reset_key={edit_file_path}
                             view_state={get_view_state("draw", edit_file_path)}
-                            url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}
+                            url={fileHttp.getDownloadUrl(edit_file_path)}
                             save_path={edit_file_path}
                             on_dirty={set_have_update}
                             on_saved={() => set_have_update(false)}
@@ -747,7 +749,7 @@ export default function Studio(props) {
                         <MindMapInline
                             reset_key={edit_file_path}
                             view_state={get_view_state("mind", edit_file_path)}
-                            url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}
+                            url={fileHttp.getDownloadUrl(edit_file_path)}
                             on_dirty={set_have_update}
                             on_saved={() => set_have_update(false)}
                             register={(handle) => {
@@ -769,7 +771,7 @@ export default function Studio(props) {
                         <TimelineInline
                             reset_key={edit_file_path}
                             view_state={get_view_state("timeline", edit_file_path)}
-                            url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}
+                            url={fileHttp.getDownloadUrl(edit_file_path)}
                             on_dirty={set_have_update}
                             register={(handle) => {
                                 timeline_api.current = handle;
@@ -788,7 +790,7 @@ export default function Studio(props) {
                 ? <div className={"studio-editor studio-editor--excel"} key={edit_file_path}>
                     <React.Suspense fallback={null}>
                         <XlsxPane
-                            url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}
+                            url={fileHttp.getDownloadUrl(edit_file_path)}
                             save_path={edit_file_path}
                             on_dirty={set_have_update}
                             bind_save={(fn) => {
@@ -821,7 +823,7 @@ export default function Studio(props) {
                 ? <div className={"studio-editor studio-editor--office"} key={edit_file_path}>
                     <React.Suspense fallback={null}>
                         <DocxPane
-                            url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}
+                            url={fileHttp.getDownloadUrl(edit_file_path)}
                             save_path={edit_file_path}
                             on_dirty={set_have_update}
                             bind_save={(fn) => {
@@ -834,7 +836,7 @@ export default function Studio(props) {
                 ? <div className={"studio-editor studio-editor--csv"} key={edit_file_path}>
                     <React.Suspense fallback={null}>
                         <CsvPane
-                            url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}
+                            url={fileHttp.getDownloadUrl(edit_file_path)}
                             save_path={edit_file_path}
                             on_dirty={set_have_update}
                             bind_save={(fn) => {
@@ -847,7 +849,7 @@ export default function Studio(props) {
                 ? <div className={"studio-editor studio-editor--office"} key={edit_file_path}>
                     <React.Suspense fallback={null}>
                         <PptxPane
-                            url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}
+                            url={fileHttp.getDownloadUrl(edit_file_path)}
                             save_path={edit_file_path}
                             on_dirty={set_have_update}
                             bind_save={(fn) => {
@@ -860,7 +862,7 @@ export default function Studio(props) {
                 ? <div className={"studio-editor studio-editor--ebook"} key={edit_file_path}>
                     <React.Suspense fallback={null}>
                         <EbookInline
-                            url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}
+                            url={fileHttp.getDownloadUrl(edit_file_path)}
                             name={edit_filename.name}
                         />
                     </React.Suspense>
@@ -868,7 +870,7 @@ export default function Studio(props) {
                 : is_image
                 ? <div className={"studio-editor studio-editor--image"} key={edit_file_path}>
                     <React.Suspense fallback={null}>
-                        <ImageInline url={fileHttp.getDownloadUrl(encodeURIComponent(edit_file_path))}/>
+                        <ImageInline url={fileHttp.getDownloadUrl(edit_file_path)}/>
                     </React.Suspense>
                 </div>
                 : <div className={"studio-editor"} key={edit_file_path}>

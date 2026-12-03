@@ -2574,6 +2574,7 @@ export class FileService  {
                     type: item.type === FileTypeEnum.folder ? "folder" : "file",
                     name: item.name,
                     size: item.size,
+                    mtime: Number(item.mtime) || undefined
                 });
             }
             return Sucess(result);
@@ -2599,7 +2600,8 @@ export class FileService  {
             result.list.push({
                 type: stats.isFile() ? "file" : "folder",
                 name: item,
-                size: stats.size
+                size: stats.size,
+                mtime: stats.mtimeMs
             })
         }
         return Sucess(result);

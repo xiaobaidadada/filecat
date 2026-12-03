@@ -7,6 +7,9 @@ import {ButtonText} from '../../../meta/component/Button'
 import AceCodeEditor, {AceCodeEditorHandle} from '../../../meta/component/AceCodeEditor'
 import {convert_text, format_mode, format_name} from './format_convert'
 import {NotyFail} from '../../util/noty'
+import {use_drag_resize} from '../../util/useDragResize'
+import {$stroe} from '../../util/store'
+import {useAtom} from 'jotai'
 
 const format_options: { label: string, value: format_name }[] = [
   {label: 'JSON', value: 'json'},
@@ -18,6 +21,10 @@ const format_options: { label: string, value: format_name }[] = [
 
 /** AceCodeEditor 的 value 只在首次渲染生效，靠 key 变化强制重挂载来灌入新内容 */
 let editor_key_seed = 0
+
+/** 编辑器默认高度（em），用户拖动后写入 store 持久化 */
+const DEFAULT_HEIGHT = 32
+const MIN_HEIGHT = 12
 
 /**
  * JSON / YAML / TOML / XML / Properties 互转。
@@ -35,6 +42,20 @@ export function FormatConvert() {
   const to_text_ref = useRef('')
   const from_ref = useRef<AceCodeEditorHandle>(null)
   const to_ref = useRef<AceCodeEditorHandle>(null)
+  // 两个编辑器共用同一个高度，拖动任意一个都会同步
+  const [height, set_height] = useAtom($stroe.toolbox_ace_height)
+  const height_ref = useRef(height)
+  height_ref.current = height
+
+  // 拖动底部横条调整编辑器高度：拖拽柄在下方，向上拖为变矮，故取负号
+  const drag = use_drag_resize({
+    direction: 'vertical',
+    get_start_size: () => height_ref.current,
+    px_to_unit: px => -px / 16,
+    min: MIN_HEIGHT,
+    throttle: 32,
+    on_change: size => set_height(Math.max(MIN_HEIGHT, Math.round(size * 10) / 10)),
+  })
 
   const remount_from = (text: string) => {
     from_text_ref.current = text
@@ -93,12 +114,13 @@ export function FormatConvert() {
         </Column>
       </Row>
       <Row>
-        <Column widthPer={50} maxWidth={'50rem'}>
+        <Column widthPer={50} maxWidth={'50rem'} >
           <Card title={t('输入') + '（' + from.toUpperCase() + '）'}>
             <AceCodeEditor
               key={from_key}
               ref={from_ref}
               className={'toolbox-ace'}
+              style={{height: height + 'em'}}
               value={from_text_ref.current}
               mode={format_mode[from]}
               wrap={true}
@@ -112,6 +134,7 @@ export function FormatConvert() {
               key={to_key}
               ref={to_ref}
               className={'toolbox-ace'}
+              style={{height: height + 'em'}}
               value={to_text_ref.current}
               mode={format_mode[to]}
               wrap={true}
@@ -119,6 +142,14 @@ export function FormatConvert() {
           </Card>
         </Column>
       </Row>
+      <div
+        className={'toolbox-ace-resize' + (drag.dragging ? ' toolbox-ace-resize--active' : '')}
+        title={t('拖动调整高度')}
+        onPointerDown={drag.on_pointer_down}
+        onPointerUp={drag.on_pointer_up}
+      >
+        <span className={'material-icons'}>drag_handle</span>
+      </div>
     </Dashboard>
   )
 }

@@ -82,7 +82,8 @@
 .file-icons [aria-label$=".js"] i::before
 { content: "\F031E"; font-family: "MDI File" }
 
-.file-icons [aria-label$=".json"] i::before
+.file-icons [aria-label$=".json"] i::before,
+.file-icons [aria-label$=".babelrc"] i::before
 { content: "\F0626"; font-family: "MDI File" }
 
 .file-icons [aria-label$=".php"] i::before
@@ -174,6 +175,11 @@
 .file-icons [aria-label$="ignore"] i::before
 { content: 'do_disturb' }
 
+/* 额外的单独的*/
+
+.file-icons [aria-label$="Dockerfile"] i::before { content: "\F0868"; font-family: "MDI File" }
+.file-icons [aria-label$="Makefile"] i::before { content: "\F0AFA"; font-family: "MDI File" }
+
 /* Colors */
 
 /* General */
@@ -186,7 +192,6 @@
 /* #f00 - Adobe/Oracle */
 
 .file-icons [aria-label$=".ai"] i,
-.file-icons [aria-label$=".java"] i,
 .file-icons [aria-label$=".jar"] i,
 .file-icons [aria-label$=".psd"] i,
 .file-icons [aria-label$=".rb"] i,
@@ -195,7 +200,7 @@
 
 /* #f90 - Image/Presentation */
 
-.file-icons [aria-label$=".html"] i,
+
 .file-icons [aria-label$=".odg"] i,
 .file-icons [aria-label$=".odp"] i,
 .file-icons [aria-label$=".ppt"] i,
@@ -207,15 +212,17 @@
 
 .file-icons [aria-label$=".css"] i,
 .file-icons [aria-label$=".js"] i,
+.file-icons [aria-label$=".py"] i,
 .file-icons [aria-label$=".json"] i,
+.file-icons [aria-label$=".babelrc"] i,
 .file-icons [aria-label$=".zip"] i
 { color: var(--icon-yellow) }
 
 /* #0f0 - Spreadsheet/Google */
 
+.file-icons [aria-label$=".html"] i,
 .file-icons [aria-label$=".apk"] i,
 .file-icons [aria-label$=".dex"] i,
-.file-icons [aria-label$=".go"] i,
 .file-icons [aria-label$=".ods"] i,
 .file-icons [aria-label$=".xls"] i,
 .file-icons [aria-label$=".xlsx"] i,
@@ -227,6 +234,8 @@
 
 /* #00f - Document/Microsoft/Apple/Closed */
 
+.file-icons [aria-label$=".go"] i,
+.file-icons [aria-label$=".java"] i,
 .file-icons [aria-label$=".aac"] i,
 .file-icons [aria-label$=".bat"] i,
 .file-icons [aria-label$=".cab"] i,
@@ -258,7 +267,14 @@
 .file-icons [aria-label$=".vob"] i,
 .file-icons [aria-label$=".wim"] i,
 .file-icons [aria-label$=".ts"] i,
-.file-icons [aria-label$=".tsx"] i
+.file-icons [aria-label$=".tsx"] i,
+.file-icons [aria-label$=".timeline"] i,
+.file-icons [aria-label$=".mind"] i,
+.file-icons [aria-label$=".act"] i,
+.file-icons [aria-label$=".url"] i,
+.file-icons [aria-label$="Dockerfile"] i,
+.file-icons [aria-label$="Makefile"] i,
+.file-icons [aria-label$=".md"] i
 { color: var(--icon-blue) }
 
 /* #60f - Various */
@@ -276,39 +292,10 @@
 
 .file-icons [data-dir=true] i { color: var(--icon-blue) }
 .file-icons [data-dir=true] i::before { content: 'folder' }
+
 /* 挂载目录：把文件夹图案换成云朵，颜色取该挂载自己的标识色（--mount-color），没有时退回默认蓝 */
 .file-icons [data-mount="true"] i { color: var(--mount-color, var(--icon-blue)) }
 .file-icons [data-mount="true"] i::before { content: 'cloud' }
-
-
-.file-icons [aria-label$=".act"] i { color: var(--icon-blue) }
-
-
-/* 思维导图：数据就是 JSON，图标与颜色跟 .json 保持一致 */
-.file-icons [aria-label$=".mind"] i { color: var(--icon-blue) }
-
-/* 时间轴：图标与颜色跟 .json 保持一致 */
-.file-icons [aria-label$=".timeline"] i { color: var(--icon-blue) }
-
-
-.file-icons [aria-label$=".url"] i { color: var(--icon-blue) }
-
-.file-icons [aria-label$="Dockerfile"] i { color: var(--icon-blue) }
-.file-icons [aria-label$="Dockerfile"] i::before { content: "\F0868"; font-family: "MDI File" }
-
-.file-icons [aria-label$="Makefile"] i { color: var(--icon-blue) }
-.file-icons [aria-label$="Makefile"] i::before { content: "\F0AFA"; font-family: "MDI File" }
-
-
-.file-icons [aria-label$=".md"] i { color: var(--icon-blue) }
-
-
-
-
-
-
-
-
 
 
 

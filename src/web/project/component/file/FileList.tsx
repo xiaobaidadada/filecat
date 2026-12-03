@@ -259,7 +259,7 @@ export default function FileList() {
         // md 与日志走各自的 atom，其余交给 click_file 按类型分派
         if (mode === "md") {
             set_md_editor({
-                url: fileHttp.getDownloadUrl(`${encodeURIComponent(path)}${name}`),
+                url: fileHttp.getDownloadUrl(`${path}${name}`),
                 path: `${path}${name}`,
                 name,
                 close,
@@ -284,11 +284,10 @@ export default function FileList() {
             });
             return true;
         }
-        // text 需显式指定 model；其余 mode 原样传下去，
-        // 让恢复时用的编辑器与当初打开时一致（比如 .epub 用 Excel 编辑器打开）
+        // text 只表示「用文本编辑器打开」，model 交给 Ace 按文件名推断，
+        // 硬写成 "text" 会让 .js/.ts 等文件丢掉语法高亮
         click_file({
             name, opt_shell: true, mode,
-            ...(mode === "text" ? {model: "text"} : {}),
             close,
         });
         return true;

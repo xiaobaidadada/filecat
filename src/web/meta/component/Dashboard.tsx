@@ -81,6 +81,7 @@ export const Column = (props:{
     widthPer?: number,
     minWidth?:string,
     maxWidth?:string,
+    maxHeight?:string,
     children?: React.ReactNode
 }) => {
     const style = {
@@ -91,6 +92,9 @@ export const Column = (props:{
     }
     if(props.maxWidth) {
         style['maxWidth'] = props.maxWidth ;
+    }
+    if(props.maxHeight) {
+        style['maxHeight'] = props.maxHeight ;
     }
     return <div className={"column"} style={style}>{props.children}</div>
 }

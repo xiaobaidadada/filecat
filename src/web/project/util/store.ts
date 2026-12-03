@@ -282,6 +282,9 @@ export const $stroe = {
     ai_request_type: sync_atomWithStorage<string>("ai_request_type", 'completions'),
     // AI 聊天输入框高度（行数 em）
     ai_chat_input_height: sync_atomWithStorage<number>("ai_chat_input_height", 5),
+
+    // 工具箱 Ace 编辑器高度（em），用户拖动后记住
+    toolbox_ace_height: sync_atomWithStorage<number>("toolbox_ace_height", 32),
     // Studio 右侧 AI 聊天面板宽度（em）
     studio_chat_width: sync_atomWithStorage<number>("studio_chat_width", 33),
     // 目录 → 该目录下当前使用的 AI 会话 id。

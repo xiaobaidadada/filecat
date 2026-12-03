@@ -140,7 +140,8 @@ export class Http {
                 if (file.endsWith("/")  || file.endsWith("\\")) {
                     file = file.slice(0, -1);
                 }
-                url += `file=${file}&`;
+                // 路径中的 +、#、& 等字符在 query 里有特殊含义，必须编码
+                url += `file=${encodeURIComponent(file)}&`;
             }
         }
         if (url.endsWith("&") || url.endsWith("/")  || url.endsWith("\\")) {

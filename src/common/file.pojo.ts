@@ -168,6 +168,7 @@ export interface FileTree {
     type: string & "folder" | "file";
     name: string;
     size: number;
+    mtime?: number;
     children?: FileTree[];
 }
 

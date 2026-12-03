@@ -1,13 +1,32 @@
 /* 工具箱通用样式 */
 
-/* Ace 编辑器需要显式高度，否则容器塌陷成 0 */
-/* Ace 编辑器占满可视区高度。上下留出工具栏与卡片间距，超出时页面自身滚动 */
+/* Ace 编辑器高度由行内 style 控制（可通过底部拖拽柄调整），这里只做外观 */
 .toolbox-ace {
-    height: calc(100vh - 24em);
-    min-height: 24em;
     border-radius: 6px;
     overflow: hidden;
     border: 1px solid var(--borderPrimary);
+}
+
+/* 编辑器底部拖拽柄：细条 + 居中握把图标 */
+.toolbox-ace-resize {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.25em;
+    margin-top: .25em;
+    cursor: ns-resize;
+    color: var(--textSecondary);
+    border-radius: 6px;
+}
+
+.toolbox-ace-resize:hover,
+.toolbox-ace-resize--active {
+    background: var(--surfaceSecondary);
+    color: var(--textPrimary);
+}
+
+.toolbox-ace-resize .material-icons {
+    font-size: 1em;
 }
 
 /* 转换/解析失败时的报错提示，长文本换行不撑破卡片 */

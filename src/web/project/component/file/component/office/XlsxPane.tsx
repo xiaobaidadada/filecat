@@ -28,7 +28,7 @@ export default function XlsxPane(props: Props) {
     // Studio 传入的路径可能以 / 开头（如 /a.xlsx），而写回接口要的是相对用户根目录的路径
     const save_path = raw_save_path.startsWith("/") ? raw_save_path.slice(1) : raw_save_path;
     // Studio 拼的 url 用的是带前导 / 的路径，下载接口会 404，这里按 save_path 重新生成
-    const download_url = save_path ? fileHttp.getDownloadUrl(encodeURIComponent(save_path)) : url;
+    const download_url = save_path ? fileHttp.getDownloadUrl(save_path) : url;
 
     const [error, set_error] = useState("");
     const [ready, set_ready] = useState(false);

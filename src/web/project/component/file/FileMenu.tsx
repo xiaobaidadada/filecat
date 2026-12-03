@@ -159,8 +159,7 @@ export function FileMenu() {
     function downloadFile() {
         const files = getFilesByIndexs(nowFileList, selectedFile);
         for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            files[i] = encodeURIComponent(getFileNameByLocation(file.name))
+            files[i] = getFileNameByLocation(files[i].name)
         }
         const url = fileHttp.getDownloadUrl(files);
         window.open(url);

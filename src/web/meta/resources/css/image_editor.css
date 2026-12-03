@@ -23,3 +23,94 @@
     overflow: auto;
 }
 
+/* ===== 通用图片查看器（ExtendedImage） ===== */
+/* 查看区域：占满父容器，超出部分裁掉，鼠标显示抓手 */
+.image-ex-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--surfaceSecondary);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.image-ex-container:active {
+    cursor: grabbing;
+}
+
+/* 变换舞台：绝对居中，缩放/旋转/平移都作用在这一层 */
+.image-ex-stage {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    will-change: transform;
+    pointer-events: none;
+}
+
+.image-ex-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    -webkit-user-drag: none;
+}
+
+/* 底部工具条：默认半透明，鼠标移入或操作时完全显示 */
+.image-ex-toolbar {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .25rem .5rem;
+    border-radius: 2rem;
+    background-color: var(--surfacePrimary);
+    border: 1px solid var(--divider);
+    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .18);
+    opacity: .35;
+    transition: opacity .15s ease;
+    z-index: 2;
+}
+
+.image-ex-container:hover .image-ex-toolbar {
+    opacity: 1;
+}
+
+.image-ex-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--textPrimary);
+    cursor: pointer;
+    padding: 0;
+}
+
+.image-ex-btn:hover {
+    background-color: var(--hover);
+}
+
+.image-ex-btn .material-icons {
+    font-size: 1.25rem;
+}
+
+.image-ex-scale {
+    min-width: 3.25rem;
+    text-align: center;
+    font-size: .8125rem;
+    color: var(--textSecondary);
+    cursor: pointer;
+    user-select: none;
+}
