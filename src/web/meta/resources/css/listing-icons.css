@@ -13,7 +13,7 @@
 .file-icons [data-type=image] i::before { content: 'image' }
 .file-icons [data-type=pdf] i::before { content: "\F0226"; font-family: "MDI File" }
 .file-icons [data-type=text] i::before { content: 'description' }
-.file-icons [data-type=video] i::before { content: 'movie' }
+.file-icons [data-type=media] i::before { content: 'movie' }
 .file-icons [data-type=invalid_link] i::before { content: 'link_off' }
 .file-icons [data-type=folder] i::before { content: 'folder' }
 .file-icons [data-type=upload_folder] i::before { content: 'drive_folder_upload' }
@@ -61,26 +61,53 @@
 
 .file-icons [aria-label$=".c"] i::before,
 .file-icons [aria-label$=".cc"] i::before,
-.file-icons [aria-label$=".cpp"] i::before,
-.file-icons [aria-label$=".cs"] i::before,
-.file-icons [aria-label$=".css"] i::before,
-.file-icons [aria-label$=".go"] i::before,
-.file-icons [aria-label$=".h"] i::before,
-.file-icons [aria-label$=".html"] i::before,
+.file-icons [aria-label$=".h"] i::before
+{ content: "\F0671"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".cpp"] i::before
+{ content: "\F0672"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".cs"] i::before
+{ content: "\F031B"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".css"] i::before
+{ content: "\F031C"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".go"] i::before
+{ content: "\F07D3"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".html"] i::before
+{ content: "\F031D"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".js"] i::before
+{ content: "\F031E"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".json"] i::before
+{ content: "\F0626"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".php"] i::before
+{ content: "\F031F"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".py"] i::before
+{ content: "\F0320"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".vue"] i::before
+{ content: "\F0844"; font-family: "MDI File" }
+
+
+.file-icons [aria-label$=".ts"] i::before
+{ content: "\F06E6"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".tsx"] i::before
+{ content: "\F0708"; font-family: "MDI File" }
+
+.file-icons [aria-label$=".xml"] i::before,
 .file-icons [aria-label$=".java"] i::before,
-.file-icons [aria-label$=".js"] i::before,
-.file-icons [aria-label$=".json"] i::before,
 .file-icons [aria-label$=".kt"] i::before,
-.file-icons [aria-label$=".php"] i::before,
-.file-icons [aria-label$=".py"] i::before,
 .file-icons [aria-label$=".rb"] i::before,
 .file-icons [aria-label$=".rs"] i::before,
-.file-icons [aria-label$=".vue"] i::before,
-.file-icons [aria-label$=".xml"] i::before,
 .file-icons [aria-label$=".yml"] i::before,
-.file-icons [aria-label$=".yaml"] i::before,
-.file-icons [aria-label$=".tsx"] i::before,
-.file-icons [aria-label$=".ts"] i::before
+.file-icons [aria-label$=".yaml"] i::before
 { content: 'code' }
 
 /* #999 - Executable */
@@ -173,7 +200,6 @@
 .file-icons [aria-label$=".odp"] i,
 .file-icons [aria-label$=".ppt"] i,
 .file-icons [aria-label$=".pptx"] i,
-.file-icons [aria-label$=".vue"] i,
 .file-icons [aria-label$=".xcf"] i
 { color: var(--icon-orange) }
 
@@ -195,7 +221,8 @@
 .file-icons [aria-label$=".xlsx"] i,
 .file-icons [aria-label$=".xlsm"] i,
 .file-icons [aria-label$=".gcfg"] i,
-.file-icons [aria-label$=".csv"] i
+.file-icons [aria-label$=".csv"] i,
+.file-icons [aria-label$=".vue"] i
 { color: var(--icon-green) }
 
 /* #00f - Document/Microsoft/Apple/Closed */
@@ -219,7 +246,9 @@
 .file-icons [aria-label$=".ico"] i,
 .file-icons [aria-label$=".mp2"] i,
 .file-icons [aria-label$=".mp3"] i,
+.file-icons [aria-label$=".MP3"] i,
 .file-icons [aria-label$=".mp4"] i,
+.file-icons [aria-label$=".MP4"] i,
 .file-icons [aria-label$=".mpg"] i,
 .file-icons [aria-label$=".msi"] i,
 .file-icons [aria-label$=".odt"] i,
@@ -248,7 +277,7 @@
 .file-icons [data-dir=true] i { color: var(--icon-blue) }
 .file-icons [data-dir=true] i::before { content: 'folder' }
 /* 挂载目录：把文件夹图案换成云朵，颜色取该挂载自己的标识色（--mount-color），没有时退回默认蓝 */
-.file-icons [data-mount="true"] i { color: var(--mount-color, var(--blue)) }
+.file-icons [data-mount="true"] i { color: var(--mount-color, var(--icon-blue)) }
 .file-icons [data-mount="true"] i::before { content: 'cloud' }
 
 
@@ -271,7 +300,7 @@
 .file-icons [aria-label$="Makefile"] i::before { content: "\F0AFA"; font-family: "MDI File" }
 
 
-.file-icons [aria-label$=".md"] i { color: var(--textBlack) }
+.file-icons [aria-label$=".md"] i { color: var(--icon-blue) }
 
 
 

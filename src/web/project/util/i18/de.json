@@ -1063,8 +1063,6 @@
   "展开编辑": "Bearbeiten einblenden",
   "收起编辑": "Bearbeiten ausblenden",
   "添加阶段": "Phase hinzufügen",
-  "上移": "Nach oben",
-  "下移": "Nach unten",
   "起始时间": "Startzeit",
   "结束时间": "Endzeit",
   "阶段倒置": "Phasen umkehren",
@@ -1440,5 +1438,15 @@
   "表格": "Tabelle",
   "演示文稿": "Präsentation",
   "数据库": "Datenbank",
-  "综合排序": "Intelligente Sortierung"
+  "综合排序": "Intelligente Sortierung",
+  "自定义优先级": "Eigene Priorität",
+  "综合排序优先级": "Priorität der Gesamtsortierung",
+  "优先级": "Priorität",
+  "规则": "Regel",
+  "综合排序-最近修改": "Zuletzt geändert",
+  "综合排序-按大小顺序": "Größe aufsteigend",
+  "综合排序-按大小逆序": "Größe absteigend",
+  "综合排序-隐藏文件": "Versteckte Dateien",
+  "综合排序-常见工程文件": "Gängige Projektdateien",
+  "综合排序-按后缀归组": "Nach Erweiterung gruppieren"
 }

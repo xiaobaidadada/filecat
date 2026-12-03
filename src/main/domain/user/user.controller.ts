@@ -1,5 +1,5 @@
 import {Body, Get, JsonController, Post, Req} from "routing-controllers";
-import {UserAuth, UserBaseInfo, UserData, UserLogin} from "../../../common/req/user.req";
+import {UserAuth, UserBaseInfo, UserData, UserLogin, ComprehensiveSortRule} from "../../../common/req/user.req";
 import {MountColorItem, SqlPresetItem} from "../../../common/req/setting.req";
 import {AuthFail, Fail, Sucess} from "../../other/Result";
 import {Cache} from "../../other/cache";
@@ -205,6 +205,8 @@ export class UserController {
         ai_chat_zoom?: number,
         is_editor_auto_save?: boolean, // 是否更新编辑器自动保存配置
         editor_auto_save?: {enable: boolean, interval: number, editors: string[]},
+        is_comprehensive_sort?: boolean, // 是否更新综合排序的优先级配置
+        comprehensive_sort?: ComprehensiveSortRule[],
         value?:any,
     }, @Req() req: Request) {
         const user_data = userService.get_user_info_by_token(req.headers.authorization);
@@ -237,6 +239,8 @@ export class UserController {
             userService.only_update_user_data(user_id, {ai_chat_zoom: body.ai_chat_zoom} as UserData);
         } else if(body.is_editor_auto_save) {
             userService.only_update_user_data(user_id, {editor_auto_save: body.editor_auto_save} as UserData);
+        } else if(body.is_comprehensive_sort) {
+            userService.only_update_user_data(user_id, {comprehensive_sort: body.comprehensive_sort} as UserData);
         } else {
             userService.only_update_user_data(user_id, {file_list_show_type: body.type} as UserData);
         }

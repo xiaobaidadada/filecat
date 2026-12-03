@@ -10,7 +10,7 @@ export enum FileTypeEnum {
     image = "image",
     pdf = 'pdf',
     text = 'text',
-    video = 'video',
+    media = 'media',
     invalid_link = 'invalid_link',
     folder = 'folder',
     upload_folder = 'upload_folder',

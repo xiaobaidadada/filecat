@@ -446,7 +446,13 @@ export function use_handleContextMenu() {
                         {
                             r: (<span
                                 style={get_select_style(user_base_info.user_data.dir_show_type === DirListShowTypeEmum.comprehensive)}>{t("综合排序")}</span>),
-                            v: DirListShowTypeEmum.comprehensive
+                            v: DirListShowTypeEmum.comprehensive,
+                            items: [
+                                {
+                                    r: t("自定义优先级"),
+                                    v: "comprehensive_sort_setting"
+                                }
+                            ]
                         },
                         {
                             r: (<span
@@ -575,6 +581,13 @@ export function use_handleContextMenu() {
                 setShowPrompt({data: undefined, overlay: false, type: "", show: false});
                 setTimeout(() => {
                     setShowPrompt({show: true, type: PromptEnum.ZoomAdjust, overlay: false, data: {}});
+                }, 0);
+                return;
+            } else if (v === "comprehensive_sort_setting") {
+                // 先关掉当前菜单，再打开优先级设置弹窗；不加延时会被菜单的关闭逻辑一起关掉
+                setShowPrompt({data: undefined, overlay: false, type: "", show: false});
+                setTimeout(() => {
+                    setShowPrompt({show: true, type: PromptEnum.ComprehensiveSort, overlay: false, data: {}});
                 }, 0);
                 return;
             } else if (typeof v === "object" && v.tag === "quick_cmd") {

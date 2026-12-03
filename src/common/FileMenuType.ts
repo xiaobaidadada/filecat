@@ -35,7 +35,7 @@ export class FileMenuData {
 }
 
 
-const video_format_set = new Set(["mp4", "webm","flv","mov","m4v","mkv","avi","wmv","swf","mod","mpv","mpeg","asf"]);
+const media_format_set = new Set(["mp4","MP4","mp3","MP3", "webm","flv","mov","m4v","mkv","avi","wmv","swf","mod","mpv","mpeg","asf"]);
 const compressing_list = new Set(["tar","zip","gz","tgz","rar","7z"]);// compressing
 const image_list = new Set(["jpg","jpeg","png","gif"]);
 const sqlite_list = new Set(["db", "sqlite", "sqlite3"]);
@@ -76,8 +76,8 @@ export function getFileFormat(filename:string): FileTypeEnum {
         return FileTypeEnum.database;
     } else if (extension == "md") {
         return FileTypeEnum.md;
-    } else if (video_format_set.has(extension)) {
-        return FileTypeEnum.video;
+    } else if (media_format_set.has(extension)) {
+        return FileTypeEnum.media;
     } else if (compressing_list.has(extension)) {
         return FileTypeEnum.uncompress;
     } else if(image_list.has(extension)) {

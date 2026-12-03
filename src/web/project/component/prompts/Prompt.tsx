@@ -23,6 +23,7 @@ import {PromptCard} from "./PromptCard";
 import {UploadFile} from "./UploadFile";
 import {FolderInfo} from "./FolderInfo";
 import {ZoomAdjust} from "./ZoomAdjust";
+import {ComprehensiveSort} from "./ComprehensiveSort";
 import {createPortal} from "react-dom";
 
 export enum PromptEnum {
@@ -44,7 +45,8 @@ export enum PromptEnum {
     Compress = "Compress",
     UploadFile = "UploadFile",
     FolderInfo = "FolderInfo",
-    ZoomAdjust = "ZoomAdjust"
+    ZoomAdjust = "ZoomAdjust",
+    ComprehensiveSort = "ComprehensiveSort"
 }
 
 export default function Prompt() {
@@ -121,6 +123,9 @@ export default function Prompt() {
             break;
         case PromptEnum.ZoomAdjust:
             div = <ZoomAdjust/>
+            break;
+        case PromptEnum.ComprehensiveSort:
+            div = <ComprehensiveSort/>
     }
 
     return (<div>

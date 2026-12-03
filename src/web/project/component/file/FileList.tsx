@@ -339,7 +339,7 @@ export default function FileList() {
                         : [...(prev?.files ?? []), ...pojo.files] // 同目录滚动加载后续页：追加
                 );
                 const data: GetFilePojo = {...prev, files};
-                file_sort(data, user_base_info.user_data.dir_show_type)
+                file_sort(data, user_base_info.user_data.dir_show_type, user_base_info.user_data.comprehensive_sort)
                 return data;
             });
             pre_search = rsp.data;
@@ -350,7 +350,7 @@ export default function FileList() {
         if(rsp.code !== RCode.Success)return
         // 排序一下
         const data: GetFilePojo = rsp.data;
-        file_sort(data, user_base_info.user_data.dir_show_type)
+        file_sort(data, user_base_info.user_data.dir_show_type, user_base_info.user_data.comprehensive_sort)
         file_after(rsp.data)
         apply_mount_info(data.mount_info)
         setNowFileList(rsp.data)
@@ -470,7 +470,7 @@ export default function FileList() {
             });
             if (rsp.code !== RCode.Success) return;
             const data: GetFilePojo = rsp.data;
-            file_sort(data, user_base_info.user_data.dir_show_type);
+            file_sort(data, user_base_info.user_data.dir_show_type, user_base_info.user_data.comprehensive_sort);
             file_after(data);
             setNowFileList(data);
             pre_search = data;

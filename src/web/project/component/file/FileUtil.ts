@@ -1,7 +1,7 @@
 import {getByIndexs, getNextByLoop, sort, webPathJoin} from "../../../../common/ListUtil";
 import {getRouterAfter, getRouterPath} from "../../util/WebPath";
 import {FileItemData, FileTypeEnum, GetFilePojo} from "../../../../common/file.pojo";
-import {DirListShowTypeEmum, fileTypes, SysEnum, UserBaseInfo} from "../../../../common/req/user.req";
+import {DirListShowTypeEmum, fileTypes, SysEnum, UserBaseInfo, ComprehensiveSortKey, ComprehensiveSortRule, COMPREHENSIVE_SORT_DEFAULT} from "../../../../common/req/user.req";
 import {QuickCmdItem} from "../../../../common/req/setting.req";
 import {PromptEnum} from "../prompts/Prompt";
 import {$stroe} from "../../util/store";
@@ -47,8 +47,6 @@ export function getFileNameByLocation(fileName) {
 
 /** 一小时内修改过的文件视为“最近文件” */
 const RECENT_MS = 60 * 60 * 1000;
-/** 超过 * MB 视为“超大文件” */
-const HUGE_SIZE = 100 * 1024 * 1024;
 
 /** 常见工程/配置文件名，综合排序时优先展示 */
 const COMMON_FILE_NAMES = new Set([
@@ -84,22 +82,74 @@ function to_size(value?: any): number {
 }
 
 /**
- * 计算综合排序的优先级分组，数字越小越靠前。
+ * 计算综合排序的分组序号，数字越小越靠前。
  *
- * 顺序为：一小时内修改 > 超大文件 > 隐藏文件 > 常见工程文件名 > 常见工程扩展名 > 其它。
- * 同一分组内再按名称排序。
+ * 按 rules 顺序逐条判断，第一个「命中」的规则决定分组；
+ * 大小规则本身不筛选文件，只影响组内顺序，因此不参与这里的分组。
  */
-function comprehensive_rank(item: FileItemData, now: number): number {
-    if (now - to_time(item.mtime) <= RECENT_MS) return 0;
-    if (to_size(item.size) >= HUGE_SIZE) return 1;
-    if (item.name.startsWith(".")) return 2;
-
+function comprehensive_rank(item: FileItemData, now: number, rules: ComprehensiveSortRule[]): number {
     const lower = item.name.toLowerCase();
-    if (COMMON_FILE_NAMES.has(lower)) return 3;
     const dot = lower.lastIndexOf(".");
-    if (dot > 0 && COMMON_FILE_EXTS.has(lower.slice(dot))) return 4;
 
-    return 5;
+    // 已启用的分组规则保留原顺序，序号即优先级
+    const enabled = rules.filter(v => v.enable && is_group_rule(v.key));
+    for (let i = 0; i < enabled.length; i++) {
+        if (match_rule(enabled[i].key, item, lower, dot, now)) return i;
+    }
+    // 都不命中时排到最后
+    return enabled.length;
+}
+
+/** 分组类规则：能判断「文件是否属于这一类」；大小规则不算 */
+function is_group_rule(key: ComprehensiveSortKey): boolean {
+    return key !== ComprehensiveSortKey.size_asc
+        && key !== ComprehensiveSortKey.size_desc;
+}
+
+/** 判断单个文件是否命中某条分组规则 */
+function match_rule(key: ComprehensiveSortKey, item: FileItemData, lower: string, dot: number, now: number): boolean {
+    switch (key) {
+        case ComprehensiveSortKey.recent:
+            return now - to_time(item.mtime) <= RECENT_MS;
+        case ComprehensiveSortKey.hidden:
+            return item.name.startsWith(".");
+        case ComprehensiveSortKey.common:
+            return COMMON_FILE_NAMES.has(lower) || (dot > 0 && COMMON_FILE_EXTS.has(lower.slice(dot)));
+        case ComprehensiveSortKey.ext:
+            // 有后缀就算命中，让同后缀的文件聚在一起
+            return dot > 0 && dot < lower.length - 1;
+        default:
+            return false;
+    }
+}
+
+/**
+ * 按 rules 顺序取第一条生效的大小规则，返回比较方向；没有则返回 0。
+ * 方向为 1 表示小的在前，-1 表示大的在前。
+ */
+function size_direction(rules: ComprehensiveSortRule[]): number {
+    for (const rule of rules) {
+        if (!rule.enable) continue;
+        if (rule.key === ComprehensiveSortKey.size_asc) return 1;
+        if (rule.key === ComprehensiveSortKey.size_desc) return -1;
+    }
+    return 0;
+}
+
+/**
+ * 大小规则是否排在所有分组规则之前。
+ *
+ * 排在前面说明用户希望「先按大小排」，此时整份列表不再分组；
+ * 排在后面则只在同一分组内起作用。
+ */
+function size_first(rules: ComprehensiveSortRule[]): boolean {
+    for (const rule of rules) {
+        if (!rule.enable) continue;
+        if (is_group_rule(rule.key)) return false;
+        if (rule.key === ComprehensiveSortKey.size_asc
+            || rule.key === ComprehensiveSortKey.size_desc) return true;
+    }
+    return false;
 }
 
 /** 按名称比较，用本地化规则让中文按拼音、英文按字母 */
@@ -107,7 +157,18 @@ function compare_name(a: FileItemData, b: FileItemData): number {
     return a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: "base"});
 }
 
-export function file_sort(data: GetFilePojo, type: DirListShowTypeEmum) {
+/** 取后缀，没有后缀返回空串 */
+function ext_of(name: string): string {
+    const dot = name.lastIndexOf(".");
+    return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+}
+
+/** 比较两个文件的大小，dir 为比较方向 */
+function compare_size(a: FileItemData, b: FileItemData, dir: number): number {
+    return (to_size(a.size) - to_size(b.size)) * dir;
+}
+
+export function file_sort(data: GetFilePojo, type: DirListShowTypeEmum, sort_rules?: ComprehensiveSortRule[]) {
     // 排序一下
     switch (type) {
         case DirListShowTypeEmum.size_max_min:
@@ -132,9 +193,30 @@ export function file_sort(data: GetFilePojo, type: DirListShowTypeEmum) {
         case DirListShowTypeEmum.comprehensive: {
             // 同一次排序共用一个基准时间，避免边排边算导致分组不稳定
             const now = Date.now();
+            const rules = sort_rules ?? COMPREHENSIVE_SORT_DEFAULT;
+            // 后缀排序开启时才按后缀二次分组，否则同组内仍按名字
+            const ext_enabled = rules.some(v => v.enable && v.key === ComprehensiveSortKey.ext);
+            const size_dir = size_direction(rules);
+            // 大小规则排在分组规则之前时，不再分组，整份列表直接按大小排
+            const by_size_only = size_dir !== 0 && size_first(rules);
             const compare = (a: FileItemData, b: FileItemData) => {
-                const diff = comprehensive_rank(a, now) - comprehensive_rank(b, now);
-                return diff !== 0 ? diff : compare_name(a, b);
+                if (by_size_only) {
+                    const by_size = compare_size(a, b, size_dir);
+                    if (by_size !== 0) return by_size;
+                    return compare_name(a, b);
+                }
+                const diff = comprehensive_rank(a, now, rules) - comprehensive_rank(b, now, rules);
+                if (diff !== 0) return diff;
+                // 分组之后，同一组内按大小规则排序
+                if (size_dir !== 0) {
+                    const by_size = compare_size(a, b, size_dir);
+                    if (by_size !== 0) return by_size;
+                }
+                if (ext_enabled) {
+                    const by_ext = ext_of(a.name).localeCompare(ext_of(b.name));
+                    if (by_ext !== 0) return by_ext;
+                }
+                return compare_name(a, b);
             };
             if (data.files) data.files.sort(compare);
             if (data.folders) data.folders.sort(compare);
@@ -512,7 +594,7 @@ const preview_file_type_list = ["text",
     FileTypeEnum.ebook,
     FileTypeEnum.pdf,
     FileTypeEnum.image,
-    FileTypeEnum.video
+    FileTypeEnum.media
 ]
 // 判断该文件名是否可预览
 export function is_preview_file(name: string) {
@@ -538,7 +620,7 @@ export function get_open_mode_by_type(type: FileTypeEnum | undefined): open_mode
     if (type === FileTypeEnum.pptx) return "pptx";
     // 电子书有独立阅读器
     if (type === FileTypeEnum.ebook) return "ebook";
-    if (type === FileTypeEnum.pdf || type === FileTypeEnum.image || type === FileTypeEnum.video) return "preview";
+    if (type === FileTypeEnum.pdf || type === FileTypeEnum.image || type === FileTypeEnum.media) return "preview";
     // 数据库文件进 SQL 查询页
     if (type === FileTypeEnum.database) return "sqlite";
     // .url 文件内容是一个网址，双击就是跳转，不需要任何编辑器

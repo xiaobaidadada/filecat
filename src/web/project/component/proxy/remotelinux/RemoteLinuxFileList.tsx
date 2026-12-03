@@ -88,7 +88,7 @@ export function RemoteLinuxFileList(props: RemoteLinuxFileListProps) {
         }
         const data = {folders: folders || [], files: files || []};
         // 排序一下
-        file_sort(data, user_base_info.user_data.dir_show_type)
+        file_sort(data, user_base_info.user_data.dir_show_type, user_base_info.user_data.comprehensive_sort)
         setNowFileList(data);
         pre_search = data;
     }

@@ -231,6 +231,7 @@ export class UserData extends UserLogin {
     search_exclude_names?: string[]; // 深度搜索时按名字忽略的项（个人保存）
     md_editor_theme?: string; // md 编辑器主题 id（个人保存；空表示跟随系统设置里的默认主题）
     ai_chat_zoom?: number; // ai 聊天记录内容缩放百分比（个人保存）
+    comprehensive_sort?: ComprehensiveSortRule[]; // 综合排序的自定义优先级（个人保存，按数组顺序生效）
 
     upload_file_ignore?:string
     upload_file_ignore_list?:string[]
@@ -242,6 +243,32 @@ export class UserData extends UserLogin {
         editors: EditorAutoSaveEnum[]; // 选中的编辑器
     }
 }
+
+// 综合排序的一条优先级规则
+export interface ComprehensiveSortRule {
+    key: ComprehensiveSortKey;
+    enable: boolean;
+}
+
+// 综合排序可选的规则类型
+export enum ComprehensiveSortKey {
+    recent = "recent",     // 最近一小时内修改
+    size_asc = "size_asc",   // 按大小顺序（小在前）
+    size_desc = "size_desc", // 按大小逆序（大在前）
+    hidden = "hidden",     // 隐藏文件（点开头）
+    common = "common",     // 常见工程文件名
+    ext = "ext",           // 按后缀归组排序
+}
+
+// 综合排序默认优先级，与内置行为保持一致
+export const COMPREHENSIVE_SORT_DEFAULT: ComprehensiveSortRule[] = [
+    {key: ComprehensiveSortKey.recent, enable: true},
+    {key: ComprehensiveSortKey.size_asc, enable: false},
+    {key: ComprehensiveSortKey.size_desc, enable: false},
+    {key: ComprehensiveSortKey.hidden, enable: true},
+    {key: ComprehensiveSortKey.common, enable: true},
+    {key: ComprehensiveSortKey.ext, enable: false},
+];
 
 // 返回给前端的用户数据（不含密码等敏感字段）
 // 用 Omit 从 UserData 里排除密码字段，任何试图把密码塞进去的代码都会在类型检查阶段报错

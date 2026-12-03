@@ -1067,8 +1067,6 @@
   "展开编辑": "Show edit tools",
   "收起编辑": "Hide edit tools",
   "添加阶段": "Add phase",
-  "上移": "Move up",
-  "下移": "Move down",
   "起始时间": "Start time",
   "结束时间": "End time",
   "阶段倒置": "Reverse phases",
@@ -1444,5 +1442,15 @@
   "表格": "Spreadsheet",
   "演示文稿": "Presentation",
   "数据库": "Database",
-  "综合排序": "Smart sort"
+  "综合排序": "Smart sort",
+  "自定义优先级": "Custom Priority",
+  "综合排序优先级": "Comprehensive Sort Priority",
+  "优先级": "Priority",
+  "规则": "Rule",
+  "综合排序-最近修改": "Recently Modified",
+  "综合排序-按大小顺序": "Size Ascending",
+  "综合排序-按大小逆序": "Size Descending",
+  "综合排序-隐藏文件": "Hidden Files",
+  "综合排序-常见工程文件": "Common Project Files",
+  "综合排序-按后缀归组": "Group by Extension"
 }

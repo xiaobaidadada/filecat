@@ -22,7 +22,7 @@ export default function Preview(props: any) {
     }
     let opt_div ;
     switch (file_preview.type) {
-        case FileTypeEnum.video:
+        case FileTypeEnum.media:
             opt_div = <VideoPlayer source={file_preview.url} options={{ autoplay: false }} />;
             break;
         case FileTypeEnum.image:
