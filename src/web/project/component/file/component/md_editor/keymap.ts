@@ -316,6 +316,66 @@ export const toggle_blockquote: Command = (state, dispatch) => {
 };
 
 
+/**
+ * 容器块（引用 / 列表 / 表格）末尾的空段落里按 Enter 时跳出容器。
+ *
+ * 为什么要有：Enter 默认只会分割段落，光标永远留在容器内 ——
+ * 用户敲完引用、列表项或表格最后一格，想接着写正文就出不来。
+ *
+ * 通用判断，不按节点名硬编码：
+ * 1. 光标所在块必须是空段落，且是父容器里的最后一个子节点；
+ * 2. 父容器必须还能继续放块（contentMatch 允许插入 paragraph），
+ *    否则说明容器已有固定结构（如表格单元格），跳出没意义；
+ * 3. 命中后把光标所在的空段落移出容器，落到容器之后。
+ */
+export const exit_container_on_enter: Command = (state, dispatch) => {
+    const {$from} = state.selection;
+    const {paragraph} = state.schema.nodes;
+    // 顶层段落（doc 直接子节点）不需要跳出
+    if ($from.depth < 2 || $from.parent.type !== paragraph) {
+        return false;
+    }
+    // 表格由 table_enter 单独处理，这里跳过，避免在单元格里误跳出
+    for (let d = $from.depth; d > 0; d--) {
+        if ($from.node(d).type.name === "table") {
+            return false;
+        }
+    }
+    // 只在空段落上触发，有内容时回车仍是正常换行
+    if ($from.parent.content.size !== 0) {
+        return false;
+    }
+    // 必须是父容器的最后一个子节点，中间节点回车是正常分段
+    if ($from.index($from.depth - 1) !== $from.node($from.depth - 1).childCount - 1) {
+        return false;
+    }
+    // 父容器的类型不允许再放段落时（表格行、表格本身），交给上层命令处理
+    const container_pos = $from.before($from.depth - 1);
+    const container = state.doc.nodeAt(container_pos);
+    if (!container) {
+        return false;
+    }
+    const slot = container.type.contentMatch.matchType(paragraph);
+    if (!slot) {
+        return false;
+    }
+    if (dispatch) {
+        const tr = state.tr;
+        // 删掉容器里的这个空段落，再在容器之后补一个空段落承载光标
+        tr.delete($from.before($from.depth), $from.after($from.depth));
+        const at = container_pos + container.nodeSize - 1;
+        tr.insert(Math.min(at, tr.doc.content.size), paragraph.create());
+        try {
+            tr.setSelection(TextSelection.near(tr.doc.resolve(at), 1));
+        } catch {
+            // 位置异常时保留默认选区
+        }
+        tr.scrollIntoView();
+        dispatch(tr);
+    }
+    return true;
+};
+
 export const exit_empty_list_item: Command = (state, dispatch) => {
     const {$from} = state.selection;
     const {list_item, paragraph} = state.schema.nodes;

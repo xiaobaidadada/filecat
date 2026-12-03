@@ -31,6 +31,7 @@ import {md_node_views, set_html_doc_dir} from "./md_html";
 import {
     build_input_rules,
     convert_on_enter,
+    exit_container_on_enter,
     exit_empty_list_item,
     list_commands,
     toggle_mark,
@@ -180,11 +181,44 @@ interface Props {
     doc_path?: string;
 }
 
-// 表格内 Enter 与 Tab 的行为：
-// Tab 跳到下一格（Shift+Tab 上一格），到末尾自动补一行 —— 这是表格编辑的刚需。
-// 注意 keymap 的回调签名是 (state, dispatch, view)，不是 (view)。
-function table_enter(state: EditorState, dispatch?: (tr: any) => void): boolean {
-    return goToNextCell(1)(state, dispatch);
+// 表格内 Enter / Tab 的行为（对齐 Typora）：
+// 单元格内不放多行，Enter 直接跳到下一格；已经是最后一个格子时跳出表格另起段落。
+// 注意 keymap 回调签名是 (state, dispatch, view)，不是 (view)。
+function table_enter(state: EditorState, dispatch?: (tr: any) => void, view?: EditorView): boolean {
+    // 先判断是否已经在表格最后一格，是则跳出表格
+    const {$from} = state.selection;
+    let in_table_depth = -1;
+    for (let d = $from.depth; d > 0; d--) {
+        if ($from.node(d).type.name === "table") {
+            in_table_depth = d;
+            break;
+        }
+    }
+    if (in_table_depth < 0) {
+        return false;
+    }
+    // 用 goToNextCell 判断能否继续前进：前进成功说明还有下一个格子
+    if (goToNextCell(1)(state, dispatch)) {
+        return true;
+    }
+    // 最后一格：跳出表格，把光标放到表格之后的段落里
+    if (!dispatch) {
+        return true;
+    }
+    const table_end = $from.after(in_table_depth);
+    const tr = state.tr;
+    const paragraph = state.schema.nodes.paragraph;
+    // 表格后面已有段落就直接把光标移过去，否则新建一个
+    const next = state.doc.resolve(table_end).nodeAfter;
+    if (next && next.type === paragraph) {
+        tr.setSelection(TextSelection.near(state.doc.resolve(table_end + 1), 1));
+    } else {
+        tr.insert(table_end, paragraph.create());
+        tr.setSelection(TextSelection.near(state.doc.resolve(table_end + 1), 1));
+    }
+    tr.scrollIntoView();
+    dispatch(tr);
+    return true;
 }
 
 const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysiwygEditor(props, ref) {
@@ -284,6 +318,9 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
                         // 命中就消费掉这次 Enter；否则继续走后面的常规换行逻辑
                         convert_on_enter,
                         newlineInCode,
+                        // 表格内回车跳格 / 跳出表格，必须在通用跳出之前处理
+                        table_enter,
+                        exit_container_on_enter,
                         exit_empty_list_item,
                         list_commands.split,
                         createParagraphNear,

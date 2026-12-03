@@ -30,7 +30,7 @@
 .file-icons [data-type=docx] i::before { content: "\F022D"; font-family: "MDI File" }
 .file-icons [data-type=pptx] i::before { content: "\F0228"; font-family: "MDI File" }
 .file-icons [data-type=ebook] i::before { content: 'book' }
-.file-icons [data-type=act] i::before { content: "\F0C25"; font-family: "MDI File" }
+.file-icons [data-type=act] i::before { content: "play_arrow";}
 .file-icons [data-type=dev] i::before { content: 'power' }
 .file-icons [data-type=url] i::before { content: "\F0D1C"; font-family: "MDI File" }
 
@@ -143,6 +143,9 @@
 .file-icons [aria-label$=".woff"] i::before,
 .file-icons [aria-label$=".woff2"] i::before
 { content: 'font_download' }
+
+.file-icons [aria-label$="ignore"] i::before
+{ content: 'do_disturb' }
 
 /* Colors */
 
@@ -268,10 +271,33 @@
 .file-icons [aria-label$="Makefile"] i::before { content: "\F0AFA"; font-family: "MDI File" }
 
 
-.file-icons [aria-label$=".md"] i { color: var(--textPrimary) }
+.file-icons [aria-label$=".md"] i { color: var(--textBlack) }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+.icon {
+    display: inline-flex;
+    /*width: 1em;*/
+    /*height: 1em;*/
+    align-items: center;
+    justify-content: center;
+    /*line-height: 1;*/
+}
 /* 选中态必须放最后：上面各扩展名的 color 规则与它同特异性(0,2,1)，
    靠源码顺序决胜负，写前面会被 .md / Dockerfile 等带颜色的类型盖掉，选中后图标不变白。 */
 .file-icons [aria-selected=true] i { color: var(--item-selected) }
+
+
 
 

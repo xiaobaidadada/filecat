@@ -344,9 +344,6 @@ table th {
   transition: opacity 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
 }
 
-.mdi-icon.icon[data-icon="act"] {
-  color: var(--icon-blue);
-}
 
 /* Google 暗黑模式 - AI 执行中最后一个气泡头像呼吸 */
 [data-sending="true"] .chat-message.bot:last-of-type::before {

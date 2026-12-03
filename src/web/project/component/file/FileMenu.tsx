@@ -298,7 +298,7 @@ export function FileMenu() {
         {selectedFile.length > 0 && <ActionButton icon={"folder_zip"} title={t("压缩")} onClick={compress}/>}
         {selectedFile.length === 1 &&
             <ActionButton icon={"rename"} title={t("重命名")} onClick={updateFile}/>}
-        {workflow_show_click && <ActionButton icon={"act"} title={"workflow"} onClick={() => {
+        {workflow_show_click && <ActionButton icon={"playlist_play"} title={"workflow"} onClick={() => {
             set_workflow_show(!workflow_show)
         }}/>}
         {/* 终端依赖真实 shell，只有本地和内网穿透挂载（已开转发）才有 */}

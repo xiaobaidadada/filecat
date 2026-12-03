@@ -1,6 +1,6 @@
 {
   "name": "filecat",
-  "version": "7.42.1",
+  "version": "7.42.2",
   "description": "A self-hosted Web File browser and lightweight server management tool.",
   "author": "xiaobaidadada",
   "repository": {
@@ -34,6 +34,7 @@
     "build-exe-win-x64": "npm run exe-build && npm run build-exe-pkg filecat-win-x64.tar.gz",
     "build-exe-mac-arm": "npm run exe-build && npm run build-exe-pkg filecat-mac-arm.tar.gz",
     "start": "node build/main.js",
+    "build-mdi-font": "node scripts/build_mdi_subset.js",
     "test": "prebuild --upload-files-gz filecat-linux --set-version \"\" -u 11234 ",
     "server-debug-js2": "tsc && node build/server/main/main.js --env ./env2",
     "tcp-client-build-test": "tsc && npx webpack --config shell/config/webpack.tcp-client-cli.config.js"
