@@ -46,7 +46,7 @@ export class WorkflowProcess {
         ptyshell.check_exe_cmd = shellServiceImpl.check_exe_cmd({
             user_id: instance.user_id, pty_shell:ptyshell,
         })
-        shellServiceImpl.add_handle_for_type_shell(ptyshell)
+        shellServiceImpl.add_handle_for_type_shell(ptyshell,instance.user_id)
         instance.pty_shell_set.add(ptyshell);
         ptyshell.on_call = (cmdData) => {
             instance.logger.running_log = cmdData;

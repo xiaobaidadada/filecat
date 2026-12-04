@@ -22,15 +22,15 @@ export function FileListLoad_file_folder_for_file_share(
     {
         handleContextMenu,
         file_list,
-        // folder_list,
+        folder_list,
         clickBlank,
         share
     }: {
         handleContextMenu: any, // 右键空白
         file_list: FileItemData[],
-        // folder_list?: file_show_item[],
+        folder_list?: FileItemData[],
         clickBlank: any // 点击空白
-        share:{share_id:string,share_token:string}
+        share:{share_id:string,share_token:string,enter_dir?:(dir:string)=>void}
     }) {
     // 基础信息 通用
     const [user_base_info, setUser_base_info] = useAtom($stroe.user_base_info);
@@ -41,28 +41,36 @@ export function FileListLoad_file_folder_for_file_share(
     const itemWidth = using_file_page_handle_width_auto()
     const {file_is_running} = use_file_to_running();
     // const [shellShow, setShellShow] = useAtom($stroe.fileShellShow);
-    const folders_len = 0
+    const folders_len = useMemo(() => folder_list?.length ?? 0, [folder_list])
 
     // 没有上传功能
     // using_drop_file_upload(inputRef, PromptEnum.SshUpload)
     // 快捷键
-    using_file_quick_keyboard(file_list, [], inputRef)
+    using_file_quick_keyboard(file_list, folder_list, inputRef)
 
 
     return <div onContextMenu={handleContextMenu} id={"listing"} style={{paddingBottom: '10rem'}}
                 className={`mosaic file-icons ${user_base_info?.user_data?.file_list_show_type ?? ''}`} ref={inputRef}
-        // onScroll={()=>{
-        //     console.log(111)
-        // }}
     >
-        <div onClick={clickBlank}>
-            {file_list.map((v, index) => (
+        {(folder_list && folder_list.length > 0) && <h2>{t("文件夹")}</h2>}
+        {(folder_list) &&
+            (<div onClick={clickBlank}>{folder_list.map((v, index) => (
+                <React.Fragment key={index}>
+                    <ShareFileItem share={share} item_list={folder_list} itemWidth={itemWidth}
+                                   index={index}  {...v}  />
+                </React.Fragment>))}
+            </div>)
+        }
+        {(file_list && file_list.length > 0) && <h2 onClick={clickBlank}>{t("文件")}</h2>}
+        {(file_list) &&
+            (<div onClick={clickBlank}>{file_list.map((v, index) => (
                 <React.Fragment key={index + folders_len}>
                     <ShareFileItem share={share} item_list={file_list} icon={file_is_running(v.name) ? "refresh" : undefined} itemWidth={itemWidth}
                                    index={index + folders_len}  {...v}  />
                 </React.Fragment>
             ))}
-        </div>
+            </div>)
+        }
     </div>
 }
 

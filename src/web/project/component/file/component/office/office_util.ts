@@ -44,8 +44,16 @@ export function get_save_path(name: string) {
 
 /** 从保存路径里取文件名，交给编辑器作标题 */
 export function file_name_of(path: string): string {
-    const i = path.lastIndexOf("/");
-    return i < 0 ? path : path.slice(i + 1);
+    // 目录段是编码态、文件名是原文，直接按 / 切会切不开（目录里的 / 已被编码成 %2F），
+    // 必须先解码再取最后一段，否则标题栏显示成 %E6%96%87%E4%BB%B6... 这样的乱码
+    let plain = path;
+    try {
+        plain = decodeURIComponent(path);
+    } catch {
+        // 不是合法编码就按原样用
+    }
+    const i = plain.lastIndexOf("/");
+    return i < 0 ? plain : plain.slice(i + 1);
 }
 
 /** 把已有路径的每个目录段编码，文件名保持原样 */

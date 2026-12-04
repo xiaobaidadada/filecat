@@ -115,6 +115,8 @@ npm install -g filecat
 
 ### 2. Linux 一键脚本
 
+国内可能使用不了
+
 ```bash
 curl -o install.sh https://filecat.xiaobaidadada.fun/files/linux-install.sh && bash install.sh
 ```

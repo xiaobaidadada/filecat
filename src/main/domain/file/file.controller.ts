@@ -389,7 +389,7 @@ export class FileController {
     @Public("/file/share")
     @Post("/share")
     async get_share_info(@Req() ctx, @Body() data: any) {
-        return FileServiceImpl.get_share_info(data.id, data.token)
+        return FileServiceImpl.get_share_info(data.id, data.token, data.dir)
     }
 
 

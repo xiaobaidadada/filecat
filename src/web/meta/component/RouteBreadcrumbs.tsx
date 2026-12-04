@@ -8,20 +8,47 @@ import {useTranslation} from "react-i18next";
 import {Icon} from "./Button";
 // import '../resources/css/all.css'
 // 依靠路由的面包屑
+// 也支持外部直接传入路径层级（paths），此时不再从路由解析，点击走 on_click 回调，
+// 这样任意页面（例如文件分享页这种层级存在组件状态里的场景）都能复用。
+
+/** 面包屑的一层 */
+export type breadcrumb_item = {
+    /** 展示的文字 */
+    name: string,
+    /** 该层的标识值，点击时原样回传给 on_click */
+    value: string,
+}
 
 export function RouteBreadcrumbs(props: {
-    baseRoute: string,
+    baseRoute?: string,
     clickFun?: (event?: any) => void,
-    input_path_enter?:(path:string) => any,
+    input_path_enter?: (path: string) => any,
+    /** 直接指定路径层级（含根之后的所有层），传入后不再从路由解析 */
+    paths?: breadcrumb_item[],
+    /** paths 模式下点击某一层的回调 */
+    on_click?: (value: string, index: number) => void,
+    /** 根节点（首页）的显示文字，配合 paths 使用 */
+    root_text?: string,
 }) {
     let location = useLocation();
     const navigate = useNavigate();
+    // 外部给定层级时不走路由解析
+    const external = props.paths !== undefined;
     const [totalRoutePaths, setTotalRoutePaths] = useState([]);
     const [prePath, setPrePath] = useState('/');
     const [input_path, set_input_path] = useState(undefined);
     const { t, i18n } = useTranslation();
 
+    // 外部层级用序列化值做依赖，避免父组件每次渲染新建数组导致 effect 反复执行
+    const paths_key = external ? JSON.stringify(props.paths) : '';
+
     React.useEffect(() => {
+        // 外部传入层级：直接使用，点击交给 on_click
+        if (external) {
+            setPrePath('');
+            setTotalRoutePaths((props.paths ?? []).map(v => ({value: v.name, href: v.value})));
+            return;
+        }
         let prePathP = '';
         let routes = (getRouterPath()).split('/');
         routes = routes.filter(v => v)
@@ -50,7 +77,7 @@ export function RouteBreadcrumbs(props: {
             // console.log(JSON.stringify(list))
             setTotalRoutePaths(list);
         }
-    }, [location]);
+    }, [location, paths_key]);
     const handleChevronClick = (event) => {
         event.stopPropagation(); // 阻止事件冒泡
         props.clickFun(event); // 调用父组件传递的点击处理函数
@@ -148,8 +175,15 @@ export function RouteBreadcrumbs(props: {
             {input_path === undefined ?
                 <React.Fragment>
                     <span className="chevron">
-                <Link to={prePath} onClick={handleChevronClick}><Icon icon={'home'}/></Link>
-            </span>
+                        {external
+                            ? <span onClick={(event) => {
+                                event.stopPropagation();
+                                props.on_click?.('', -1);
+                            }} style={{cursor: "pointer"}}>
+                                {props.root_text ?? <Icon icon={'home'}/>}
+                              </span>
+                            : <Link to={prePath} onClick={handleChevronClick}><Icon icon={'home'}/></Link>}
+                    </span>
                     {
                         totalRoutePaths.map((value, index) => {
                             // 折叠区间内的段位不渲染，只在一个位置放 ... 收起按钮
@@ -174,7 +208,13 @@ export function RouteBreadcrumbs(props: {
                             return (
                                 <span className="chevron" key={index}>
                             <Icon icon={'keyboard_arrow_right'} />
-                            <Link to={value.href} onClick={handleChevronClick}>{decodeURIComponent(value.value)}</Link>
+                            {external
+                                ? <span style={{cursor: "pointer"}}
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            props.on_click?.(value.href, index);
+                                        }}>{decodeURIComponent(value.value)}</span>
+                                : <Link to={value.href} onClick={handleChevronClick}>{decodeURIComponent(value.value)}</Link>}
                     </span>)
                         })
                     }
@@ -217,6 +257,12 @@ export function RouteBreadcrumbs(props: {
                             }))}
                             click={(v) => {
                                 set_fold_menu(null);
+                                if (external) {
+                                    // 外部模式下没有路由，用该层在层级中的下标回调出去
+                                    const idx = totalRoutePaths.findIndex(t => t.href === v);
+                                    props.on_click?.(v, idx);
+                                    return;
+                                }
                                 navigate(v);
                             }}/>
             </OverlayTransparent>

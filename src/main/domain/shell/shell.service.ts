@@ -23,6 +23,7 @@ import {DataUtil} from "../data/DataUtil";
 import {ai_agent_class} from "./utils/ai_agent";
 import {workflowService} from "../file/workflow/workflow.service";
 import {resolve_local_path} from "../file/mount_adapter";
+import {build_tree_text} from "../ai_agent/tools/utils/build_tree";
 import {mountService} from "../mount/mount.service";
 import {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
 import {LocalDriver} from "../mount/driver/local_driver";
@@ -172,10 +173,40 @@ export class ShellService {
         }
     }
 
-    add_handle_for_type_shell(pty_shell: PtyShell) {
+    add_handle_for_type_shell(pty_shell: PtyShell,user_id:string) {
         pty_shell.add_cmd_handle(filecat_cmd.filecat_down, async (params, send) => {
             // 单进程运行，直接退出
             process.exit(0)
+        })
+        pty_shell.add_cmd_handle(filecat_cmd.ls, async (params, send) => {
+            // 解析参数：-t / tree 表示按树形输出，其余非选项按目录名处理
+            let arg: string = "";
+            let tree = false;
+            let depth: number ;
+            for (let i = 0; i < params.length; i++) {
+                const item = params[i];
+                if (item === "-t" || item === "tree") {
+                    tree = true;
+                    if(params[i+1]) {
+                        depth = parseInt(params[i+1])
+                    }
+                    break;
+                } else {
+                    arg = item;
+                }
+            }
+            // 没指定目录就用终端当前目录
+            const dir = arg ? path.join(pty_shell.cwd, arg) : pty_shell.cwd;
+            if (arg) {
+                // 用 user_id 校验，防止通过 ls 越权访问其他用户的目录
+                userService.check_user_path_by_user_id(user_id, dir)
+            }
+            if (tree) {
+                send(await build_tree_text(dir,{depth}))
+                return
+            }
+            const ls = await FileUtil.readdirSync(dir);
+            send(ls.join(" "))
         })
 
         pty_shell.add_js_child(filecat_cmd.ai, ai_agent_class)
@@ -427,15 +458,15 @@ export class ShellService {
         ptyShell.check_exe_cmd = this.check_exe_cmd({
              pty_shell:ptyShell,user_id: user_data.id,token: data.wss.token
         })
-        this.add_handle_for_type_shell(ptyShell)
-        ptyShell.cmd_exe_auto_completion = (exe) => {
+        this.add_handle_for_type_shell(ptyShell,user_data.id)
+        ptyShell.cmd_exe_auto_completion = async (exe) => {
             // 系统命令检测
             let v = word_detection.detection_next_one_word(exe, ".");
             if (v !== undefined) {
                 return v;
             }
             // 本目录下再检测一下
-            v = ptyShell.cmd_params_auto_completion(exe);
+            v = await ptyShell.cmd_params_auto_completion(exe);
             if (v !== undefined) {
                 return v;
             }

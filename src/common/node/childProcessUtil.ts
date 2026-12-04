@@ -11,6 +11,7 @@ export enum filecat_cmd  {
     filecat_act_restart = "filecat-act-restart",
     filecat_act_stop = "filecat-act-stop",
     filecat_act_status = "filecat-act-status",
+    ls = "ls"
 }
 
 export enum node_process_cmd  {

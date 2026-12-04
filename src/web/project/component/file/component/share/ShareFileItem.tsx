@@ -15,7 +15,7 @@ import {use_click_double, use_share_preview, user_click_file, useUpdateUrlParams
 
 
 
-export function ShareFileItem(props: FileItemData & {item_list:FileItemData[], index?: number, itemWidth?: string,share:{share_id:string,share_token:string} }) {
+export function ShareFileItem(props: FileItemData & {item_list:FileItemData[], index?: number, itemWidth?: string,share:{share_id:string,share_token:string,enter_dir?:(dir:string)=>void} }) {
     const [selectList, setSelectList] = useAtom($stroe.selectedFileList);
     const [enterKey, setEnterKey] = useAtom($stroe.enterKey);
     const {click_file} = user_click_file();
@@ -31,11 +31,14 @@ export function ShareFileItem(props: FileItemData & {item_list:FileItemData[], i
     const clickHandler = (index, name) => {
         const isDouble = clickDouble(index, () => {
             if (props.type === FileTypeEnum.folder) {
-                // 分享目录不会有文件夹进入动作，直接 return
+                // 双击目录进入下一层浏览
+                props.share.enter_dir?.(props.name);
                 return;
             }
             if (share_review(name)) return;
-            click_file({file_path: props.item_list[index].path, file_url: fileHttp.getDownloadUrlV2(props.item_list[index].path, "share_download", {
+            // 分享场景 path 是相对分享根目录的路径，不能当本地绝对路径用，
+            // 预览所需的下载地址由 file_url 显式提供
+            click_file({file_url: fileHttp.getDownloadUrlV2(props.item_list[index].path, "share_download", {
                     share_id: props.share.share_id,
                     share_token: props.share.share_token
                 }),

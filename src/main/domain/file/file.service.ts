@@ -313,7 +313,7 @@ export class FileService  {
     private fill_share_list(result: GetFilePojo, dir_abs_path: string, token: string): void {
         // 关掉展示开关时不加载分享信息，列表返回更快
         if (!settingService.get_show_share_info()) return;
-        if (!result.folders?.length && !result.folders?.length)return;
+        if (!result.folders?.length && !result.files?.length)return;
         // 没有分享权限的用户看不到分享信息，也就不必查缓存
         if (!userService.have_user_auth(token, UserAuth.share_file, false)) return;
         const share_path_map = settingService.get_share_path_map();
@@ -2190,13 +2190,21 @@ export class FileService  {
         this.download({file,token,cache,show,range,res})
     }
 
+    /** 路径是不是目录（支持网盘挂载目录） */
+    private async is_dir_path(abs_path: string): Promise<boolean> {
+        const res = resolve_local_path(abs_path)
+        if (res.match) {
+            const {driver, inner_path} = require_driver(res.real_path)
+            const st = await driver.stat(inner_path)
+            return st?.type === "folder"
+        }
+        const st = await FileUtil.statSync(abs_path).catch(() => null)
+        return !!st?.isDirectory()
+    }
+
     async download_for_public(ctx) {
         const file = ctx.query.file;
-        if (!file || !file.length) {
-            ctx.res.status(404).send('File not found');
-            return;
-        }
-        // const token = ctx.query['token'];
+        // file 是相对分享根目录的路径；单文件分享时为空（即根节点本身），不能因此判 404
         const cache = ctx.query['cache'];
         const show = ctx.query['show'];
         const range = ctx.header("Range");
@@ -2226,33 +2234,32 @@ export class FileService  {
                 return;
             }
         }
-        // 越权校验：分享链接只能下载分享路径内的文件
+        const root_path = decodeURIComponent(item.path);
+        // 分享根是文件还是目录，按实际类型判断，不依赖数据库里的标记
+        const root_is_dir = await this.is_dir_path(root_path);
         const check_one = (p: string) => {
-            if (!userService.isSubPath(item.path, decodeURIComponent(p))) {
+            // 单文件分享：root_path 即为目标文件，忽略相对路径
+            if (!root_is_dir) {
+                return root_path;
+            }
+            const rel = typeof p === "string" ? decodeURIComponent(p) : "";
+            const sys_path = rel === "" || rel === "." ? root_path : path.join(root_path, rel);
+            if (!userService.isSubPath(root_path, sys_path)) {
                 throw "path is invalid";
             }
+            return sys_path;
         };
         if (Array.isArray(file)) {
-            for (const f of file) check_one(f);
+            this.download({file: file.map(check_one), cache, show, range, res})
         } else {
-            check_one(file);
+            this.download({file: check_one(file), cache, show, range, res})
         }
-        this.download({file,cache,show,range,res})
     }
 
     private async download({file,cache,show,range,res}:any) {
-        // const file = ctx.query.file;
-        // if (!file || !file.length) {
-        //     ctx.res.status(404).send('File not found');
-        //     return;
-        // }
-        // const token = ctx.query['token'];
-        // const cache = ctx.query['cache'];
-        // const show = ctx.query['show'];
         if (!Array.isArray(file)) {
-            // 单个文件
-            // const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(file));
-            const sysPath = decodeURIComponent(file);
+            // 单个文件，调用方传进来的已经是解码后的绝对路径
+            const sysPath = file;
 
             // 挂载接管
             const mount_res = resolve_local_path(sysPath);
@@ -3022,7 +3029,7 @@ export class FileService  {
         });
     }
 
-    public async get_share_info(id:string,token:string) {
+    public async get_share_info(id: string, token: string, dir?: string) {
         const list = settingService.get_share_file_list();
         let item: file_share_item;
         for (const i of list) {
@@ -3038,10 +3045,21 @@ export class FileService  {
             }
         }
         const result = {
+            // 分享目标是目录还是文件，下面按实际 stat 结果赋值
             is_dir: true,
+            // 当前浏览到分享根目录下的哪一层（相对路径，根目录为空串）
+            dir: "",
             files: []
         }
-        const sysPath = decodeURIComponent(item.path)
+        const root_path = decodeURIComponent(item.path)
+        // dir 是相对分享根目录的路径，拼成绝对路径并校验范围，防止越权访问
+        const sub = dir ? decodeURIComponent(dir) : "";
+        const sysPath = sub === "" ? root_path : path.join(root_path, sub);
+        if (!userService.isSubPath(root_path, sysPath)) {
+            throw "path is invalid";
+        }
+        result.dir = sub;
+
         // 分享路径可能位于网盘挂载目录里，统一交给适配层判断走本地还是走驱动
         if (is_mounted(sysPath)) {
             const {driver, inner_path, match} = require_driver(sysPath)
@@ -3056,13 +3074,13 @@ export class FileService  {
                 mount_readonly: match.mount.readonly,
             }
             if (is_dir_item(st)) {
-                // 目录：只列出文件，子目录不参与分享下载
+                // 目录：子目录与文件都返回，供逐层浏览
                 const items = await driver.list(inner_path)
                 for (const it of items) {
-                    if (is_dir_item(it)) continue
                     result.files.push({
                         ...it,
-                        path: join_frontend_path(item.path, it.name),
+                        // 对外只暴露相对分享根目录的路径，避免泄露服务器绝对路径
+                        path: sub === "" ? it.name : sub + "/" + it.name,
                         ...mount_mark,
                     })
                 }
@@ -3070,63 +3088,63 @@ export class FileService  {
                 result.is_dir = false
                 result.files.push({
                     ...st,
-                    path: item.path,
+                    // 分享的是单个文件时，相对路径为空（即分享根节点本身）
+                    path: "",
                     ...mount_mark,
                 })
             }
             return Sucess(result)
         }
-        const stats = await FileUtil.statSync(item.path)
-        if(stats.isFile()) {
+        const stats = await FileUtil.statSync(sysPath)
+        if (stats.isFile()) {
             result.is_dir = false
             const mtime = stats ? new Date(stats.mtime).getTime() : 0;
             const name = path.basename(sysPath);
             const pojo = {
-                type:getFileFormat(name),
+                type: getFileFormat(name),
                 name: name,
                 mtime: mtime,
                 size: stats.size,
                 isLink: stats?.isSymbolicLink(),
-                path: sysPath
+                // 对外只暴露相对分享根目录的路径
+                path: ""
             }
             result.files.push(pojo)
         } else {
             let items = await FileUtil.readdirSync(sysPath);// 读取目录内容
-            const param_path =item.path
-            for (const item of items) {
-                const filePath = path.join(sysPath, item);
+            for (const name of items) {
+                const filePath = path.join(sysPath, name);
                 // 获取文件或文件夹的元信息
-                let stats: null | Stats = null;
+                let st: null | Stats = null;
                 try {
-                    stats = await FileUtil.statSync(filePath);
+                    st = await FileUtil.statSync(filePath);
                 } catch (e) {
                     console.log("读取错误", e);
                 }
-                let type:FileTypeEnum
-                let p:string
-                let size
-                if(!stats) continue;
-                if(stats.isFile()) {
-                    type = getFileFormat(item);
-                    p = path.join(param_path, item)
-                    size = stats.size
-                } else if(stats.isDirectory()) {
-                    continue;
+                if (!st) continue;
+                let type: FileTypeEnum
+                let size: number
+                if (st.isDirectory()) {
+                    // 子目录也返回，前端按文件夹渲染并可双击进入
+                    type = FileTypeEnum.folder;
+                    size = 0;
+                } else if (st.isFile()) {
+                    type = getFileFormat(name);
+                    size = st.size
                 } else {
                     type = FileTypeEnum.dev;
-                    p = path.join(param_path, item)
-                    size = stats.size
+                    size = st.size
                 }
-                const mtime = stats ? new Date(stats.mtime).getTime() : 0;
-                const pojo = {
+                const mtime = new Date(st.mtime).getTime();
+                result.files.push({
                     type,
-                    name: item,
-                    mtime: mtime,
+                    name,
+                    mtime,
                     size,
-                    isLink: stats?.isSymbolicLink(),
-                    path: p
-                }
-                result.files.push(pojo)
+                    isLink: st.isSymbolicLink(),
+                    // 相对分享根目录的路径，前端直接透传给下载接口
+                    path: sub === "" ? name : sub + "/" + name,
+                })
             }
         }
         return Sucess(result);

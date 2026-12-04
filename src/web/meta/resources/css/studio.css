@@ -1407,6 +1407,12 @@ line.git-log__graph-edge {
     flex-direction: column;
 }
 
+/* 分享页目录分支：.full_screen 是 fixed 从视口顶部开始，这里只需让出固定 Header 的高度，
+   与文件页面包屑位置保持一致（.common-box 默认的 5rem 偏大） */
+.common-box.share-dir-box {
+    padding-top: 3.5rem;
+}
+
 /* ===== 内嵌画板编辑器（Studio 打开 .draw / .excalidraw） =====
    Excalidraw 要求父容器有确定高度，这里撑满 studio-editor */
 .studio-editor--draw,

@@ -65,6 +65,8 @@ export default function XlsxPane(props: Props) {
         }
         let alive = true;
         const seq = ++load_seq_ref.current;
+        // 上游编辑器会改写 document.title，卸载时还原，避免标签页标题被残留
+        const saved_title = document.title;
 
         set_error("");
         set_ready(false);
@@ -135,6 +137,7 @@ export default function XlsxPane(props: Props) {
             alive = false;
             editor_ref.current = null;
             editor.destroy();
+            document.title = saved_title;
         };
     }, [download_url, save_path, on_dirty]);
 

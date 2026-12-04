@@ -9,6 +9,8 @@ import {
 } from "../../FileListLoad";
 import {ActionButton, ButtonText, Icon} from "../../../../../meta/component/Button";
 import {getFileFormat} from "../../../../../../common/FileMenuType";
+import {FileTypeEnum} from "../../../../../../common/file.pojo";
+import {RouteBreadcrumbs} from "../../../../../meta/component/RouteBreadcrumbs";
 import {getRouterAfter, getRouterPath, remove_router_tail} from "../../../../util/WebPath";
 import {routerConfig} from "../../../../../../common/RouterConfig";
 import {fileHttp} from "../../../../util/config";
@@ -37,6 +39,8 @@ type FileItem = FileItemData
 
 type ShareData = {
     is_dir: boolean;
+    // 当前浏览到分享根目录下的哪一层（相对路径，根目录为空串）
+    dir?: string;
     name?: string;
     size?: number;
     show_mtime?: string;
@@ -71,19 +75,28 @@ export default function Share() {
     }, [data?.items, share_sort_type]);
 
 
-    const get_file = async () => {
+    const folder_list = useMemo(() => display_items.filter(v => v.type === FileTypeEnum.folder), [display_items]);
+    const file_list = useMemo(() => display_items.filter(v => v.type !== FileTypeEnum.folder), [display_items]);
+
+    const get_file = async (dir?: string) => {
         const r = await fileHttp.post(`share`, {
-            id: share_id.current, token: share_token.current,
+            id: share_id.current, token: share_token.current, dir,
         })
         if (r.code === RCode.Success) {
             const p: ShareData = {
-                is_dir: r.data.is_dir
+                is_dir: r.data.is_dir,
+                dir: r.data.dir ?? "",
             }
             p.items = r.data.files ?? []
             for (const f of p.items) {
                 f.origin_size = f.size;
                 f.show_mtime = f.mtime ? getShortTime(f.mtime) : "";
-                f.size = formatFileSize(f.size);
+                // 文件夹不显示大小，保持为空让组件渲染成 "—"
+                if (f.type === FileTypeEnum.folder) {
+                    f.size = "";
+                } else {
+                    f.size = formatFileSize(f.size);
+                }
             }
             if (!p.is_dir) {
                 const f = r.data.files[0]
@@ -97,7 +110,9 @@ export default function Share() {
                 try {
                     const one = r.data.files.find(v=>v.name === share_preview_file_name);
                     click_file({
-                        file_path: one.path, file_url: fileHttp.getDownloadUrlV2(one.path,"share_download", {
+                        // 分享场景 path 是相对分享根目录的路径，不能当本地绝对路径用，
+                        // 预览所需的下载地址由 file_url 显式提供
+                        file_url: fileHttp.getDownloadUrlV2(one.path,"share_download", {
                             share_id: share_id.current,
                             share_token: share_token.current
                         }),
@@ -153,6 +168,15 @@ export default function Share() {
         // }, 300);
     }, [searchParams]);
 
+    /** 面包屑层级：根节点 + 各级目录名 */
+    const breadcrumb_paths = useMemo(() => {
+        const segs = (data?.dir ?? "").split("/").filter(Boolean);
+        return segs.map((seg, i) => ({
+            name: seg,
+            value: segs.slice(0, i + 1).join("/"),
+        }));
+    }, [data?.dir]);
+
     if (!data) {
         return (
             <FullScreenDiv isFull>
@@ -166,6 +190,30 @@ export default function Share() {
             setSelectList([])
             setClickList([])
         }
+    }
+
+    /** 面包屑点击：空串回到根目录，否则跳到对应层级 */
+    const breadcrumb_click = (value: string) => {
+        setSelectList([])
+        setClickList([])
+        get_file(value);
+    }
+
+    /** 进入分享内的子目录 */
+    const enter_dir = (dir: string) => {
+        const next = data?.dir ? `${data.dir}/${dir}` : dir;
+        setSelectList([])
+        setClickList([])
+        get_file(next);
+    }
+
+    /** 返回上一级目录，根目录时不再动作 */
+    const go_parent = () => {
+        const cur = data?.dir ?? "";
+        if (!cur) return;
+        setSelectList([])
+        setClickList([])
+        get_file(cur.split("/").slice(0, -1).join("/"));
     }
 
     const switchTimeSort = () => {
@@ -185,7 +233,8 @@ export default function Share() {
         // return
         for (let i = 0; i < selectList.length; i++) {
             const file = display_items[selectList[i]];
-            file_paths.push(encodeURIComponent(file.path))
+            // getDownloadUrlV2 内部会统一编码，这里不要再编一次
+            file_paths.push(file.path)
         }
         const url = fileHttp.getDownloadUrlV2(file_paths, "share_download", {
             share_id: share_id.current,
@@ -200,18 +249,17 @@ export default function Share() {
             <HeaderPortal>
                                 <>
                                 <h2>
-                                    Share {data.is_dir?"Folder":"File"}
+                                    Share {data.is_dir ? "Folder" : "File"}
                                 </h2>
                             </>
             </HeaderPortal>
             <HeaderPortal position={"right"}>
-                                {selectList.length > 0 && <ActionButton icon={"download"} title={t("下载")} onClick={downloadFile}/>}
                                 {data.is_dir && <ActionButton icon={"grid_view"} title={t("切换样式")} onClick={switchGridView}/>}
                                 {data.is_dir && <ActionButton icon={"schedule"} title={share_sort_type === DirListShowTypeEmum.time_minx_max ? t("时间逆序") : t("时间顺序")} onClick={switchTimeSort}/>}
             </HeaderPortal>
             <Dashboard>
                 <FullScreenDiv isFull>
-                    <div className="common-box ">
+                    <div className={"common-box" + (data.is_dir ? " share-dir-box" : "")}>
                         {
                             !data.is_dir ?
                                 <CardFull>
@@ -272,13 +320,19 @@ export default function Share() {
                                 </CardFull>
                                 :
                                 (
-                                    <FileListLoad_file_folder_for_file_share share={
-                                        {
-                                            share_id: share_id.current,
-                                            share_token: share_token.current,
-                                        }
-                                    } handleContextMenu={() => {
-                                    }} file_list={display_items} clickBlank={clickBlank}/>
+                                    <div className="file-list-main">
+                                        <RouteBreadcrumbs
+                                            paths={breadcrumb_paths}
+                                            on_click={(v) => breadcrumb_click(v)}
+                                        />                                        <FileListLoad_file_folder_for_file_share share={
+                                            {
+                                                share_id: share_id.current,
+                                                share_token: share_token.current,
+                                                enter_dir,
+                                            }
+                                        } handleContextMenu={() => {
+                                        }} file_list={file_list} folder_list={folder_list} clickBlank={clickBlank}/>
+                                    </div>
                                 )
                         }
                     </div>

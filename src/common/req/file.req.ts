@@ -256,7 +256,6 @@ export class file_share_item {
     time_stamp:number; // 创建或者修改的时间戳
     token?:string;
     id:string;
-    is_dir?: boolean; // 加载的时候用到
 
     show_left_hour?:number; // 展示剩余几个消失
 
