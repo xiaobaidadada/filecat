@@ -4,8 +4,8 @@ import {create_xlsx_editor, XlsxEditor, XlsxEditorHost} from "./XlsxEditorAdapte
 import {fileHttp} from "../../../../util/config";
 
 interface Props {
-    /** 源文件下载地址 */
-    url: string;
+    /** 源文件下载地址，不传则按 save_path 生成 */
+    url?: string;
     /** 文件路径（保存用） */
     save_path: string;
     /** 脏标记变化（用于外部决定是否显示保存按钮） */

@@ -786,10 +786,14 @@ export const user_click_file = () => {
         const {name, context} = param;
         const format = getFileFormat(name);
         const mode = param.mode ?? get_open_mode_by_type(format);
-        const dir = getRouterAfter('file', getRouterPath());
+        let dir = getRouterAfter('file', getRouterPath());
+        try {
+            dir = decodeURIComponent(dir);
+        } catch {
+        }
         const web_path = `${dir}${name}`;
         const absolute_file_path = param.file_path ?? path_join(ab_dir_path, web_path);
-        const file_path_ = param.file_path ?? path_join(ab_dir_path, `${encodeURIComponent(dir)}${name}`);
+        const file_path_ = param.file_path ?? path_join(ab_dir_path, web_path);
         const url = param.file_url ?? fileHttp.getDownloadUrl(file_path_);
         const type = getFileFormat(name);
         if (mode === "sqlite") {

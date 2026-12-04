@@ -119,7 +119,7 @@ export default function MindEditor() {
                             return true;
                         }
                         const rsq = await fileHttp.post(
-                            `save/${encodeURIComponent(getRouterAfter("file", getRouterPath()))}${mind_editor.name}`,
+                            `save/${getRouterAfter("file", getRouterPath())}${mind_editor.name}`,
                             {context},
                         );
                         if (rsq.code === RCode.Success) {

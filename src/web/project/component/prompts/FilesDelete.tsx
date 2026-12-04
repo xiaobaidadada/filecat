@@ -36,7 +36,7 @@ export function FilesDelete(props) {
         } else {
             const files = getFilesByIndexs(nowFileList, selectedFileList);
             for (const file of files) {
-                const r = await fileHttp.delete(encodeURIComponent(getFileNameByLocation(file.name)))
+                const r = await fileHttp.delete(getFileNameByLocation(file.name))
                 if (r.code === RCode.PROTECT_FILE) {
                     NotyFail(t("保护路径不能删除"));
                 }

@@ -2,7 +2,7 @@ import React, {useEffect, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Card, CardFull, TextTip} from "../../../../meta/component/Card";
 import {Column, Dashboard, Row} from "../../../../meta/component/Dashboard";
-import {ActionButton} from "../../../../meta/component/Button";
+import Switch, {ActionButton} from "../../../../meta/component/Button";
 import {Table} from "../../../../meta/component/Table";
 import {mountHttp} from "../../../util/config";
 import {NotyFail, NotySuccess} from "../../../util/noty";
@@ -200,11 +200,11 @@ export default function MountPanel() {
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("网盘挂载")}</h2></span>}
                           rightTopCom={<div className={"div-row"}>
-                              <ActionButton icon={mount_enabled === true ? "cloud_done" : "cloud_off"}
-                                            title={mount_enabled === true ? t("muntont") : t("muntoff")}
-                                            selected={mount_enabled === true}
-                                            onClick={toggle_mount}/>
+                              <Switch checked={mount_enabled === true}
+                                      title={mount_enabled === true ? t("muntont") : t("muntoff")}
+                                      onChange={toggle_mount}/>
                               <ActionButton icon={"add"} title={t("添加")} onClick={start_add}/>
+
                           </div>}>
                     <Table headers={[t("编号"),t("备注"), t("挂载类型"), t("凭据"), t("账号"), t("操作")]}
                            rows={list.map((item,index) => {

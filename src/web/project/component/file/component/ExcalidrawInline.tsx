@@ -87,7 +87,8 @@ export default function ExcalidrawInline(props: Props) {
             NotyFail(t("编辑器尚未就绪"));
             return false;
         }
-        const rsq = await fileHttp.post(`save/${encodeURIComponent(latest.current.props.save_path)}`, {context});
+        const save_path = latest.current.props.save_path;
+        const rsq = await fileHttp.post(`save/${save_path.split("/").map(encodeURIComponent).join("/")}`, {context});
         if (rsq.code === RCode.Success) {
             savedRef.current = context;
             dirtyRef.current = false;

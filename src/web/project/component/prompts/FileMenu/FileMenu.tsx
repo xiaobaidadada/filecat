@@ -504,7 +504,7 @@ export function FileMenu() {
             case common_menu_type.url_qrcode: {
                 // .url 文件内容就是一行网址，读出来整段画成二维码
                 const dir = getRouterAfter('file', getRouterPath());
-                const target_url = (await Http.get(`/api/file/${encodeURIComponent(dir)}${showPrompt.data.filename}`)).trim();
+                const target_url = (await Http.get(`/api/file/${dir}${showPrompt.data.filename}`)).trim();
                 if (!target_url) {
                     NotyFail(t("不能为空"));
                     break;

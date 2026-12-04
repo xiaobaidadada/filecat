@@ -39,7 +39,7 @@ export function get_save_path(name: string) {
     // 解码后可能仍是带目录的完整路径，只保留最后一段作为文件名
     const i = plain.lastIndexOf("/");
     const file_name = i < 0 ? plain : plain.slice(i + 1);
-    return `${encodeURIComponent(get_dir_path())}${file_name}`;
+    return `${get_dir_path()}${file_name}`;
 }
 
 /** 从保存路径里取文件名，交给编辑器作标题 */
@@ -62,7 +62,7 @@ export function encode_path(path: string): string {
     if (i < 0) {
         return encodeURIComponent(path);
     }
-    return encodeURIComponent(path.slice(0, i)) + path.slice(i);
+    return path.slice(0, i).split("/").map(encodeURIComponent).join("/") + path.slice(i);
 }
 
 /** 下载二进制文件 */

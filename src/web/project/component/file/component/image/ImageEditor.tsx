@@ -49,7 +49,8 @@ export default function ImageEditor() {
                 // 不再走 base64（体积放大 33%）与分片拼接。
                 const blob = await new Promise<Blob>(resolve =>
                     editedImageObject.imageCanvas.toBlob(resolve, editedImageObject.mimeType));
-                await fileHttp.put(`${encodeURIComponent(`${getRouterPrePath(path)}${name}.${extension}`)}`, blob, undefined);
+                const save_path = `${getRouterPrePath(path)}${name}.${extension}`;
+                await fileHttp.put(save_path.split("/").map(encodeURIComponent).join("/"), blob, undefined);
                 dirty_ref.current = false;
                 // 自动保存不弹成功提示
                 if (!silent_ref.current) NotySuccess(t("保存成功"));

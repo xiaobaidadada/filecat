@@ -108,7 +108,7 @@ export default function TimelineEditor() {
                     }
                     on_save={async (context: string, silent?: boolean) => {
                         const rsq = await fileHttp.post(
-                            `save/${encodeURIComponent(getRouterAfter("file", getRouterPath()))}${timeline_editor.name}`,
+                            `save/${getRouterAfter("file", getRouterPath())}${timeline_editor.name}`,
                             {context},
                         );
                         if (rsq.code === RCode.Success) {

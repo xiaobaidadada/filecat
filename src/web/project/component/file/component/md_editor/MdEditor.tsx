@@ -368,7 +368,7 @@ export default function MdEditor(props: {pane?: MdEditorPaneProps}) {
         }
         // path 形如 "sub/a.md"：目录部分编码，文件名原样（与项目其他编辑器的保存规则一致）
         const dir = md_editor.path.slice(0, md_editor.path.length - md_editor.name.length);
-        const save_path = `${encodeURIComponent(dir)}${md_editor.name}`;
+        const save_path = `${dir.split("/").map(encodeURIComponent).join("/")}${md_editor.name}`;
         const rsq = await fileHttp.post(`save/${save_path}`, {context});
         if (rsq.code === RCode.Success) {
             set_dirty(false);

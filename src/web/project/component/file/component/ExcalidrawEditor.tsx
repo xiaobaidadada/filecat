@@ -142,7 +142,7 @@ export default function ExcalidrawEditor() {
 
         const content = JSON.stringify(data);
         const rsq = await fileHttp.post(
-            `save/${encodeURIComponent(getRouterAfter("file", getRouterPath()))}${excalidraw_editor.name}`,
+            `save/${getRouterAfter("file", getRouterPath())}${excalidraw_editor.name}`,
             {context: content},
         );
 

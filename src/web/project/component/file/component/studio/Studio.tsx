@@ -757,7 +757,7 @@ export default function Studio(props) {
                             }}
                             on_save={async (context: string) => {
                                 const rsq = await fileHttp.post(
-                                    `save/${encodeURIComponent(edit_file_path)}`,
+                                    `save/${edit_file_path.split("/").map(encodeURIComponent).join("/")}`,
                                     {context},
                                 );
                                 return rsq.code === RCode.Success;
@@ -778,7 +778,7 @@ export default function Studio(props) {
                             }}
                             on_save={async (context: string) => {
                                 const rsq = await fileHttp.post(
-                                    `save/${encodeURIComponent(edit_file_path)}`,
+                                    `save/${edit_file_path.split("/").map(encodeURIComponent).join("/")}`,
                                     {context},
                                 );
                                 return rsq.code === RCode.Success;
@@ -884,7 +884,7 @@ export default function Studio(props) {
                              }}
                              save={async (silent?: boolean) => {
                                  const data: saveTxtReq = {context: editor_data.get_editor_value()};
-                                 const rsq = await fileHttp.post(`save/${encodeURIComponent(edit_file_path)}`, data);
+                                 const rsq = await fileHttp.post(`save/${edit_file_path.split("/").map(encodeURIComponent).join("/")}`, data);
                                  if (rsq.code !== RCode.Success && !silent) {
                                      NotyFail(t("保存失败"));
                                  }
