@@ -79,9 +79,19 @@ export default function Share() {
     const file_list = useMemo(() => display_items.filter(v => v.type !== FileTypeEnum.folder), [display_items]);
 
     const get_file = async (dir?: string) => {
-        const r = await fileHttp.post(`share`, {
-            id: share_id.current, token: share_token.current, dir,
-        })
+        // 层级以 url 参数 dir 为准，刷新页面后仍停留在同一层
+        const cur_dir = dir ?? (searchParams.get("dir") ?? "");
+        let r;
+        try {
+            r = await fileHttp.post(`share`, {
+                id: share_id.current, token: share_token.current, dir: cur_dir,
+            })
+        } catch (e) {
+            // 路径不存在或越权时后端直接抛错，这里提示并把 url 层级回退
+            NotyFail(t("不存在"))
+            updateParams('dir', data?.dir || null)
+            return
+        }
         if (r.code === RCode.Success) {
             const p: ShareData = {
                 is_dir: r.data.is_dir,
@@ -106,22 +116,26 @@ export default function Share() {
             }
             localStorage.setItem(`file_share_token_${share_id.current}`, share_token.current)
             const share_preview_file_name = searchParams.get("share_preview_file_name");
-            if(share_preview_file_name) {
+            // 只有当前层级确实有这个文件才走预览，否则正常渲染列表
+            // （预览参数残留在 url 上时不会卡住目录浏览）
+            const preview_one = share_preview_file_name
+                ? (r.data.files ?? []).find(v => v.name === share_preview_file_name)
+                : undefined;
+            if (preview_one) {
                 try {
-                    const one = r.data.files.find(v=>v.name === share_preview_file_name);
                     click_file({
                         // 分享场景 path 是相对分享根目录的路径，不能当本地绝对路径用，
                         // 预览所需的下载地址由 file_url 显式提供
-                        file_url: fileHttp.getDownloadUrlV2(one.path,"share_download", {
+                        file_url: fileHttp.getDownloadUrlV2(preview_one.path, "share_download", {
                             share_id: share_id.current,
                             share_token: share_token.current
                         }),
-                        name:one.name, size: one.origin_size, opt_shell: true, mtime: one.mtime,
-                        not_type_tip:t("未知类型，请下载查看"),
+                        name: preview_one.name, size: preview_one.origin_size, opt_shell: true, mtime: preview_one.mtime,
+                        not_type_tip: t("未知类型，请下载查看"),
                         // 分享是只读访问，md 编辑器据此隐藏主题切换、不做自动保存
                         readonly: true,
-                        close:()=>{
-                            updateParams('share_preview_file_name',null)
+                        close: () => {
+                            updateParams('share_preview_file_name', null)
                         }
                     });
                 } catch (e) {
@@ -196,7 +210,8 @@ export default function Share() {
     const breadcrumb_click = (value: string) => {
         setSelectList([])
         setClickList([])
-        get_file(value);
+        // 层级写进 url，get_file 由 searchParams 的副作用重新触发
+        updateParams('dir', value || null);
     }
 
     /** 进入分享内的子目录 */
@@ -204,7 +219,7 @@ export default function Share() {
         const next = data?.dir ? `${data.dir}/${dir}` : dir;
         setSelectList([])
         setClickList([])
-        get_file(next);
+        updateParams('dir', next);
     }
 
     /** 返回上一级目录，根目录时不再动作 */
@@ -213,7 +228,7 @@ export default function Share() {
         if (!cur) return;
         setSelectList([])
         setClickList([])
-        get_file(cur.split("/").slice(0, -1).join("/"));
+        updateParams('dir', cur.split("/").slice(0, -1).join("/") || null);
     }
 
     const switchTimeSort = () => {
@@ -324,6 +339,11 @@ export default function Share() {
                                         <RouteBreadcrumbs
                                             paths={breadcrumb_paths}
                                             on_click={(v) => breadcrumb_click(v)}
+                                            input_path_enter={(v) => {
+                                                // 输入的是相对分享根目录的路径，容错首尾斜杠与反斜杠
+                                                const next = v.replace(/\\/g, "/").split("/").filter(Boolean).join("/");
+                                                breadcrumb_click(next);
+                                            }}
                                         />                                        <FileListLoad_file_folder_for_file_share share={
                                             {
                                                 share_id: share_id.current,
