@@ -4,6 +4,8 @@
  * 切换文件时编辑器会用 key={edit_file_path} 强制重建，视图状态必然丢失，
  * 这里按「文件路径 + 编辑器类型」把状态存到 localStorage，重建后再还原。
  *
+ * 另外还记一份「最近打开的文件路径」，供 Studio 页面刷新后自动重新打开。
+ *
  * 只存浏览状态，不存文档内容。
  */
 
@@ -28,27 +30,43 @@ export type ViewState = {
 
 type StateMap = Record<string, ViewState>;
 
+/**
+ * filecat_studio_view_state 的整体结构。
+ * states 是按文件存的浏览状态，last_file 是最近打开的文件路径 —— 二者同一个 key，
+ * 但清理时机不同：退出 Studio 要清 states（浏览位置有意义），last_file 得留着供下次刷新恢复。
+ */
+type Store = {
+    states: StateMap;
+    last_file?: string;
+};
+
 /** key = `${kind}::${path}`，避免同一路径不同类型编辑器互相覆盖 */
 function make_key(kind: ViewStateKind, path: string): string {
     return `${kind}::${path}`;
 }
 
-function read_all(): StateMap {
+function read_store(): Store {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
-            return {};
+            return {states: {}};
         }
         const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === 'object' ? parsed as StateMap : {};
+        if (!parsed || typeof parsed !== 'object') {
+            return {states: {}};
+        }
+        return {
+            states: parsed.states && typeof parsed.states === 'object' ? parsed.states as StateMap : {},
+            last_file: parsed.last_file
+        };
     } catch (e) {
-        return {};
+        return {states: {}};
     }
 }
 
-function write_all(map: StateMap): void {
+function write_store(store: Store): void {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
     } catch (e) {
         // localStorage 满或被禁用时静默失败，浏览状态丢失不影响编辑
     }
@@ -59,7 +77,7 @@ export function get_view_state(kind: ViewStateKind, path: string): ViewState | u
     if (!path) {
         return undefined;
     }
-    return read_all()[make_key(kind, path)];
+    return read_store().states[make_key(kind, path)];
 }
 
 /** 写入某个文件的浏览状态 */
@@ -67,26 +85,35 @@ export function set_view_state(kind: ViewStateKind, path: string, state: ViewSta
     if (!path) {
         return;
     }
-    const map = read_all();
-    map[make_key(kind, path)] = state;
-    write_all(map);
+    const store = read_store();
+    store.states[make_key(kind, path)] = state;
+    write_store(store);
 }
 
 /** 清掉某个文件的浏览状态（文件被删除等场景可用） */
 export function clear_view_state(kind: ViewStateKind, path: string): void {
-    const map = read_all();
+    const store = read_store();
     const key = make_key(kind, path);
-    if (key in map) {
-        delete map[key];
-        write_all(map);
+    if (key in store.states) {
+        delete store.states[key];
+        write_store(store);
     }
 }
 
-/** 清空所有浏览状态（Studio 退出时调用） */
+/** 清空浏览状态（Studio 退出时调用）。保留 last_file，下次刷新才能恢复上次打开的文件 */
 export function clear_all_view_state(): void {
-    try {
-        localStorage.removeItem(STORAGE_KEY);
-    } catch (e) {
-        // 忽略
-    }
+    const store = read_store();
+    write_store({states: {}, last_file: store.last_file});
+}
+
+/** 读上次打开的文件路径，没有则返回空串 */
+export function get_last_open_file(): string {
+    return read_store().last_file || '';
+}
+
+/** 记录当前打开的文件路径，传空串表示清除 */
+export function set_last_open_file(path: string): void {
+    const store = read_store();
+    store.last_file = path || undefined;
+    write_store(store);
 }

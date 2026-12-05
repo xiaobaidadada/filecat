@@ -550,7 +550,8 @@ export function FileMenu() {
                     if (result.code === RCode.Success) {
                         NotySuccess(t("添加成功"))
                         set_prompt_card({open: false})
-                        navigate(`${routerConfig.share_list_setting_page}`);
+                        // navigate(`${routerConfig.share_list_setting_page}`);
+                        navigate(getRouterPath());
                     }
                 }
                 set_prompt_card({

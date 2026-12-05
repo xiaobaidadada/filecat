@@ -205,16 +205,22 @@ function table_enter(state: EditorState, dispatch?: (tr: any) => void, view?: Ed
     if (!dispatch) {
         return true;
     }
+    // table_end 是表格在父容器里的结束位置，正好可以当作「表格后面的插入点」
     const table_end = $from.after(in_table_depth);
+    const $table_end = state.doc.resolve(table_end);
+    const next = $table_end.nodeAfter;
     const tr = state.tr;
     const paragraph = state.schema.nodes.paragraph;
-    // 表格后面已有段落就直接把光标移过去，否则新建一个
-    const next = state.doc.resolve(table_end).nodeAfter;
     if (next && next.type === paragraph) {
+        // 表格后面已经有段落，光标移进去（+1 进入段落内部）
         tr.setSelection(TextSelection.near(state.doc.resolve(table_end + 1), 1));
     } else {
+        // 表格贴着文档末尾时，table_end === doc.content.size 是合法插入点；
+        // 解析 table_end + 1 会越界（Position out of range）。
+        // 插入之后文档已变长，必须用 tr.doc 解析位置，不能用 state.doc。
+        // 这里直接指定段落内部位置：用 near() 会就近选到表格最后一个单元格里。
         tr.insert(table_end, paragraph.create());
-        tr.setSelection(TextSelection.near(state.doc.resolve(table_end + 1), 1));
+        tr.setSelection(TextSelection.create(tr.doc, table_end + 1));
     }
     tr.scrollIntoView();
     dispatch(tr);

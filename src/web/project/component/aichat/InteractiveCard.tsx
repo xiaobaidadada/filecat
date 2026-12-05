@@ -62,6 +62,8 @@ export default function InteractiveCard(props: {
     const {t} = useTranslation();
     const it = props.interactive;
     const [answers, set_answers] = useState<Record<string, any>>({});
+    // 取消说明：填了就作为取消原因发给模型，让模型知道用户为什么不想选
+    const [cancel_note, set_cancel_note] = useState('');
 
     useEffect(() => {
         const init: Record<string, any> = {};
@@ -69,6 +71,7 @@ export default function InteractiveCard(props: {
             init[f.key] = f.type === 'checkbox' ? [] : '';
         }
         set_answers(init);
+        set_cancel_note('');
     }, [it.ask_id]);
 
     const finish = (answer: string) => {
@@ -130,7 +133,14 @@ export default function InteractiveCard(props: {
         </div>))}
         <div className={"div-row"}>
             <ButtonText text={t("提交")} clickFun={submit}/>
-            <ButtonText text={t("取消")} clickFun={() => finish('cancel')}/>
+            <ButtonText text={t("取消")} clickFun={() => {
+                // 填了说明就把它当答案发出去，让模型知道用户不想选的原因；没填仍用 cancel
+                const note = cancel_note.trim();
+                finish(note || 'cancel');
+            }}/>
         </div>
+        <InputText value={cancel_note}
+                   placeholder={t("取消说明")}
+                   handleInputChange={set_cancel_note}/>
     </div>);
 }

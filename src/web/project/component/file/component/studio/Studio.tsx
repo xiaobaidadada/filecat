@@ -21,7 +21,7 @@ import {useLocation, useNavigate, useSearchParams} from "react-router-dom";
 import {UserAuth, DirListShowTypeEmum} from "../../../../../../common/req/user.req";
 import {routerConfig} from "../../../../../../common/RouterConfig";
 import {use_file_capabilities, use_ai_forward, useUpdateUrlParams, file_sort} from "../../FileUtil";
-import {get_view_state, set_view_state, clear_all_view_state, ViewStateKind, ViewState} from "../../../../util/view_state";
+import {get_view_state, set_view_state, clear_all_view_state, get_last_open_file, set_last_open_file, ViewStateKind, ViewState} from "../../../../util/view_state";
 import {path_join} from "../../../../../../common/path_util";
 import {UserBaseInfo} from "../../../../../../common/req/user.req";
 // import Ace from "../Ace";
@@ -380,6 +380,8 @@ export default function Studio(props) {
         // 换目录后旧的展开记录不再适用
         set_expand_paths([]);
         get_item();
+        // 刷新页面后自动重新打开上次的文件（仅当它属于当前目录）
+        auto_open_last_file();
     }, [location]);
 
     const cancel = () => {
@@ -411,9 +413,42 @@ export default function Studio(props) {
         set_edit_file_path(pre_path);
         edit_file_path_ref.current = pre_path;
         edit_filename_ref.current = {path: pre_path, name};
+        // 记住当前打开的文件，studio 页面刷新后据此自动重新打开
+        set_last_open_file(pre_path);
         // 换成别的文件时左侧面板回到目录视图：大纲是上一个 md 文件的，留着会对不上
         set_nav_content("folder");
         set_have_update(false);
+    }
+
+    /**
+     * 刷新页面后自动打开上次编辑的文件。
+     *
+     * 只在文件属于当前 URL 目录时才打开：用户可能从别的目录进入 studio，
+     * 此时把另一个目录的文件塞进编辑器会让人莫名其妙。
+     * 用 ref 防重复，避免 location 变化时反复请求同一个文件。
+     */
+    const auto_open_file_ref = useRef("");
+    const auto_open_last_file = () => {
+        const last = get_last_open_file();
+        if (!last) {
+            return;
+        }
+        // 只恢复当前目录下的文件
+        if (!last.startsWith(folder_path)) {
+            auto_open_file_ref.current = "";
+            return;
+        }
+        if (auto_open_file_ref.current === last) {
+            return;
+        }
+        auto_open_file_ref.current = last;
+        // 文件可能已被删除/改名，读失败时清掉记录，避免每次刷新都报错
+        load_file(get_last_name(last), last).catch(() => {
+            auto_open_file_ref.current = "";
+            set_last_open_file("");
+            set_edit_filename({path: "", name: ""});
+            set_edit_file_path("");
+        });
     }
 
 
