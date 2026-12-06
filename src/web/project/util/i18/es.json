@@ -1452,5 +1452,7 @@
   "拖动调整高度": "Arrastrar para redimensionar",
   "返回上一级": "Subir un nivel",
   "共享文件": "Archivos compartidos",
-  "取消说明": "Motivo de cancelación"
+  "取消说明": "Motivo de cancelación",
+  "添加为定时任务": "Como tarea cron",
+  "添加失败": "Error al añadir"
 }

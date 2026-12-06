@@ -12,9 +12,12 @@ import {FileCompressType, FileInfo, FileTypeEnum} from "../../../../../common/fi
 import {use_auth_check, use_file_to_running} from "../../../util/store.util";
 import {DiskMountAction} from "./DiskMountAction";
 import {common_menu_type, run_workflow} from "./handle.service";
+import {WorkflowJobForm} from "./WorkflowJobForm";
 import {ai_agentHttp, fileHttp, settingHttp, userHttp} from "../../../util/config";
 import {getRouterAfter, getRouterPath, getRouterPrePath} from "../../../util/WebPath";
-import {InputText, Select} from "../../../../meta/component/Input";
+import {InputRow, InputText, Select} from "../../../../meta/component/Input";
+import {CronInput} from "../../setting/CronInput";
+import {workflow_setting_item} from "../../../../../common/req/common.pojo";
 import {file_share_item, workflow_pre_input} from "../../../../../common/req/file.req";
 
 import {Http_controller_router} from "../../../../../common/req/http_controller_router";
@@ -26,14 +29,13 @@ import {PromptEnum} from "../Prompt";
 import {copyToClipboard} from "../../../util/FunUtil";
 import {path_join} from "pty-shell/dist/path_util";
 import {SysEnum, UserAuth, UserBaseInfo} from "../../../../../common/req/user.req";
-import {CardPrompt} from "../../../../meta/component/Card";
 import {RCode} from "../../../../../common/Result.pojo";
 import {routerConfig} from "../../../../../common/RouterConfig";
 import {Http} from "../../../util/http";
 import QrCodeView from "../../file/component/QrCodeView";
 import {formatFileSize} from "../../../../../common/ValueUtil";
 import {formatDate, formatPermissions} from "../../../../../common/StringUtil";
-import {Icon} from "../../../../meta/component/Button";
+import {ButtonText, Icon} from "../../../../meta/component/Button";
 import {use_click_folder, use_file_open, use_get_now_abs_path, user_click_file} from "../../file/FileUtil";
 import {getFilesByIndexs, getFileNameByLocation} from "../../file/FileUtil";
 import {mountHttp} from "../../../util/config";
@@ -232,6 +234,10 @@ export function FileMenu() {
                 currentItems.unshift({r: t("停止") + " workflow", v: common_menu_type.stop_workflow});
                 currentItems.unshift({r: t("实时查看") + " workflow", v: common_menu_type.real_time_workflow});
             } else {
+                if (check_user_auth(UserAuth.sys_env_page))
+                {
+                    currentItems.unshift({r: t("添加为定时任务"), v: common_menu_type.add_as_workflow_job});
+                }
                 currentItems.unshift({
                     r: t("运行") + " workflow",
                     v: common_menu_type.run_workflow,
@@ -375,6 +381,29 @@ export function FileMenu() {
                 // 实时运行worlkflow
                 await run_workflow(showPrompt.data.filename, common_menu_type.run_workflow);
                 set_workflow_show({open: true, filename: showPrompt.data.filename});
+            }
+                break;
+            case common_menu_type.add_as_workflow_job: {
+                const wf_path = `${getRouterAfter('file', getRouterPath())}${showPrompt.data.filename}`;
+                const submit_ref: React.MutableRefObject<() => any> = {current: () => false};
+                set_prompt_card({
+                    open: true,
+                    title: t("添加为定时任务"),
+                    context_div: <WorkflowJobForm wf_path={wf_path}
+                                                  default_note={showPrompt.data.filename}
+                                                  user_id={user_base_info.user_data.id}
+                                                  submit_ref={submit_ref}/>,
+                    bottom_div: <>
+                        <ButtonText text={t("取消")} clickFun={() => {
+                            set_prompt_card({open: false});
+                        }}/>
+                        <ButtonText text={t("确定")} clickFun={async () => {
+                            if (await submit_ref.current()) {
+                                set_prompt_card({open: false});
+                            }
+                        }}/>
+                    </>
+                });
             }
                 break;
             case common_menu_type.run_workflow_by_pre_inputs: {

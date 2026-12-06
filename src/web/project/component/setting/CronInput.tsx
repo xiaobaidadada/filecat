@@ -1,4 +1,5 @@
 import React, {useMemo, useRef, useState} from "react";
+import {createPortal} from "react-dom";
 import {use_click_outside} from "../../../meta/component/use_click_outside";
 import {use_floating} from "../../../meta/component/use_floating";
 import {
@@ -97,13 +98,12 @@ export const CronInput: React.FC<CronInputProps> = ({value, onChange, no_border}
     const parsed = useMemo(() => parse_cron(value ?? "") ?? cron_default_value(), [value]);
     const invalid = !!value && !parse_cron(value ?? "");
 
-    // 浮层定位：始终留在视口内，下方放不下自动翻到上方
+    // 浮层定位交给 use_floating，与 Select 下拉同一套
     const pos = use_floating({
         active: open,
         trigger_ref,
         floating_ref: editor_ref,
         width: 384,
-        // 高度上限用 rem，与页面字号联动
         max_height: 26,
     });
 
@@ -120,31 +120,29 @@ export const CronInput: React.FC<CronInputProps> = ({value, onChange, no_border}
     };
 
     return (
-        <div className={`cron-input ${open ? "cron-input--open" : ""}`}>
-            {/* 触发器：显示表达式 + 人话描述，点击展开编辑器 */}
+        <div className={"cron-input" + (open ? " cron-input--open" : "")}>
+            {/* 触发器：与 Select 下拉同构 —— div.input.input--block 承载样式，内部 span 显示文字 */}
             <div
                 ref={trigger_ref}
-                className={`cron-input__display ${no_border ? "cron-input__display--no-border" : ""}`}
+                className={[
+                    "input input--block",
+                    no_border ? "input--no_border" : "",
+                    "cron-input__display",
+                ].join(" ")}
                 title={invalid ? "表达式格式不正确" : `${value || ""} ${describe_cron(parsed)}`.trim()}
                 onClick={() => set_open(!open)}
             >
-                <span className={`cron-input__expr ${invalid ? "cron-input__expr--invalid" : ""}`}>
-                    {value || "（未设置）"}
-                </span>
-                {/* 表格里列宽很窄（约 125px），描述放不下会挤掉表达式，
-                    所以只在无边框的独立场景显示描述，表格内改用 title 悬浮提示 */}
-                {!no_border && (
-                    <span className="cron-input__desc">
-                        {invalid ? "表达式格式不正确" : describe_cron(parsed)}
-                    </span>
-                )}
-                <i className="material-icons cron-input__arrow">arrow_drop_down</i>
+                <span className="cron-input__label">{value || "（未设置）"}</span>
+                <i className={["material-icons", "cron-input__icon", open ? "cron-input__icon--open" : ""].join(" ")}>
+                    expand_more
+                </i>
             </div>
 
-            {open && (
+            {open && createPortal(
                 <div
                     ref={editor_ref}
                     className="cron-editor"
+                    data-layer="popup"
                     style={{
                         left: pos.left,
                         top: pos.top,
@@ -193,7 +191,8 @@ export const CronInput: React.FC<CronInputProps> = ({value, onChange, no_border}
                         <span className="cron-editor__preview">{cron_to_str(parsed)}</span>
                         <button className="cron-editor__done" onClick={() => set_open(false)}>完成</button>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );

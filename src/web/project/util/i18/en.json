@@ -1456,5 +1456,7 @@
   "拖动调整高度": "Drag to resize",
   "返回上一级": "Up one level",
   "共享文件": "Shared files",
-  "取消说明": "Cancel reason"
+  "取消说明": "Cancel reason",
+  "添加为定时任务": "Add as cron job",
+  "添加失败": "Add failed"
 }

@@ -89,7 +89,7 @@ export function Permission(props:{
                 { title: t("up_lim"), permission: UserAuth.dir_upload_max_num },
                 { title: t("path_md"), permission: UserAuth.env_path_update },
                 { title: "pty cmd " + t("更新"), permission: UserAuth.pty_cmd_update },
-                { title: "workflow job", permission: UserAuth.workflow_job },
+                // { title: "workflow job", permission: UserAuth.workflow_job },
                 { title: t("path_up"), permission: UserAuth.sys_protection_dir },
                 { title: t("外部软件路径"), permission: UserAuth.outside_software_path }
             ]

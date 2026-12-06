@@ -38,6 +38,7 @@ type StateMap = Record<string, ViewState>;
 type Store = {
     states: StateMap;
     last_file?: string;
+    nav_content?: string;
 };
 
 /** key = `${kind}::${path}`，避免同一路径不同类型编辑器互相覆盖 */
@@ -56,6 +57,7 @@ function read_store(): Store {
             return {states: {}};
         }
         return {
+            ...parsed,
             states: parsed.states && typeof parsed.states === 'object' ? parsed.states as StateMap : {},
             last_file: parsed.last_file
         };
@@ -106,14 +108,20 @@ export function clear_all_view_state(): void {
     write_store({states: {}, last_file: store.last_file});
 }
 
-/** 读上次打开的文件路径，没有则返回空串 */
-export function get_last_open_file(): string {
-    return read_store().last_file || '';
+
+export function get_read_store_data() {
+    return read_store();
 }
 
 /** 记录当前打开的文件路径，传空串表示清除 */
 export function set_last_open_file(path: string): void {
     const store = read_store();
     store.last_file = path || undefined;
+    write_store(store);
+}
+
+export function set_store_nav_content(nav_content?: string): void {
+    const store = read_store();
+    store.nav_content = nav_content || undefined;
     write_store(store);
 }

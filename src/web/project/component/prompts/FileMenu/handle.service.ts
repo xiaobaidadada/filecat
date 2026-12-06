@@ -30,6 +30,7 @@ export enum common_menu_type {
     run_real_time_workflow = "3_1",
     open_text = 1,
     run_workflow_by_pre_inputs = 6,
+    add_as_workflow_job = "6_1",
     logviwer_text = "utf8",
     logviwer_utf8 = "utf8",
     logviwer_utf16 = "utf16",

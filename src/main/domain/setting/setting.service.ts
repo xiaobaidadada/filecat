@@ -1585,6 +1585,12 @@ export class SettingService {
         this.init_corn()
     }
 
+    add_workflow_setting(item: workflow_setting_item) {
+        const list = this.get_workflow_setting()
+        list.push(item)
+        this.save_workflow_setting(list)
+    }
+
     corn_job_running_list: any[] = []
 
     init_corn() {

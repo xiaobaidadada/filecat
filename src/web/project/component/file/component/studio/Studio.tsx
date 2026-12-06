@@ -21,7 +21,15 @@ import {useLocation, useNavigate, useSearchParams} from "react-router-dom";
 import {UserAuth, DirListShowTypeEmum} from "../../../../../../common/req/user.req";
 import {routerConfig} from "../../../../../../common/RouterConfig";
 import {use_file_capabilities, use_ai_forward, useUpdateUrlParams, file_sort} from "../../FileUtil";
-import {get_view_state, set_view_state, clear_all_view_state, get_last_open_file, set_last_open_file, ViewStateKind, ViewState} from "../../../../util/view_state";
+import {
+    get_view_state,
+    set_view_state,
+    clear_all_view_state,
+    set_last_open_file,
+    ViewStateKind,
+    ViewState,
+    set_store_nav_content, get_read_store_data
+} from "../../../../util/view_state";
 import {path_join} from "../../../../../../common/path_util";
 import {UserBaseInfo} from "../../../../../../common/req/user.req";
 // import Ace from "../Ace";
@@ -215,6 +223,15 @@ export default function Studio(props) {
     }, []);
     // 左侧面板内容：目录 / 大纲（大纲只对 md 文件可用）
     const [nav_content, set_nav_content] = useState<NavContent>("folder");
+    const set_nav_content_all= (v?:string) => {
+        set_nav_content(v)
+        set_store_nav_content(v)
+    }
+    // 只切当前视图，不写存储：用于"切文件时回到目录"这类临时重置，
+    // 否则会把用户手动选的大纲也存成目录，刷新后还原不回来
+    const set_nav_content_temp= (v?:string) => {
+        set_nav_content(v)
+    }
     // 左侧面板开关。切到非 md 文件时自动回到目录视图
     // 移动端侧栏是抽屉形式，默认收起（省出编辑区宽度）；PC 端是固定分栏，默认展开
     const [show_nav, set_show_nav] = useState(() => window.innerWidth > 736);
@@ -416,7 +433,8 @@ export default function Studio(props) {
         // 记住当前打开的文件，studio 页面刷新后据此自动重新打开
         set_last_open_file(pre_path);
         // 换成别的文件时左侧面板回到目录视图：大纲是上一个 md 文件的，留着会对不上
-        set_nav_content("folder");
+        // 只改当前视图，不写存储，避免把用户选的"大纲"覆盖成"目录"
+        set_nav_content_temp("folder");
         set_have_update(false);
     }
 
@@ -429,7 +447,8 @@ export default function Studio(props) {
      */
     const auto_open_file_ref = useRef("");
     const auto_open_last_file = () => {
-        const last = get_last_open_file();
+        const viewer_data = get_read_store_data();
+        const last = viewer_data.last_file;
         if (!last) {
             return;
         }
@@ -443,7 +462,14 @@ export default function Studio(props) {
         }
         auto_open_file_ref.current = last;
         // 文件可能已被删除/改名，读失败时清掉记录，避免每次刷新都报错
-        load_file(get_last_name(last), last).catch(() => {
+        load_file(get_last_name(last), last).then(() => {
+            // load_file 内部会把左侧面板重置成目录视图，这里在它之后再恢复上次的选择，
+            // 否则会被覆盖掉。只切 state 不写存储，避免刷新时又把用户的选择冲掉。
+            const latest = get_read_store_data();
+            if (latest.nav_content) {
+                set_nav_content(latest.nav_content);
+            }
+        }).catch(() => {
             auto_open_file_ref.current = "";
             set_last_open_file("");
             set_edit_filename({path: "", name: ""});
@@ -712,7 +738,7 @@ export default function Studio(props) {
                         <ActionButton
                             icon={outline_on ? "folder" : "list"}
                             title={outline_on ? t("文件目录") : t("大纲")}
-                            onClick={() => set_nav_content(outline_on ? "folder" : "outline")}/>
+                            onClick={() => set_nav_content_all(outline_on ? "folder" : "outline")}/>
                     </div>
                 )}
             </div>

@@ -479,8 +479,15 @@ export class SettingController {
 
     @Post("/workflow_setting_save")
     workflow_setting_save(@Body() req: any, @Req() ctx) {
-        userService.have_user_auth(ctx.headers.authorization, UserAuth.workflow_job);
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.sys_env_page);
         settingService.save_workflow_setting(req);
+        return Sucess("1");
+    }
+
+    @Post("/workflow_setting_add")
+    workflow_setting_add(@Body() req: any, @Req() ctx) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.sys_env_page);
+        settingService.add_workflow_setting(req);
         return Sucess("1");
     }
 

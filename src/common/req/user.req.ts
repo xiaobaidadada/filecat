@@ -90,9 +90,9 @@ export enum UserAuth {
     wol_proxy, // 网络唤醒功能
     rtsp_proxy, // rtsp 功能
     workflow_exe, // workflow 执行 功能
-    workflow_exe_user, // 能被设置执行的 workf
-    workflow_job,// low 用户
-    workflow_api, // 已废弃：workflow 触发路由移除
+    workflow_exe_user= 41, // 能被设置执行的 workflow
+    // workflow_job,// low 用户
+    // workflow_api, // 已废弃：workflow 触发路由移除
     dir_upload_max_num = 43, // 目录上传数量限制
     http_proxy_download_cancel, // 关闭下载
     // customer_api_pre_key, // 自定义api前缀修改 todo 放弃了 下次用 46开始

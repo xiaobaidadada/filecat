@@ -12,72 +12,30 @@
     max-width: 100%;
 }
 
-/* 触发器在极窄的表格列里也能点开：隐藏描述，只留一个图标按钮的观感 */
-.cron-input__display--compact .cron-input__desc,
-.cron-input__display--compact .cron-input__expr {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* ---- 触发器：表达式 + 人话描述 ---- */
+/* ---- 触发器：与 Select 下拉同构（div.input.input--block + span + 图标） ---- */
 .cron-input__display {
     display: flex;
     align-items: center;
-    gap: .4rem;
-    padding: .35rem .5rem;
-    border: 1px solid var(--borderPrimary, #e5e7eb);
-    border-radius: .3rem;
+    justify-content: space-between;
     cursor: pointer;
-    background: var(--surfacePrimary, transparent);
-    min-width: 0;
-    white-space: nowrap;
-}
-
-/* 表格单元格内使用时去掉边框，与 InputText 的 no_border 保持一致 */
-.cron-input__display--no-border {
-    border-color: transparent;
-    background: transparent;
-    padding: .2rem 0;
-}
-
-.cron-input__display:hover {
-    background: var(--hover, rgba(0, 0, 0, .04));
-}
-
-.cron-input__expr {
-    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-    font-size: .82em;
-    white-space: nowrap;
-    /* 表达式优先展示完整，描述在剩余空间里截断 */
-    flex: 0 0 auto;
-    max-width: 60%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.cron-input__expr--invalid {
-    color: var(--red, #dc2626);
-}
-
-.cron-input__desc {
-    font-size: .78em;
-    color: var(--textSecondary, #6b7280);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    flex: 1 1 auto;
+    user-select: none;
     min-width: 0;
 }
 
-.cron-input__arrow {
+.cron-input__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.cron-input__icon {
     flex: 0 0 auto;
     font-size: 1.1em;
-    color: var(--textSecondary, #6b7280);
     transition: transform .15s;
 }
 
-.cron-input--open .cron-input__arrow {
+.cron-input__icon--open {
     transform: rotate(180deg);
 }
 
@@ -87,7 +45,8 @@
 .cron-editor {
     position: fixed;
     width: min(24rem, calc(100vw - 1rem));
-    z-index: 60;
+    /* 浮层挂到 body 上，层级要与 select 下拉一致，否则会被弹窗（z-index: 1003）盖住 */
+    z-index: 9999;
     display: flex;
     flex-direction: column;
     padding: .75rem;
