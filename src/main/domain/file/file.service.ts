@@ -95,7 +95,7 @@ import {
 } from "./mount_adapter";
 import {FileItemData} from "../../../common/file.pojo";
 import {pipeline} from "stream/promises";
-import {MountDriverType} from "../mount/driver/file_driver";
+import {MountDriverType, FileDriver} from "../mount/driver/file_driver";
 import {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
 import {mountService} from "../mount/mount.service";
 
@@ -221,6 +221,9 @@ export class FileService  {
         const inner_seg_count = inner.split("/").filter(Boolean).length;
         const full_segs = trim_slashes(param_path).split("/").filter(Boolean);
         info.url_path = full_segs.slice(0, Math.max(0, full_segs.length - inner_seg_count)).join("/");
+        // 网盘在本地是空壳，深度搜索只能在服务端做，能做的模式由驱动声明
+        const {driver} = require_driver(info.path_resolution.real_path);
+        info.deep_search_types = driver.deep_search_types;
         return info;
     }
 
@@ -488,9 +491,47 @@ export class FileService  {
             return;
         }
         if (param.search_type === "content") {
+            // 内容搜索要在本地逐文件扫，挂载目录在本机是空壳，
+            // 扫了也只会是空结果，直接结束（前端已按挂载能力隐藏该模式）
+            const wss = data.wss as Wss;
+            const root_path = settingService.getFileRootPath(wss.token);
+            const web_path = param.param_path ? decodeURIComponent(param.param_path) : "";
+            if (resolve_local_path(path.join(root_path, web_path)).match) {
+                wss.send(CmdType.file_deep_search_end, true);
+                return;
+            }
             return this.file_deep_search_content(data, k);
         }
         return this.file_deep_search_name(data, k);
+    }
+
+    /**
+     * 走驱动侧的搜索（目前只有百度网盘实现）。
+     * 驱动一次返回全部结果，这里分批下发给前端，行为与本地搜索保持一致。
+     */
+    private async file_deep_search_by_driver(
+        data: WsData<file_deep_search_req>,
+        k: string,
+        driver: FileDriver,
+        inner_path: string,
+        web_path: string,
+    ) {
+        const wss = data.wss as Wss;
+        try {
+            const found = await driver.search(inner_path, k);
+            // 驱动的 path 是挂载点内相对路径，拼上 web_path 才是前端要的完整路径
+            const items: file_deep_search_item[] = found.map(v => ({
+                name: v.name,
+                path: ("/" + [web_path, v.path.replace(/^\/+/, "")].join("/")).replace(/\/+/g, "/"),
+                is_dir: v.type === FileTypeEnum.folder,
+            }));
+            for (let i = 0; i < items.length; i += SEARCH_BATCH) {
+                wss.send(CmdType.file_deep_search_data, items.slice(i, i + SEARCH_BATCH));
+            }
+        } catch (e) {
+            console.error("挂载搜索失败：", e);
+        }
+        wss.send(CmdType.file_deep_search_end, true);
     }
 
     /** 按文件名递归搜索 */
@@ -503,6 +544,16 @@ export class FileService  {
         const web_path = param.param_path ? decodeURIComponent(param.param_path) : "";
         const sysPath = path.join(root_path, web_path);
         userService.check_user_path(token, sysPath);
+
+        // 挂载目录在本地可能是空壳（如百度网盘），本地扫描搜不到东西，
+        // 驱动实现了 search 就交给驱动走服务端检索
+        const mount_res = resolve_local_path(sysPath);
+        if (mount_res.match) {
+            const {driver, inner_path} = require_driver(mount_res.real_path);
+            if (driver.search) {
+                return this.file_deep_search_by_driver(data, k, driver, inner_path, web_path);
+            }
+        }
 
         // 关键词里的 glob 元字符要转义，否则用户输入 * 会被当作通配符。
         // 勾选正则时不转义，但要做合法性校验，非法正则直接返回空结果而不是抛错。

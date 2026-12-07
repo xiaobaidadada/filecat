@@ -1,5 +1,6 @@
 // import {MaterialIcon} from "material-icons";
 import {dir_upload_max_num_item} from "./req/setting.req";
+import {file_deep_search_type} from "./req/file.req";
 import {MaterialIcon} from "material-icons";
 import {MountMatch} from "../main/domain/mount/mount.pojo";
 
@@ -123,6 +124,12 @@ export interface dir_mount_info {
     forward_client_num_id: number | null;
     /** 挂载的起始目录（对端视角），用于把本机 URL 路径换算成对端真实路径 */
     root_dir: string;
+    /**
+     * 该挂载支持的深度搜索模式。
+     * 本地空壳的网盘只支持服务端能做的那些模式（如百度只有 name），
+     * 前端据此隐藏不可用的选项；为空表示走本地扫描，全部模式可用。
+     */
+    deep_search_types?: file_deep_search_type[];
     /** 驱动名（用于终端提示） */
     driver_name: string;
     path_resolution: PathResolution;

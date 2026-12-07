@@ -2,6 +2,7 @@ import axios from "axios";
 import {Readable} from "stream";
 import {FileDriver, DriverCaps, MountDriverType} from "./file_driver";
 import {FileItemData} from "../../../../common/file.pojo";
+import {file_deep_search_type} from "../../../../common/req/file.req";
 import {getFileFormat} from "../../../../common/FileMenuType";
 import {driver_item_to_file_item, norm_mount_path, mount_join, mount_basename, mount_parent} from "./file_driver_type";
 import {BaiduTokenStore} from "../baidu/baidu_token";
@@ -10,6 +11,8 @@ import {BaiduTokenStore} from "../baidu/baidu_token";
 export const BAIDU_API = {
     /** 文件列表（xpan） */
     list: "https://pan.baidu.com/rest/2.0/xpan/file",
+    /** 文件搜索（xpan，method=search） */
+    search: "https://pan.baidu.com/rest/2.0/xpan/file",
     /** 文件信息 / 批量元数据 */
     filemetas: "https://pan.baidu.com/rest/2.0/xpan/multimedia",
     /** 下载地址（需要 access_token + 用户 UA 白名单） */
@@ -56,6 +59,8 @@ export interface BaiduConfig {
  */
 export class BaiduDriver implements FileDriver {
     readonly type = MountDriverType.baidu;
+    /** 百度服务端搜索只能按文件名，搜不了文件内容 */
+    readonly deep_search_types: file_deep_search_type[] = ["name"];
     readonly display_name = "百度网盘";
     readonly caps: DriverCaps = {
         list: true,
@@ -181,6 +186,51 @@ export class BaiduDriver implements FileDriver {
         return items;
     }
 
+    /**
+     * 按文件名递归搜索。
+     * 走百度官方的 method=search + recursion=1，由网盘服务端检索，不受挂载目录本地空壳影响。
+     * 只返回当前挂载点范围内的结果（dir 限定在挂载根内）。
+     */
+    async search(dir: string, keyword: string): Promise<FileItemData[]> {
+        const items: FileItemData[] = [];
+        const page_size = 1000;
+        let page = 1;
+        while (true) {
+            const data = await this.api(BAIDU_API.search, {
+                method: "search",
+                key: keyword,
+                dir: this.abs(dir),
+                recursion: 1,
+                page,
+                num: page_size,
+            });
+            if (data.errno) {
+                throw new Error(`百度网盘搜索失败：${data.errmsg || data.errno}`);
+            }
+            const batch = data.list ?? [];
+            for (const f of batch) {
+                // isdir=2 是应用生成的目录，用户看不到，过滤掉
+                if (f.isdir === 2) {
+                    continue;
+                }
+                // path 是网盘绝对路径，转回挂载点内相对路径
+                const inner = this.inner(f.path ?? "");
+                items.push(driver_item_to_file_item({
+                    name: f.server_filename,
+                    path: inner,
+                    is_dir: f.isdir === 1,
+                    size: f.isdir === 1 ? undefined : f.size,
+                    mtime: f.server_mtime ? f.server_mtime * 1000 : 0,
+                }, getFileFormat));
+            }
+            if (batch.length < page_size) {
+                break;
+            }
+            page++;
+        }
+        return items;
+    }
+
     async stat(path: string): Promise<FileItemData | null> {
         // 根目录直接构造：它是挂载点的起点，一定存在且一定是目录，
         // 而且没有父目录可以列，只能特判。
@@ -212,8 +262,8 @@ export class BaiduDriver implements FileDriver {
      * 百度没有「按路径 stat」的接口，可用的办法是用 list 列「父目录」，
      * 再在返回结果里按 path 精确匹配。
      *
-     * 注意不要用 method=search：它要求必须给 key（文件名关键词），
-     * 拿不到根目录、且同名文件在不同层级时会匹配错。
+     * 注意 stat 不要用 method=search：它要求必须给 key（文件名关键词），
+     * 拿不到根目录、且同名文件在不同层级时会匹配错。递归搜索见 search()。
      */
     private async find_entry(abs_path: string): Promise<any | null> {
         const parent = mount_parent(abs_path);

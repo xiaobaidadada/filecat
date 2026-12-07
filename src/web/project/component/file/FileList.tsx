@@ -440,13 +440,16 @@ export default function FileList() {
     // 和回车触发的「当前目录搜索」是两个入口：回车只过滤当前目录已加载的列表，
     // 这里会真的到磁盘上递归查找。
     const open_deep_search = () => {
-        // 挂载目录的内容在远端，本机递归搜索扫不到，不提供该功能
-        if (getDefaultStore().get($stroe.current_mount)) return;
+        // 挂载目录的内容在远端，本机递归搜索扫不到。
+        // 但驱动能服务端搜索的（如百度网盘）仍然可用，可用的模式由挂载信息给出
+        const mount_info = getDefaultStore().get($stroe.current_mount);
+        if (mount_info && !mount_info.deep_search_types?.length) return;
         const base_path = getRouterAfter('file', getRouterPath());
         set_prompt_card({
             open: true,
             title: t("深搜"),
-            context_div: <FileDeepSearch base_path={base_path}/>,
+            context_div: <FileDeepSearch base_path={base_path}
+                                        search_types={mount_info?.deep_search_types}/>,
         });
     };
 

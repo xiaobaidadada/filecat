@@ -22,16 +22,25 @@ const MAX_RENDER = 500;
  * 全局递归搜索弹窗。
  * 走 WS 流式推送：后端边遍历边下发命中结果，这里收到一批就追加一批，
  * 搜索过程中可以随时取消；关闭弹窗 / 跳转 / WS 断开也会自动取消。
+ *
+ * search_types 指定本次可用的搜索模式，默认两种都可用。
+ * 网盘这类只能在服务端检索的挂载只能做文件名匹配，调用方按挂载能力传入，
+ * 只剩一种模式时不渲染切换按钮。
  */
-export function FileDeepSearch(props: { base_path: string }) {
+export function FileDeepSearch(props: {
+    base_path: string,
+    search_types?: file_deep_search_type[],
+}) {
     const {t} = useTranslation();
     const navigate = useNavigate();
     const [, set_prompt_card] = useAtom($stroe.prompt_card);
     const [user_base_info] = useAtom($stroe.user_base_info);
     const {click_file} = user_click_file();
     const [keyword, setKeyword] = useState("");
+    // 可用搜索模式：调用方没指定就两种都给；只剩一种时默认用它
+    const search_types = props.search_types ?? ["name", "content"];
     // 搜索方式：按文件名匹配，或按文件内容匹配
-    const [search_type, set_search_type] = useState<file_deep_search_type>("name");
+    const [search_type, set_search_type] = useState<file_deep_search_type>(search_types[0] ?? "name");
     // 正则、忽略大小写默认都不勾；显示匹配行只影响内容搜索，默认开启
     const [is_regex, set_is_regex] = useState(false);
     const [ignore_case, set_ignore_case] = useState(false);
@@ -223,13 +232,13 @@ export function FileDeepSearch(props: { base_path: string }) {
             </button>
             <ActionButton icon={"close"} title={t("关闭")} onClick={close}/>
         </div>
-        {/* 搜索方式切换：文件名匹配走 fast-glob，内容匹配走 ripgrep */}
-        <div className="file-deep-search__tabs">
+        {/* 搜索方式切换：文件名匹配走 fast-glob，内容匹配走 ripgrep；只有一种模式时不显示 */}
+        {search_types.length > 1 && <div className="file-deep-search__tabs">
             <button className={"file-deep-search__tab" + (is_content ? "" : " file-deep-search__tab--active")}
                     onClick={() => set_search_type("name")}>{t("文件名")}</button>
             <button className={"file-deep-search__tab" + (is_content ? " file-deep-search__tab--active" : "")}
                     onClick={() => set_search_type("content")}>{t("文件内容")}</button>
-        </div>
+        </div>}
         {/* 文件名和内容搜索都支持正则、忽略大小写；显示匹配行只对内容搜索有意义 */}
         <div className="file-deep-search__options">
             <InputCheckbox context={t("正则")} selected={is_regex} onchange={() => set_is_regex(!is_regex)}/>

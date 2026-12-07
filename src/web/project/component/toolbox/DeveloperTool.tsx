@@ -225,16 +225,18 @@ function to_hex6(r: number, g: number, b: number): string {
 
 const uuid_chars = '0123456789abcdef'
 
-/** 用 crypto.getRandomValues 生成 v4 UUID */
+function rand_int(max: number): number {
+  return Math.floor(Math.random() * max)
+}
+
 function gen_uuid(): string {
-  const bytes = new Uint8Array(16)
-  crypto.getRandomValues(bytes)
-  // 版本号 4
-  bytes[6] = (bytes[6] & 0x0f) | 0x40
-  // variant 10xx
-  bytes[8] = (bytes[8] & 0x3f) | 0x80
   let hex = ''
-  bytes.forEach(b => hex += uuid_chars[b >> 4] + uuid_chars[b & 15])
+  for (let i = 0; i < 16; i++) {
+    let b = rand_int(256)
+    if (i === 6) b = (b & 0x0f) | 0x40
+    if (i === 8) b = (b & 0x3f) | 0x80
+    hex += uuid_chars[b >> 4] + uuid_chars[b & 15]
+  }
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
@@ -266,11 +268,8 @@ function RandomCard() {
       return
     }
     const len = Math.max(1, Math.min(256, Number(length) || 16))
-    // 用 crypto 生成，避免 Math.random 的可预测性
-    const bytes = new Uint32Array(len)
-    crypto.getRandomValues(bytes)
     let out = ''
-    for (let i = 0; i < len; i++) out += pool[bytes[i] % pool.length]
+    for (let i = 0; i < len; i++) out += pool[rand_int(pool.length)]
     set_password(out)
   }
 

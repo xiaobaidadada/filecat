@@ -1,5 +1,6 @@
 import {Readable} from "stream";
 import {FileItemData} from "../../../../common/file.pojo";
+import {file_deep_search_type} from "../../../../common/req/file.req";
 
 /**
  * 驱动能力声明 —— 网盘/协议的能力差异很大（比如 S3 没有原生的移动、WebDAV 没有原生复制），
@@ -93,6 +94,23 @@ export interface FileDriver {
 
     /** 查询容量，不支持返回 null */
     quota(): Promise<{used: number; total: number} | null>;
+
+    /**
+     * 可选：本驱动支持哪些深度搜索模式。
+     * 本地空壳的网盘只能在服务端检索，能做的模式有限（如百度只有文件名）。
+     * 未实现表示走本地扫描，全部模式都可用。
+     */
+    readonly deep_search_types?: file_deep_search_type[];
+
+    /**
+     * 可选：按文件名递归搜索（挂载点内）。
+     * 只有支持服务端搜索的驱动才实现（如百度网盘），
+     * 未实现表示该挂载不能用深度搜索。
+     *
+     * dir 为挂载点内相对路径，keyword 为文件名关键词，
+     * 返回项的 path 也是挂载点内相对路径。
+     */
+    search?(dir: string, keyword: string): Promise<FileItemData[]>;
 
     /**
      * 可选：把 git 接口调用转给本驱动的后端执行。

@@ -132,6 +132,12 @@ async function load_https_context(config: control_env_https) {
     return {options};
 }
 
+// dev 模式下会代理给 webpack dev server 的静态资源后缀，其它带点的路径按前端路由处理
+const STATIC_FILE_EXTS = new Set([
+    'js', 'mjs', 'css', 'map', 'json', 'html', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'ico', 'webp',
+    'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp4', 'wasm',
+]);
+
 export async function start_main() {
 
     Env.parseArgs();
@@ -338,21 +344,20 @@ export async function start_main() {
                 if (path.endsWith(".md")) {
                     return "/"; // md 特殊文件
                 }
-                const dot_index = path.indexOf('.')
-                if (dot_index !== -1 && dot_index > 0 && path[dot_index - 1] !== '/') {
-                    const paths = path.split('/') // 带后缀的静态文件
-                    if (paths[paths.length - 1].includes('.woff2')) {
+                const last = path.slice(path.lastIndexOf('/') + 1);
+                if (last.includes('.') && STATIC_FILE_EXTS.has(last.slice(last.lastIndexOf('.') + 1))) {
+                    // 带静态文件后缀，只取文件名交给 dev server
+                    if (last.includes('.woff2')) {
                         // excalidraw 字体文件映射到 /fonts 目录
                         if (path.startsWith('/fonts/')) {
                             return path;
                         }
                         // CSS 中引用的字体（如 roboto）由 webpack 处理为 hash 文件名，直接取文件名
-                        return '/' + paths[paths.length - 1];
+                        return '/' + last;
                     }
-                    return '/' + paths[paths.length - 1]
-                } else {
-                    return '/'; // 其它所有的非文件类型
+                    return '/' + last;
                 }
+                return '/'; // 其它所有的非文件类型
             }
         }));
     }

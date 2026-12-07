@@ -3,28 +3,17 @@ import {file_select_list} from "./file.pojo";
 
 const TOKEN_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
-/**
- * 生成密码学安全的随机字符串。
- * 用 globalThis.crypto.getRandomValues（Node 18+ 与浏览器都支持），不用 Math.random。
- * 256 不是 62 的整数倍，超过 248 的字节丢弃重取，保证每个字符等概率。
- */
-function secure_random_string(length: number): string {
-    const max_valid = 256 - (256 % TOKEN_CHARS.length); // 248
+// 随机生成固定长度的字符串
+export function generateRandomHash(length = 16) {
     let result = '';
-    while (result.length < length) {
-        const bytes = new Uint8Array(length - result.length);
-        globalThis.crypto.getRandomValues(bytes);
-        for (let i = 0; i < bytes.length; i++) {
-            if (bytes[i] >= max_valid) continue;
-            result += TOKEN_CHARS[bytes[i] % TOKEN_CHARS.length];
-            if (result.length === length) break;
-        }
+    for (let i = 0; i < length; i++) {
+        result += TOKEN_CHARS[Math.floor(Math.random() * TOKEN_CHARS.length)];
     }
     return result;
 }
 
 export function generateSaltyUUID() {
-    return secure_random_string(60);
+    return generateRandomHash(60);
 }
 
 export class Param {
@@ -155,16 +144,11 @@ export function getWebFirstKey(url: string) {
         return "";
     }
     for (let i = 1; i < url.length; i++) {
-        if (url[i] === "//") {
+        if (url[i] === "/") {
             return url.slice(1, i);
         }
     }
     return url.slice(1);
-}
-
-// 随机生成固定长度的字符串
-export function generateRandomHash(length = 16) {
-    return secure_random_string(length);
 }
 
 export function have_empty_char(str: string) {
