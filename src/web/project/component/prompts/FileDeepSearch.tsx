@@ -13,6 +13,8 @@ import {ActionButton} from "../../../meta/component/Button";
 import {SearchExcludePanel} from "./SearchExcludePanel";
 import {SearchIgnoreSetting} from "./SearchIgnoreSetting";
 import {user_click_file} from "../file/FileUtil";
+import {fileHttp} from "../../util/config";
+import {formatFileSize} from "../../../../common/ValueUtil";
 
 // 最多往 DOM 里渲染的结果条数。搜索结果可能几万条（例如关键词只输一个字母），
 // 全量渲染会直接卡死页面，所以只渲染前这么多条，其余提示用户细化关键词。
@@ -208,6 +210,12 @@ export function FileDeepSearch(props: {
         await click_file({name: item.name, opt_shell: true});
     };
 
+    // 下载：搜索结果的 path 以 / 开头（相对系统根目录），
+    // 下载接口只接受不带前导 / 的相对路径，和文件列表的 path 保持一致
+    const download = (item: file_deep_search_item) => {
+        window.open(fileHttp.getDownloadUrl(item.path.replace(/^\/+/, "")));
+    };
+
     const is_content = search_type === "content";
 
     // 忽略名字设置页在弹窗内部切换视图，而不是换掉整个弹窗。
@@ -278,7 +286,14 @@ export function FileDeepSearch(props: {
                             {item.is_dir
                                 ? <span className="file-deep-search__dir">{item.name}</span>
                                 : <span className="file-deep-search__file" title={item.name}>{item.name}</span>}
-                            <span className="file-deep-search__path">{dir}</span>
+                            {/* 只有服务端搜索（百度网盘）才带大小，本地扫描不显示 */}
+                            {item.size != null &&
+                                <>
+                                    <span className="file-deep-search__meta">{dir}  </span>
+                                    <span className="file-deep-search__meta">{formatFileSize(item.size)}  </span>
+                                </>
+                                }
+                            {item.size == null && <span className="file-deep-search__path">{dir}</span>}
                             {/* 内容搜索时把命中的行跟在文件名下面，点行号打开文件 */}
                             {item.lines && item.lines.length > 0 && <div className="file-deep-search__lines">
                                 {item.lines.map((l) => <div className="file-deep-search__line"
@@ -294,6 +309,8 @@ export function FileDeepSearch(props: {
                                           onClick={() => open_item(item)}/>
                             <ActionButton icon={"folder_open"} title={t("打开所在目录")}
                                           onClick={() => jump(item)}/>
+                            {!item.is_dir && <ActionButton icon={"download"} title={t("下载")}
+                                                            onClick={() => download(item)}/>}
                         </div>
                     </div>;
                 })}

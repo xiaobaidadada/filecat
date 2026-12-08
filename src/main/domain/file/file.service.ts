@@ -524,6 +524,8 @@ export class FileService  {
                 name: v.name,
                 path: ("/" + [web_path, v.path.replace(/^\/+/, "")].join("/")).replace(/\/+/g, "/"),
                 is_dir: v.type === FileTypeEnum.folder,
+                // 驱动搜索能直接拿到大小，本地扫描拿不到
+                size: v.size,
             }));
             for (let i = 0; i < items.length; i += SEARCH_BATCH) {
                 wss.send(CmdType.file_deep_search_data, items.slice(i, i + SEARCH_BATCH));

@@ -274,6 +274,17 @@
     margin-top: 0.1em;
 }
 
+/* 带文件大小的路径行，和普通路径同样的排版 */
+.file-deep-search__meta {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8em;
+    color: var(--textSecondary, #9e9e9e);
+    margin-top: 0.1em;
+}
+
 /* 排除规则面板：贴在过滤按钮下方，左右两块分栏 */
 .search-exclude {
     display: flex;

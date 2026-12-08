@@ -245,6 +245,8 @@ export class file_deep_search_item {
     path: string;
     // 是否目录（由 fast-glob 的 markDirectories 判定，不做 stat）
     is_dir: boolean;
+    // 文件大小。只有服务端搜索（如百度网盘）能直接拿到时才给，本地扫描不返回
+    size?: number;
     // 仅 content 模式且开启 show_match_line 时有值
     lines?: file_deep_search_line[];
 }
