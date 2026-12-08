@@ -1,4 +1,4 @@
-import fs, {PathLike} from "fs";
+import fs, {Dirent, PathLike} from "fs";
 import path from "path";
 import {Mode} from "node:fs";
 
@@ -13,7 +13,12 @@ export class FileUtil {
         return fs.promises.lstat(path)
     }
 
-    static async readdirSync (path: string) {
+    static async readdirSync (path: string): Promise<string[]>;
+    static async readdirSync (path: string, options: { withFileTypes: true }): Promise<Dirent[]>;
+    static async readdirSync (path: string, options?: { withFileTypes: true }) {
+        if (options?.withFileTypes) {
+            return fs.promises.readdir(path, {withFileTypes: true});
+        }
         return fs.promises.readdir(path);
     }
 

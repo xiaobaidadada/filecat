@@ -1458,5 +1458,6 @@
   "共享文件": "Shared files",
   "取消说明": "Cancel reason",
   "添加为定时任务": "Add as cron job",
-  "添加失败": "Add failed"
+  "添加失败": "Add failed",
+  "file_list_stat_info": "Local list status info"
 }

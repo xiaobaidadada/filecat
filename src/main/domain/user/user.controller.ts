@@ -192,6 +192,7 @@ export class UserController {
         not_pre_show_image?: boolean,
         is_pagination_mode?: boolean,
         is_file_show_type?: boolean,
+        is_file_list_stat?: boolean, // 是否更新文件列表状态信息开关
         is_file_list_zoom?: boolean,
         is_sql_preset?: boolean,
         sql_preset_list?: SqlPresetItem[],
@@ -219,6 +220,8 @@ export class UserController {
             userService.only_update_user_data(user_id, {file_list_pagination_mode: body.type} as UserData);
         } else if(body.is_file_show_type) {
             userService.only_update_user_data(user_id, {file_time_show_type: body.type} as UserData);
+        } else if(body.is_file_list_stat) {
+            userService.only_update_user_data(user_id, {file_list_stat: body.type !== "file_list_stat_off"} as UserData);
         } else if(body.is_file_list_zoom) {
             userService.only_update_user_data(user_id, {file_list_zoom: body.value} as UserData);
         } else if(body.is_sql_preset) {

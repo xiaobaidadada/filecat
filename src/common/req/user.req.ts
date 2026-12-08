@@ -223,6 +223,9 @@ export class UserData extends UserLogin {
     not_pre_show_image:boolean; // 是否预览图片
     file_list_pagination_mode?: FileListPaginationModeEmum; // 文件列表加载模式：全部加载或分页加载
     file_time_show_type?:user_file_time_show_type
+    // 文件列表状态信息：为 false 时后端只 readdir 不 stat，列表只显示文件名和类型
+    // 这个字段对挂载目录无效，只对本地目录生效
+    file_list_stat?: boolean
 
     file_list_zoom?:number;
 

@@ -1454,5 +1454,6 @@
   "共享文件": "Fichiers partagés",
   "取消说明": "Motif d’annulation",
   "添加为定时任务": "Comme tâche cron",
-  "添加失败": "Échec de l'ajout"
+  "添加失败": "Échec de l'ajout",
+  "file_list_stat_info": "Infos d'état de la liste locale"
 }

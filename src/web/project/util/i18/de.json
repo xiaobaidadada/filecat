@@ -1454,5 +1454,6 @@
   "共享文件": "Freigegebene Dateien",
   "取消说明": "Abbruchgrund",
   "添加为定时任务": "Als Cron-Job",
-  "添加失败": "Hinzufügen fehlgeschlagen"
+  "添加失败": "Hinzufügen fehlgeschlagen",
+  "file_list_stat_info": "Lokale Listenstatusinfo"
 }

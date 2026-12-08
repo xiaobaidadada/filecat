@@ -498,6 +498,24 @@ export function use_handleContextMenu() {
                     items: time_show_mode
                 },
                 {
+                    r: (<span>{t("file_list_stat_info")}</span>),
+                    v: "",
+                    items: [
+                        {
+                            r: (<span
+                                style={get_select_style(user_base_info.user_data.file_list_stat !== false)}
+                            >{t("开启")}</span>),
+                            v: "file_list_stat_on"
+                        },
+                        {
+                            r: (<span
+                                style={get_select_style(user_base_info.user_data.file_list_stat === false)}
+                            >{t("关闭")}</span>),
+                            v: "file_list_stat_off"
+                        },
+                    ]
+                },
+                {
                     r: t("缩放调整"),
                     v: "zoom_adjust"
                 },
@@ -630,6 +648,8 @@ export function use_handleContextMenu() {
                 user_save_user_file_list_show_type_pojo['is_pagination_mode'] = true
             } else if(v === user_file_time_show_type.current || v === user_file_time_show_type.time) {
                 user_save_user_file_list_show_type_pojo['is_file_show_type'] = true
+            } else if(v === "file_list_stat_on" || v === "file_list_stat_off") {
+                user_save_user_file_list_show_type_pojo['is_file_list_stat'] = true
             } else if(v === DirListShowTypeEmum.defualt ||
                 v === DirListShowTypeEmum.name ||
                 v === DirListShowTypeEmum.comprehensive ||

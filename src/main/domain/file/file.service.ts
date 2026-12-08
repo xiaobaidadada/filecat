@@ -339,6 +339,20 @@ export class FileService  {
         }
     }
 
+    /**
+     * 文件列表是否读取状态信息（大小/时间）。
+     * 默认开启；用户关闭后本地目录只 readdir 不 stat，列表只显示名字。
+     * 挂载目录不走这里，驱动 list 本来就自己带了类型和大小。
+     */
+    private is_file_list_stat(token: string): boolean {
+        try {
+            const user_data = userService.get_user_info_by_token(token);
+            return user_data?.file_list_stat !== false;
+        } catch (e) {
+            return true;
+        }
+    }
+
     public async getFile(param_path, token): Promise<Result<GetFilePojo | string>> {
         const result: GetFilePojo = {
             files: [],
@@ -377,19 +391,56 @@ export class FileService  {
             return pojo;
         }
 
-        const items = await FileUtil.readdirSync(sysPath);// 读取目录内容
         // 该目录下直接的挂载点（用于给这些文件夹打特殊标记）
         const mount_points = mounts_under(sysPath);
-        for (const item of items) {
-            const filePath = path.join(sysPath, item);
-            // 获取文件或文件夹的元信息
-            let stats: null | Stats = null;
-            try {
-                stats = await FileUtil.statSync(filePath);
-            } catch (e) {
-                continue
-                // console.log("读取错误", e);
+        // 状态信息关闭时只取名字和类型，不做 stat（大目录下 stat 是主要耗时）
+        if (!this.is_file_list_stat(token)) {
+            const dirents = await FileUtil.readdirSync(sysPath, {withFileTypes: true});
+            for (const dirent of dirents) {
+                const name = dirent.name;
+                const filePath = path.join(sysPath, name);
+                if (dirent.isDirectory()) {
+                    const mp = mount_points.get(path.resolve(filePath));
+                    result.folders?.push({
+                        type: FileTypeEnum.folder,
+                        name,
+                        mtime: 0,
+                        isLink: false,
+                        path: param_path,
+                        ...(mp ? {
+                            mount: true,
+                            mount_id: mp.id,
+                            mount_driver: mp.driver,
+                            mount_color: mp.color,
+                            mount_readonly: mp.readonly,
+                        } : {}),
+                    });
+                } else {
+                    result.files?.push({
+                        type: getFileFormat(name),
+                        name,
+                        mtime: 0,
+                        size: 0,
+                        isLink: false,
+                        path: path.join(param_path, name),
+                    });
+                }
             }
+            this.fill_share_list(result, sysPath, token);
+            result.mount_info = this.build_mount_info(sysPath, param_path);
+            return Sucess(result);
+        }
+        const items = await FileUtil.readdirSync(sysPath);// 读取目录内容
+        // 并发 stat，逐个 await 在大目录下会串行等很久；
+        // 单个失败只跳过该项，不连累整批（catch 成 null 而不是让 Promise.all 直接 reject）
+        const stats_list = await Promise.all(items.map(item =>
+            FileUtil.statSync(path.join(sysPath, item)).catch(() => null)
+        ));
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const filePath = path.join(sysPath, item);
+            const stats: null | Stats = stats_list[i];
+            if (!stats) continue;
             const mtime = stats ? new Date(stats.mtime).getTime() : 0;
             // 这个文件夹自身是挂载点：打上挂载标记，前端会用它显示特殊底色
             const mp = mount_points.get(path.resolve(filePath));
