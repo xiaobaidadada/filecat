@@ -1,5 +1,5 @@
 :root {
-  /* 深色 Google Material Design 风格主题 */
+  /* 深色 Colorful 风格主题 */
   --background: #121212;
   --surfacePrimary: #1e1e1e;
   --surfaceSecondary: #2d2d2d;
@@ -25,7 +25,7 @@
   --shadow-md: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
   --shadow-lg: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15);
 
-  /* Google 风格色彩 (深色适配) */
+  /* Colorful 风格色彩 (深色适配) */
   --primary: #8ab4f8;
   --primary-light: #1a2a3a;
   --primary-dark: #4285f4;
@@ -345,7 +345,7 @@ table th {
 }
 
 
-/* Google 暗黑模式 - AI 执行中最后一个气泡头像呼吸 */
+/* Colorful 暗黑模式 - AI 执行中最后一个气泡头像呼吸 */
 [data-sending="true"] .chat-message.bot:last-of-type::before {
   opacity: 1;
   background: var(--primary);
@@ -364,7 +364,7 @@ table th {
   }
 }
 
-/* Google 暗黑模式 - 工具调用中头像橙色旋转 */
+/* Colorful 暗黑模式 - 工具调用中头像橙色旋转 */
 [data-sending="true"] .chat-message.bot.tool-info:last-of-type::before {
   background: #f59e0b;
   box-shadow: 0 0 10px 3px rgba(245, 158, 11, 0.5);
@@ -469,7 +469,7 @@ table th {
   border-color: rgba(255, 255, 255, 0.32);
 }
 
-/* ===== Google 暗黑模式 - AI 加载气泡 ===== */
+/* ===== Colorful 暗黑模式 - AI 加载气泡 ===== */
 .ai-loading-bubble .ai-loading-text {
   color: var(--textSecondary);
 }
@@ -477,14 +477,14 @@ table th {
   background-color: var(--textSecondary);
 }
 
-/* ===== Google 暗黑模式 - 工具调用状态气泡 ===== */
+/* ===== Colorful 暗黑模式 - 工具调用状态气泡 ===== */
 .tool-status-bubble {
   background: var(--surfacePrimary);
   border-color: var(--borderPrimary);
   color: var(--textPrimary);
 }
 
-/* ===== Google 暗黑模式 - 输入区迷你指示器 ===== */
+/* ===== Colorful 暗黑模式 - 输入区迷你指示器 ===== */
 .ai-thinking-mini {
   background: var(--surfacePrimary);
 }
@@ -492,7 +492,7 @@ table th {
   background-color: var(--textSecondary);
 }
 
-/* ===== Google 暗黑模式 - 消息操作按钮 ===== */
+/* ===== Colorful 暗黑模式 - 消息操作按钮 ===== */
 .message-actions button {
   border-color: var(--borderPrimary);
   background: var(--surfacePrimary);
@@ -506,7 +506,7 @@ table th {
   box-shadow: 0 1px 3px rgba(0,0,0,0.4);
 }
 
-/* ===== Google 暗黑模式 - 附件 ===== */
+/* ===== Colorful 暗黑模式 - 附件 ===== */
 .chat-attachment-chip {
   border-color: var(--divider);
   background: var(--surfaceSecondary);
@@ -528,7 +528,7 @@ table th {
   background: var(--surfaceSecondary);
 }
 
-/* ===== Google 暗黑模式 - AI思考指示器 ===== */
+/* ===== Colorful 暗黑模式 - AI思考指示器 ===== */
 .ai-thinking-indicator {
   border-color: var(--divider);
   background: var(--surfacePrimary);
@@ -546,7 +546,7 @@ table th {
 .chat-session-item small {
   color: var(--textSecondary);
 }
-/* ===== Google 暗黑模式 - 模型选择器 ===== */
+/* ===== Colorful 暗黑模式 - 模型选择器 ===== */
 .model-selector-dropdown {
   border-color: var(--divider);
   background: var(--surfacePrimary);
@@ -557,7 +557,7 @@ table th {
   border-color: rgba(255, 255, 255, 0.32);
 }
 
-/* ===== Google 暗黑模式 - 用量统计弹框 ===== */
+/* ===== Colorful 暗黑模式 - 用量统计弹框 ===== */
 .usage-stats-popup {
   background: var(--surfacePrimary);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
@@ -600,7 +600,7 @@ table th {
   color: var(--primary);
 }
 
-/* ===== Google 暗黑模式 - 工具调用列表 ===== */
+/* ===== Colorful 暗黑模式 - 工具调用列表 ===== */
 .chat-message-call-list {
   border-color: var(--divider);
   background: rgba(255,255,255,0.03);
@@ -643,7 +643,7 @@ table th {
   color: var(--textSecondary);
 }
 
-/* ===== Google 暗黑模式 - 保留原 google-dark 的其他内容 ===== */
+/* ===== Colorful 暗黑模式 - 保留原暗色主题的其他内容 ===== */
 
 
 .menu_select ,.dropdown , .dropdown_item_children{

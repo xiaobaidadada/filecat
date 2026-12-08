@@ -115,7 +115,7 @@ const host_matches_wildcard = (host: string, pattern: string): boolean => {
 };
 
 // 全局默认主题：服务端渲染 index.html 时写进 <head>，个人主题由前端 setTheme() 覆盖
-const DEFAULT_THEME: string = "google";
+const DEFAULT_THEME: string = "colorful";
 
 let process_copy_env: any;
 

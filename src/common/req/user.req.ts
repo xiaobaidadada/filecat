@@ -146,19 +146,19 @@ export enum FileListPaginationModeEmum {
     pagination = "pagination" // 分页滚动加载
 }
 
-export type themes = "light" | "dark" | "google" | "google-dark" | (string & {}) | "" | undefined;
+export type themes = "light" | "dark" | "colorful" | "colorful-dark" | (string & {}) | "" | undefined;
 
 
 // 静态的 fallback 主题列表
 export const themes_list = [
     {title:"light",value:"light"},
     {title:"dark",value:"dark"},
-    {title:"google",value:"google"},
-    {title:"google dark",value:"google-dark"}
+    {title:"colorful",value:"colorful"},
+    {title:"colorful dark",value:"colorful-dark"}
 ];
 
 /** 内置主题里哪些属于暗色，用于代码高亮等需要跟随明暗的配色 */
-const dark_theme_values = new Set(["dark", "google-dark"]);
+const dark_theme_values = new Set(["dark", "colorful-dark"]);
 
 /**
  * 主题是否是暗色。插件主题由用户自己写样式，无法判断明暗，一律按亮色处理。

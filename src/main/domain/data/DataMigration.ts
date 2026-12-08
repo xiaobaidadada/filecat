@@ -612,6 +612,52 @@ export class DataMigration {
                 }
             },
         },
+        {
+            /**
+             * 内置主题改名：google -> colorful，google-dark -> colorful-dark。
+             * 全局默认主题是代码常量（setting.service 的 DEFAULT_THEME），不入库；
+             * 需要迁移的是每个用户数据里的 theme 字段，否则老用户升级后主题值指向已不存在的 css 文件。
+             */
+            version: data_version_type.theme_colorful,
+            name: "内置主题改名 colorful",
+            run: () => {
+                const theme_map: Record<string, string> = {
+                    "google": "colorful",
+                    "google-dark": "colorful-dark",
+                };
+
+                // 每个用户的个人主题
+                const mapping = DataUtil.get<Record<string, any>>(data_common_key.user_id_info_data_mapping);
+                if (mapping) {
+                    let changed = false;
+                    for (const id of Object.keys(mapping)) {
+                        const user = mapping[id];
+                        if (user && theme_map[user.theme]) {
+                            user.theme = theme_map[user.theme];
+                            changed = true;
+                        }
+                    }
+                    if (changed) {
+                        DataUtil.set(data_common_key.user_id_info_data_mapping, mapping);
+                    }
+                }
+
+                // 角色上也会带主题，用户继承角色主题时要能对上
+                const roles = DataUtil.get<any[]>(data_common_key.sys_all_roles);
+                if (Array.isArray(roles)) {
+                    let changed = false;
+                    for (const role of roles) {
+                        if (role && theme_map[role.theme]) {
+                            role.theme = theme_map[role.theme];
+                            changed = true;
+                        }
+                    }
+                    if (changed) {
+                        DataUtil.set(data_common_key.sys_all_roles, roles);
+                    }
+                }
+            },
+        },
     ];
 
     private static is_data_version_type(value) {

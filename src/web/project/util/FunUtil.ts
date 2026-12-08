@@ -50,7 +50,7 @@ export function copyToClipboard(text: string | number | null | undefined): boole
 const builtin_theme_values = new Set(themes_list.map(t => t.value));
 
 // 全局默认主题：用户未设置主题时的回落值，需与后端 setting.service 的 DEFAULT_THEME 保持一致
-const DEFAULT_THEME = 'google';
+const DEFAULT_THEME = 'colorful';
 
 export function setTheme(theme: themes) {
 

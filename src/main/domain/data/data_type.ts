@@ -136,6 +136,7 @@ export enum data_version_type {
     https_to_control_env = 13, // HTTPS 证书配置合并进 control_env 的 https 段（旧 key 为 https_setting）
     ai_json_params_to_request_param = 14, // AI 请求参数从 json_params(JSON 字符串) 迁移为 yaml_env 里的 request_param 对象
     ai_rebot_uuid = 15, // 机器人配置补 uuid，用于连接与增删改的稳定定位
+    theme_colorful = 16, // 内置主题 google/google-dark 改名为 colorful/colorful-dark
 }
 
 
