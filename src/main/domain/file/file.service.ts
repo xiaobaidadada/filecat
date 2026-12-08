@@ -495,8 +495,9 @@ export class FileService  {
             // 扫了也只会是空结果，直接结束（前端已按挂载能力隐藏该模式）
             const wss = data.wss as Wss;
             const root_path = settingService.getFileRootPath(wss.token);
-            const web_path = param.param_path ? decodeURIComponent(param.param_path) : "";
-            if (resolve_local_path(path.join(root_path, web_path)).match) {
+            const is_mount = this.deep_search_dirs(param)
+                .some(p => resolve_local_path(path.join(root_path, p)).match);
+            if (is_mount) {
                 wss.send(CmdType.file_deep_search_end, true);
                 return;
             }
@@ -515,6 +516,8 @@ export class FileService  {
         driver: FileDriver,
         inner_path: string,
         web_path: string,
+        // 多目录搜索时由外层统一发结束包，单个目录搜完不能直接结束整次搜索
+        send_end = true,
     ) {
         const wss = data.wss as Wss;
         try {
@@ -533,7 +536,7 @@ export class FileService  {
         } catch (e) {
             console.error("挂载搜索失败：", e);
         }
-        wss.send(CmdType.file_deep_search_end, true);
+        if (send_end) wss.send(CmdType.file_deep_search_end, true);
     }
 
     /** 按文件名递归搜索 */
@@ -542,21 +545,60 @@ export class FileService  {
         const param = data.context as file_deep_search_req;
         const token = wss.token;
         const root_path = settingService.getFileRootPath(token);
-        // 项目惯例：前端传原始路径，后端统一解码后再用
-        const web_path = param.param_path ? decodeURIComponent(param.param_path) : "";
-        const sysPath = path.join(root_path, web_path);
-        userService.check_user_path(token, sysPath);
 
-        // 挂载目录在本地可能是空壳（如百度网盘），本地扫描搜不到东西，
-        // 驱动实现了 search 就交给驱动走服务端检索
-        const mount_res = resolve_local_path(sysPath);
-        if (mount_res.match) {
-            const {driver, inner_path} = require_driver(mount_res.real_path);
-            if (driver.search) {
-                return this.file_deep_search_by_driver(data, k, driver, inner_path, web_path);
-            }
+        // 搜索目录：有选中文件时只搜这些文件所在目录，否则用当前目录
+        const dirs = this.deep_search_dirs(param);
+        if (!dirs.length) {
+            wss.send(CmdType.file_deep_search_end, true);
+            return;
         }
 
+        // 每个目录都可能是独立挂载点：能服务端搜索的交驱动，其余走本地扫描
+        for (const web_path of dirs) {
+            try {
+                const sysPath = path.join(root_path, web_path);
+                userService.check_user_path(token, sysPath);
+                const mount_res = resolve_local_path(sysPath);
+                if (mount_res.match) {
+                    const {driver, inner_path} = require_driver(mount_res.real_path);
+                    // 挂载点不支持服务端搜索（如 sftp、smb）就跳过，本地扫空壳目录没有意义
+                    if (driver.search) {
+                        await this.file_deep_search_by_driver(data, k, driver, inner_path, web_path, false);
+                        continue;
+                    }
+                    continue;
+                }
+                await this.file_deep_search_scan(data, k, web_path, sysPath);
+            } catch (e) {
+                // 单个目录失败不影响其他目录，搜完统一发结束包
+                console.error("深度搜索目录失败：", web_path, e);
+            }
+        }
+        wss.send(CmdType.file_deep_search_end, true);
+    }
+
+    /** 需要搜索的目录列表：优先用选中文件所在目录，否则用当前目录 */
+    private deep_search_dirs(param: file_deep_search_req): string[] {
+        // 前端传的是 web 路径（/ 分隔），直接按 / 取父目录，不用 path.dirname 以免平台差异
+        const dir_of = (f: string) => {
+            const p = decodeURIComponent(f).replace(/\\/g, "/");
+            const i = p.lastIndexOf("/");
+            return i < 0 ? "" : p.slice(0, i);
+        };
+        const raw = param.select_files?.length
+            ? param.select_files.map(dir_of)
+            : [decodeURIComponent(param.param_path ?? "")];
+        // 去重，同一目录下的多个文件只搜一次
+        return Array.from(new Set(raw.map(p => p.replace(/^\/+|\/+$/g, ""))));
+    }
+
+    /** 在单个目录里用 fast-glob 递归扫描文件名 */
+    private async file_deep_search_scan(data: WsData<file_deep_search_req>, k: string, web_path: string, sysPath: string) {
+        const wss = data.wss as Wss;
+        const param = data.context as file_deep_search_req;
+        // 扫描结束（正常/出错/正则无效）时让外层继续处理下一个目录
+        let resolve_scan: () => void;
+        const scan_done = new Promise<void>(r => resolve_scan = r);
         // 关键词里的 glob 元字符要转义，否则用户输入 * 会被当作通配符。
         // 勾选正则时不转义，但要做合法性校验，非法正则直接返回空结果而不是抛错。
         let regex: RegExp | null = null;
@@ -565,8 +607,8 @@ export class FileService  {
                 regex = new RegExp(k, param.ignore_case ? "i" : "");
             } catch (e) {
                 console.error("文件名搜索正则无效：", e);
-                wss.send(CmdType.file_deep_search_end, true);
-                return;
+                resolve_scan!();
+                return scan_done;
             }
         }
         // 正则模式无法用 glob 表达，先全量列出再逐个用正则匹配文件名；
@@ -651,7 +693,7 @@ export class FileService  {
             clear_flush_timer();
             buffer = [];
             wss.dataMap.delete(SEARCH_STREAM_KEY);
-            wss.send(CmdType.file_deep_search_end, true);
+            resolve_scan();
         });
         // 这里是异步事件回调，throw 不会冒泡到 handler 的 catch，会变成 uncaught exception 把进程打挂。
         // 搜索失败只影响这一次搜索，收尾并记日志即可，不能影响服务
@@ -662,8 +704,9 @@ export class FileService  {
             buffer = [];
             wss.dataMap.delete(SEARCH_STREAM_KEY);
             console.error("递归搜索失败：", e);
-            wss.send(CmdType.file_deep_search_end, true);
+            resolve_scan();
         });
+        return scan_done;
     }
 
     /**
@@ -676,7 +719,8 @@ export class FileService  {
         const param = data.context as file_deep_search_req;
         const token = wss.token;
         const root_path = settingService.getFileRootPath(token);
-        const web_path = param.param_path ? decodeURIComponent(param.param_path) : "";
+        // 内容搜索只在本地目录进行，有选中文件时用它们所在目录
+        const web_path = this.deep_search_dirs(param)[0] ?? "";
         const sysPath = path.join(root_path, web_path);
         userService.check_user_path(token, sysPath);
 

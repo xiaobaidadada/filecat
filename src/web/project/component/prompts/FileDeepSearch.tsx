@@ -32,6 +32,8 @@ const MAX_RENDER = 500;
 export function FileDeepSearch(props: {
     base_path: string,
     search_types?: file_deep_search_type[],
+    // 当前选中的文件路径。有值时后端只搜这些文件所在目录，不再用 base_path
+    select_files?: string[],
 }) {
     const {t} = useTranslation();
     const navigate = useNavigate();
@@ -158,6 +160,10 @@ export function FileDeepSearch(props: {
             is_regex,
             ignore_case,
         };
+        // 有选中文件时后端只搜这些文件所在目录
+        if (props.select_files?.length) {
+            req.select_files = props.select_files;
+        }
         if (search_type === "content") {
             req.show_match_line = show_match_line;
         }

@@ -212,8 +212,10 @@ export type file_deep_search_type = "name" | "content";
 
 // 递归搜索的请求参数
 export class file_deep_search_req {
-    // 搜索的起始目录（相对系统根目录的 web 路径）
+    // 搜索起始目录（兼容字段，有 select_files 时不使用）
     param_path: string;
+    // 选中的文件路径。有值时只在这些文件所在的目录里搜索
+    select_files?: string[];
     // 文件名关键词（name）或内容检索的正则/字面量（content）
     keyword: string;
     // 缺省为 name，保持旧前端不带该字段时的行为不变

@@ -445,10 +445,17 @@ export default function FileList() {
         const mount_info = getDefaultStore().get($stroe.current_mount);
         if (mount_info && !mount_info.deep_search_types?.length) return;
         const base_path = getRouterAfter('file', getRouterPath());
+        // 选中的文件直接把路径交给后端，由后端决定搜哪些目录
+        const allFiles = [...(nowFileList.folders ?? []), ...(nowFileList.files ?? [])];
+        const select_files = selectList
+            .map(i => allFiles[i])
+            .filter(Boolean)
+            .map(item => webPathJoin(base_path, item.name));
         set_prompt_card({
             open: true,
             title: t("深搜"),
             context_div: <FileDeepSearch base_path={base_path}
+                                        select_files={select_files}
                                         search_types={mount_info?.deep_search_types}/>,
         });
     };
