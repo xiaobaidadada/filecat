@@ -6,7 +6,7 @@ import {FileTypeEnum} from "../../../../common/file.pojo";
 import {useTranslation} from "react-i18next";
 import { useAtom } from 'jotai';
 import {$stroe} from "../../util/store";
-import {useLocation, useNavigate} from "react-router-dom";
+import {useLocation, useNavigate, useSearchParams} from "react-router-dom";
 import {use_auth_check} from "../../util/store.util";
 import {GlobalContext} from "../../GlobalProvider";
 import {getRouterAfter, getRouterPath} from "../../util/WebPath";
@@ -17,7 +17,7 @@ import {
     getFilesByIndexs,
     unsing_switch_grid_view,
     user_click_file,
-    use_file_capabilities
+    use_file_capabilities, useUpdateUrlParams
 } from "./FileUtil";
 import {fileHttp, gitHttp, userHttp} from "../../util/config";
 import {getNextByLoop, webPathJoin} from "../../../../common/ListUtil";
@@ -97,6 +97,22 @@ export function FileMenu() {
             })
         }
     }, []);
+
+    // ===== 右侧 AI 聊天面板（与 Studio 一致：左边文件目录、右边 AI 聊天）=====
+    // 开关按钮在 Header 右侧；面板打开状态同步到 url 参数 chat_open，刷新后仍保持
+    const [searchParams] = useSearchParams();
+    const updateParams = useUpdateUrlParams();
+    const chat_open = searchParams.get("chat_open") === "1";
+    const set_chat_open = (open: boolean) => updateParams("chat_open", open ? "1" : null);
+    // 无 AI 聊天页权限时，自动清掉 url 参数并关闭面板（含直接访问带该参数的链接）。
+    // 必须等 user_base_info 加载完成再判断，否则首屏会把已授权用户的参数误删。
+    const chat_open_auth = check_user_auth(UserAuth.ai_agent_page);
+    useEffect(() => {
+        if (!user_base_info?.user_data) return;
+        if (chat_open && !chat_open_auth) {
+            updateParams("chat_open", null);
+        }
+    }, [chat_open, chat_open_auth, user_base_info]);
 
     function shellClick() {
         if (!shellShow.show) {
@@ -303,6 +319,10 @@ export function FileMenu() {
         {/* 终端依赖真实 shell，只有本地和内网穿透挂载（已开转发）才有 */}
         {file_cap.can_terminal && <ActionButton icon={"terminal"} title={"shell"} onClick={shellClick}/>}
         {check_user_auth(UserAuth.share_file) && <ActionButton icon={"share"} title={t("文件分享")} onClick={file_share}/>}
+        {check_user_auth(UserAuth.ai_agent_page) && file_cap.ai_chat_available && (
+            <ActionButton icon={"question_answer"} title={t("AI 聊天")} selected={chat_open}
+                          onClick={() => set_chat_open(!chat_open)}/>
+        )}
         <ActionButton icon={"grid_view"} title={t("切换样式")} onClick={switchGridView}/>
         <ActionButton icon={"create_new_folder"} title={t("创建文件夹")} onClick={dirnew}/>
         <ActionButton icon={"note_add"} title={t("创建文本文件")} onClick={filenew}/>

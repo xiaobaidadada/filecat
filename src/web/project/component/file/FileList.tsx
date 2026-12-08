@@ -114,21 +114,11 @@ export default function FileList() {
     const [, set_prompt_card] = useAtom($stroe.prompt_card);
     const [blank_search_mode_for_temp,set_blank_search_mode_for_temp ] = useAtom($stroe.blank_search_mode_for_temp);
 
-    // ===== 右侧 AI 聊天面板（与 Studio 一致：左边文件目录、右边 AI 聊天）=====
-    // 开关按钮在 Header 右侧；面板打开状态同步到 url 参数 chat_open，刷新后仍保持
-    const updateParams = useUpdateUrlParams();
+
     const chat_open = searchParams.get("chat_open") === "1";
-    const set_chat_open = (open: boolean) => updateParams("chat_open", open ? "1" : null);
-    // 无 AI 聊天页权限时，自动清掉 url 参数并关闭面板（含直接访问带该参数的链接）。
-    // 必须等 user_base_info 加载完成再判断，否则首屏会把已授权用户的参数误删。
-    const chat_open_auth = check_user_auth(UserAuth.ai_agent_page);
-    const file_cap = use_file_capabilities();
-    useEffect(() => {
-        if (!user_base_info?.user_data) return;
-        if (chat_open && !chat_open_auth) {
-            updateParams("chat_open", null);
-        }
-    }, [chat_open, chat_open_auth, user_base_info]);
+
+    // const file_cap = use_file_capabilities();
+
     // 面板宽度（em），默认约占右侧可用空间 1/3，实际宽度由用户拖拽决定
     // 宽度持久化通过 $stroe.studio_chat_width（atomWithStorage → localStorage）
     const [chat_width, set_chat_width] = useAtom($stroe.studio_chat_width);
@@ -436,6 +426,26 @@ export default function FileList() {
         }
     }
 
+    // 文件列表内 Ctrl+A 只全选文件，不让浏览器把面包屑、标题、菜单等界面文字一起选中
+    useEffect(() => {
+        const on_keydown = (e: KeyboardEvent) => {
+            if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "a") return;
+            // 输入框、文本域、可编辑区域内保持浏览器原生全选
+            const target = e.target as HTMLElement | null;
+            if (target && (target.isContentEditable
+                || ["INPUT", "TEXTAREA"].includes(target.tagName))) return;
+            // 焦点可能落在 body 上，这时按页面里有没有文件列表判断
+            if (!document.querySelector(".file-list-main")) return;
+            e.preventDefault();
+            // 清掉可能残留的浏览器文本选区，只保留文件选中态
+            window.getSelection()?.removeAllRanges();
+            const all = [...(nowFileList.folders ?? []), ...(nowFileList.files ?? [])];
+            setSelectList(all.map((_, i) => i));
+        };
+        document.addEventListener("keydown", on_keydown);
+        return () => document.removeEventListener("keydown", on_keydown);
+    }, [nowFileList]);
+
     // 打开全局递归搜索弹窗（点搜索框左侧放大镜触发）。
     // 和回车触发的「当前目录搜索」是两个入口：回车只过滤当前目录已加载的列表，
     // 这里会真的到磁盘上递归查找。
@@ -649,12 +659,6 @@ export default function FileList() {
                                                                   }} max_width={"25em"}/>
             </HeaderPortal>
             <HeaderPortal position={"right"}>
-                                {/* AI 聊天面板开关：打开后按「当前目录」定位该目录的 AI 会话。
-                                    与 AI 聊天页同一权限（UserAuth.ai_agent_page），无权限则不显示 */}
-                                {check_user_auth(UserAuth.ai_agent_page) && file_cap.ai_chat_available && (
-                                    <ActionButton icon={"question_answer"} title={t("AI 聊天")} selected={chat_open}
-                                                  onClick={() => set_chat_open(!chat_open)}/>
-                                )}
                                 <div className="mobile-context-btn">
                                     <ActionButton icon={"more_horiz"} title={t("右键")} onClick={handleMobileMenu}/>
                                 </div>
