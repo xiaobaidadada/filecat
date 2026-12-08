@@ -127,11 +127,27 @@ export function FileMenu() {
 
     //权限判断
     if (check_user_auth(UserAuth.share_file)) {
-        // @ts-ignore
-        must_needs.push({
+        // 已经分享过的文件：子菜单列出每条分享的备注，点哪条就取消哪条
+        const share_list = showPrompt.data.share_list;
+        const share_opt = {
             // 所有文件和目录都有的选项
             r: t("分享"), v: common_menu_type.share_file
-        })
+        }
+        // @ts-ignore
+        must_needs.push(share_opt)
+        if (share_list?.length) {
+            share_opt["items"] = [
+                {
+                    r: t("取消"), v: common_menu_type.share_file_cancel,
+                    // 值用枚举命中分支，分享 id 挂在子项上，点击时由 item 带出
+                    items: share_list.map(item => ({
+                        r: item.note || `id:${item.id}`,
+                        v: common_menu_type.share_file_cancel,
+                        share_id: item.id
+                    }))
+                }
+            ]
+        }
     }
     if (user_base_info.docs_ai_is_open && check_user_auth(UserAuth.ai_agent_setting)) {
         must_needs.push({
@@ -567,6 +583,26 @@ export function FileMenu() {
                 const p = getRouterAfter('file', showPrompt.data.path);
                 ws.sendData(CmdType.folder_size_info, {path: p})
                 setShowPrompt({show: true, type: PromptEnum.FolderInfo, overlay: true, data: {}});
+            }
+                break;
+            case common_menu_type.share_file_cancel: {
+                // 分享 id 挂在被点中的子项上
+                const share_id = item?.share_id;
+                if (!share_id) return;
+                confirm_del({
+
+                    sub_title: showPrompt.data.name,
+                    confirm_fun: async () => {
+                        const result = await settingHttp.get("get_share_file_list");
+                        if (result.code !== RCode.Success) return;
+                        const list = (result.data ?? []).filter((it: file_share_item) => it.id !== share_id);
+                        const set_res = await settingHttp.post("set_share_file_list", list);
+                        if (set_res.code === RCode.Success) {
+                            NotySuccess(t("删除成功"));
+                            navigate(getRouterPath());
+                        }
+                    },
+                });
             }
                 break;
             case common_menu_type.share_file: {

@@ -32,6 +32,8 @@ export class FileMenuData {
     share_token?:string;
     /** 右键菜单时，如果右键的文件已在选中列表中，此标记为 true，表示操作应作用于选中列表 */
     useSelectedList?:boolean;
+    /** 该文件已有的分享，右键菜单据此列出可取消的项 */
+    share_list?:{note?:string,id:string}[];
 }
 
 
