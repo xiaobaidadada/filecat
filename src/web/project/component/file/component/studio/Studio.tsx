@@ -355,22 +355,45 @@ export default function Studio(props) {
         return child === base || child.startsWith(base + "/");
     }
 
+    /** 去掉尾斜杠，统一成不带尾斜杠的写法，便于前缀比较与拼接 */
+    const trim_tail = (p: string) => {
+        return p.replace(/\/+$/, "");
+    }
+
+    /** 把 target 中位于 old_base 之下的部分，搬到 new_base 之下 */
+    const move_path = (target: string, old_base: string, new_base: string) => {
+        const sub = trim_tail(target).slice(trim_tail(old_base).length);
+        return trim_tail(new_base) + sub;
+    }
+
     /**
      * 重命名成功后的路径纠正。
      * 树、编辑器数据源、URL 各自的路径状态相互独立，改名后必须一起搬移，
      * 否则编辑器会继续指向已不存在的旧路径。
+     *
+     * old_path / new_path 来自树的 pre_path，可能带尾斜杠，一律先归一化再比较，
+     * 否则 "a/b/" 与 "a/b/c.md" 之间用 "a/b//" 做前缀判断会永远失败。
      */
     const handle_renamed = (old_path: string, new_path: string) => {
+        const old_base = trim_tail(old_path);
+        const new_base = trim_tail(new_path);
+
         // 1. 编辑器打开的文件在改名范围内
-        if (edit_file_path && is_under(edit_file_path, old_path)) {
-            const next = new_path + edit_file_path.slice(old_path.length);
+        if (edit_file_path && is_under(edit_file_path, old_base)) {
+            const next = move_path(edit_file_path, old_base, new_base);
             set_edit_file_path(next);
             set_edit_filename({path: next, name: get_last_name(next)});
+            // ref 是保存时实际读的路径，必须一起更新，否则保存仍指向旧路径
+            edit_file_path_ref.current = next;
+            edit_filename_ref.current = {path: next, name: get_last_name(next)};
+            // 记住的「上次打开文件」同样要搬移，否则刷新后会去打开旧路径并报错
+            set_last_open_file(next);
         }
         // 2. studio 当前所在目录在改名范围内，跳到新地址，由 URL 变化驱动重新加载
-        const cur_dir = remove_router_tail(folder_path);
-        if (is_under(cur_dir, old_path)) {
-            const next_dir = new_path + cur_dir.slice(old_path.length);
+        //    folder_path 指向目录时可能带尾斜杠，同样先归一化
+        const cur_dir = trim_tail(remove_router_tail(folder_path));
+        if (cur_dir && is_under(cur_dir, old_base)) {
+            const next_dir = move_path(cur_dir, old_base, new_base);
             // studio 的路径参数是完整的 /file/... 前端路径，整体 URI 编码
             navigate(`${routerConfig.studio_page}/${encodeURIComponent(`/file/${next_dir}`)}`, {replace: true});
             return;
@@ -378,6 +401,20 @@ export default function Studio(props) {
         // 3. 只是同级子项改名，刷新列表即可
         //    已展开的子目录有自己的 children state，只换父层 list 不会更新更深层的名字，
         //    递增 key 让整棵树重建，子目录收起后按需重新展开
+        //    展开记录里存的还是旧路径，不搬移的话重建时会拿旧路径去请求，报「路径不存在」
+        set_expand_paths(prev => {
+            let changed = false;
+            const next = prev.map(p => {
+                const bare = trim_tail(p);
+                if (!is_under(bare, old_base)) {
+                    return p;
+                }
+                changed = true;
+                const moved = move_path(bare, old_base, new_base);
+                return p.endsWith("/") ? `${moved}/` : moved;
+            });
+            return changed ? next : prev;
+        });
         set_refresh_key(k => k + 1);
         get_item();
     }

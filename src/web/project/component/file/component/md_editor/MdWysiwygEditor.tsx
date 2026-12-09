@@ -57,6 +57,22 @@ function is_jump_modifier(e: {ctrlKey?: boolean, metaKey?: boolean}): boolean {
     return !!(e.ctrlKey || e.metaKey);
 }
 
+// 最近一次 Ctrl+C / Cmd+C 的时间戳。
+// copy 事件紧随 keydown 触发，两者间隔只有毫秒级；
+// 右键菜单的「复制」不会先触发 keydown，时间戳自然过期。
+let ctrl_c_copy_at = 0;
+const CTRL_C_WINDOW_MS = 500;
+
+// 本次复制是否来自 Ctrl+C / Cmd+C
+function is_ctrl_c_copy(): boolean {
+    return Date.now() - ctrl_c_copy_at < CTRL_C_WINDOW_MS;
+}
+
+// 取出选区里的纯文字：块之间换行、表格单元格之间制表符，丢弃所有标记
+function text_between(slice: any): string {
+    return slice.content.textBetween(0, slice.content.size, "\n", "\t");
+}
+
 /**
  * 把指定文档位置对应的元素滚到视口顶部（带缓动）。
  *
@@ -310,6 +326,11 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
                         on_save_ref.current?.();
                         return true;
                     },
+                    // Ctrl+C：记录时间戳，让 text/plain 只输出可见文字
+                    "Mod-c": () => {
+                        ctrl_c_copy_at = Date.now();
+                        return false;
+                    },
                 }),
                 // 表格编辑插件（含单元格选择、Tab 导航、拖拽列宽）
                 tableEditing({allowTableNodeSelection: true}),
@@ -447,21 +468,14 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
                 window.open(href, "_blank", "noopener,noreferrer");
                 return true;
             },
-            // 复制到外部（其它编辑器、聊天框等）时，text/plain 输出 Markdown 原文，
-            // 而不是渲染后的纯文本 —— 否则 # 标题、``` 围栏、** 加粗这些标记会全部丢失。
-            clipboardTextSerializer: (slice) => slice_to_markdown(slice as any),
-            // 粘贴的统一接管点，分三种情况：
-            //
-            // 1) 光标在代码块内 —— 必须把纯文本整段塞进去。
-            //    ProseMirror 默认按块解析剪贴板文本，多行内容会被拆成一堆段落节点，
-            //    表现就是「只有第一行留在代码块里，其余全部漏到外面」。
-            //
-            // 2) 剪贴板来自「整块源码」（html 只有一个 <pre>，即源码模式 / 别的 md 编辑器全文复制）
-            //    —— 直接按 Markdown 解析 text/plain。
-            //    不能让 ProseMirror 走 html 解析：它是 markdown 编辑器，
-            //    把一段源码当代码块粘进来正是用户抱怨的「平白多一层 ```」。
-            //
-            // 3) 其余情况（普通富文本、图片等）返回 false，保持 ProseMirror 原生行为。
+            // 复制到外部时的 text/plain 输出。
+            clipboardTextSerializer: (slice) => {
+                if (is_ctrl_c_copy()) {
+                    return text_between(slice as any);
+                }
+                return slice_to_markdown(slice as any);
+            },
+
             handlePaste(view, event) {
                 const text = event.clipboardData?.getData("text/plain");
                 if (!text) {
