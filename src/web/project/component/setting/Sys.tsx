@@ -49,6 +49,105 @@ export function Sys() {
     const [control_env_str, set_control_env_str] = useState("");
 
     const {t, i18n} = useTranslation();
+    // 通用设置卡片的说明。用户要求用英文写、不走国际化，因此直接写在代码里，用 Markdown 渲染。
+    // 通用设置卡片的说明。用英文写、不走国际化，因此直接写在代码里，用 Markdown 渲染。
+    const sys_env_setting_tip = [
+        '## General settings',
+        '',
+        'Basic site options: title, logo, whether to show the logged-in user info, and whether to hide the version number.',
+        'These only affect how the web UI looks; they do not change any server-side behavior.',
+        '',
+        'Host access control, TLS certificates and HTTP forwarding are configured in the **Environment control**',
+        'YAML editor (the tune icon at the top right of this card).',
+        '',
+        '## URL forwarding (proxy_rules)',
+        '',
+        '`proxy_rules` turns filecat into a small reverse proxy, similar to nginx. Each rule is matched by',
+        'the request `Host` header, and can either forward the request to another service or serve a local directory.',
+        '',
+        '### Rewriting the path before forwarding',
+        '',
+        'This is the part you are looking for: match a path prefix, replace it with another one, then forward.',
+        '',
+        '```yaml',
+        'proxy_rules:',
+        '  # GET http://rw.example.com/v1/user -> GET http://127.0.0.1:8080/api/user',
+        "  - host: 'rw.example.com'",
+        "    path: '/v1'",
+        "    rewrite: '/api'",
+        "    target: 'http://127.0.0.1:8080'",
+        '```',
+        '',
+        '`path` is the prefix that must match, `rewrite` is what it is replaced with, and the rest of the',
+        'request path is kept as is. `/v1/user?x=1` becomes `/api/user?x=1`.',
+        '',
+        '* If `rewrite` is omitted, the matched `path` prefix is simply stripped: `/v1/user` becomes `/user`.',
+        '* If `path` is omitted, every request for that host is forwarded unchanged.',
+        '* Both `path` and `rewrite` must start with `/`.',
+        '',
+        '### Forwarding through an HTTP proxy',
+        '',
+        'Set `proxy_url` to send the forwarded requests through an HTTP proxy instead of connecting directly.',
+        'This applies to both normal HTTP requests and WebSocket upgrades.',
+        '',
+        '```yaml',
+        'proxy_rules:',
+        "  - host: 'api.example.com'",
+        "    target: 'https://api.example.com'",
+        "    proxy_url: 'http://127.0.0.1:7890'",
+        '```',
+        '',
+        '### Path-as-target reverse proxy',
+        '',
+        'Set `target_from_path` to treat the whole request path as the target URL.',
+        'This is what proxies like gh-proxy do: the caller embeds the real URL after the first `/`.',
+        '`allow_targets` is required and limits which target hosts may be reached.',
+        '',
+        '```yaml',
+        'proxy_rules:',
+        "  - host: 'gh-proxy.example.com'",
+        '    target_from_path: true',
+        '    allow_targets:',
+        "      - 'github.com'",
+        "      - '*.githubusercontent.com'",
+        '```',
+        '',
+        '`GET /https://github.com/a/b.git` forwards to `https://github.com/a/b.git`.',
+        'A path that is not a valid `http`/`https` URL, or a host outside `allow_targets`, gets `400`.',
+        '',
+        '### Fields',
+        '',
+        '| Field | Description |',
+        '| --- | --- |',
+        '| `host` | Required. Domain to match. `*.example.com` matches one subdomain level. |',
+        '| `path` | Optional path prefix that must match. |',
+        '| `rewrite` | Optional replacement for `path`. Requires `path`. |',
+        '| `target` | Upstream base URL, e.g. `http://127.0.0.1:3000`. |',
+        '| `proxy_url` | Optional. Send forwarded requests through this HTTP proxy (`http://` or `https://`). Applies to HTTP and WebSocket forwarding, and only works together with `target`. |',
+        '| `target_from_path` | Optional. Treat the whole request path as the target URL, for building reverse proxies like gh-proxy. `/https://github.com/a/b.git` forwards to `https://github.com/a/b.git`. `target` must not be set. |',
+        '| `allow_targets` | Optional. Allowed target hosts for `target_from_path`. Supports exact hosts and `*.domain` wildcards. When omitted, any target is allowed; an empty list blocks every target. |',
+        '| `websocket` | Optional. Set `true` to also proxy WebSocket upgrade requests. |',
+        '| `root` | Serve a local directory instead of forwarding. Cannot be combined with `target`. |',
+        '',
+        '### Serving local files',
+        '',
+        '```yaml',
+        'proxy_rules:',
+        "  - host: 'static.example.com'",
+        '    root:',
+        "      path: '/var/www/site'",
+        "      # index_file: 'index.html'   # default index file",
+        '      # spa: true                  # fall back to index.html when the file is missing',
+        '```',
+        '',
+        '### Notes',
+        '',
+        '* Rules are matched case-insensitively and the port is ignored.',
+        '* The host must also be allowed, otherwise the request is rejected with 403 before any forwarding',
+        '  happens. Add it to `allowed_hosts` as well, for example `allowed_hosts: [\'^rw\\.example\\.com$\']`.',
+        '* Rules are evaluated in order; the first match wins.',
+    ].join('\n');
+
     // 三种登录会话模式的说明，点 info 按钮弹出（Markdown 渲染，用列表保证分行）
     const session_mode_tip = [
         `- ${t("过期策略：默认表示使用系统内置的1小时过期时间；指定时间按填写的秒数过期；永不过期则token一直有效")}`,
@@ -175,18 +274,10 @@ export function Sys() {
             <Row>
 
 
-                <Column widthPer={33}>
+                <Column widthPer={33} maxWidth={"33rem"}>
                     <Card
                         self_title={<span className={" div-row "}><h2>{t("通用设置")}</h2> <ActionButton
-                            icon={"info"} onClick={() => {
-                            set_prompt_card({
-                                open: true, title: t("信息"), context_div: (
-                                    <div>
-                                        <div>{t(`sys_env_setting_tip`)}</div>
-                                    </div>
-                                )
-                            })
-                        }} title={t("信息")}/></span>}
+                            icon={"info"} onClick={() => tip(sys_env_setting_tip)} title={t("信息")}/></span>}
                         rightBottomCom={<ButtonText text={t('确定修改')} clickFun={save_sys_env}/>}
                         rightTopCom={<ActionButton icon={"tune"} title={t("环境控制")}
                                                    onClick={() => {
@@ -251,7 +342,7 @@ export function Sys() {
                     <BrowserProxyCard/>
                 </Column>
 
-                <Column widthPer={33}>
+                <Column widthPer={33}  maxWidth={"33rem"}>
                     <Card
                         self_title={<span className={" div-row "}><h2>{t("文件回收站")}</h2> <ActionButton icon={"info"}
                                                                                                            onClick={() => {

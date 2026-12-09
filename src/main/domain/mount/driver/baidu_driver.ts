@@ -1,4 +1,4 @@
-import axios from "axios";
+import {HttpRequest} from "../../../../common/node/http";
 import {Readable} from "stream";
 import {FileDriver, DriverCaps, MountDriverType} from "./file_driver";
 import {FileItemData} from "../../../../common/file.pojo";
@@ -50,7 +50,7 @@ export interface BaiduConfig {
  *
  * 依赖「应用授权」（app_key/app_secret）拿到 access_token，见 baidu_token.ts。
  * 百度开放平台的下载接口有严格限制：拿到的直链必须带与授权时一致的 User-Agent 才能访问，
- * 且直链有效期很短，所以下载统一走服务器中转（这里用 axios 带 UA 拉流转发）。
+ * 且直链有效期很短，所以下载统一走服务器中转（这里用 HttpRequest 带 UA 拉流转发）。
  *
  * 一些接口差异：
  *  · 所有路径必须是绝对路径，以 / 开头
@@ -134,9 +134,10 @@ export class BaiduDriver implements FileDriver {
             ...params,
         };
         try {
+            const config = {params: common, timeout: 60000};
             const res = method === "get"
-                ? await axios.get(url, {params: common, timeout: 60000})
-                : await axios.post(url, null, {params: common, timeout: 60000});
+                ? await HttpRequest.raw({url, method: 'get', ...config})
+                : await HttpRequest.raw({url, method: 'post', data: null, ...config});
             return res.data;
         } catch (e) {
             const detail = e?.response?.data?.errmsg ?? e?.message;
@@ -304,7 +305,9 @@ export class BaiduDriver implements FileDriver {
                 ? `bytes=${range[0]}-`
                 : `bytes=${range[0]}-${range[1]}`;
         }
-        const res = await axios.get(dlink, {
+        const res = await HttpRequest.raw({
+            url: dlink,
+            method: 'get',
             headers,
             responseType: "stream",
             timeout: 120000,
@@ -361,7 +364,10 @@ export class BaiduDriver implements FileDriver {
         const token = await this.token();
         for (let i = 0; i < slice_count; i++) {
             const chunk = buf.slice(i * SLICE_SIZE, Math.min((i + 1) * SLICE_SIZE, total));
-            await axios.post(BAIDU_API.upload, chunk, {
+            await HttpRequest.raw({
+                url: BAIDU_API.upload,
+                method: 'post',
+                data: chunk,
                 params: {
                     method: "upload",
                     access_token: token,

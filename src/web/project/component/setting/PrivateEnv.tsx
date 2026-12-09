@@ -280,7 +280,7 @@ export function PrivateEnv() {
         <Row>
 
 
-            <Column widthPer={33}>
+            <Column widthPer={33} maxWidth={"33rem"}>
                 <Dashboard>
                     <Card title={t("修改密码")}
                           rightBottomCom={<ButtonText text={t('确定修改')} clickFun={update_password}/>}>
@@ -355,7 +355,7 @@ export function PrivateEnv() {
 
             </Column>
 
-            <Column>
+            <Column maxWidth={"100rem"}>
                 <Dashboard>
                     <CardFull
                         self_title={<span className={" div-row "}><h2>{t("文件夹路径")}</h2> <ActionButton icon={"info"}

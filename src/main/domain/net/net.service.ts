@@ -37,11 +37,11 @@ import {Env} from "../../../common/node/Env";
 import * as util from "node:util";
 import { Duplex } from "node:stream";
 import { pipeWithBackpressure, back_pressure } from "./util/tcp_stream_util";
+import FormData from "form-data";
+import {HttpRequest} from "../../../common/node/http";
 
 
 const {node_process_watcher} = get_bin_dependency("node-process-watcher", false);
-
-const needle = require('needle');
 
 /**
  * 多端口代理服务器实例管理器
@@ -160,8 +160,9 @@ export class NetService {
         const pojo = this.http_download_map.get(data.context);
         if (pojo) {
             this.http_download_map.delete(data.context);
-            pojo.stream.destroy(); // 终止请求
-            pojo.stream['fileStream'].end();
+            // 下载刚发起、stream 还没挂上时也要能安全取消
+            pojo.stream?.destroy(); // 终止请求
+            pojo.stream?.['fileStream']?.end();
         }
     }
 
@@ -205,7 +206,6 @@ export class NetService {
             }
             const sysPath = path.join(DataUtil.get_tem_path(data_dir_tem_name.http_tempfile));
             req['fileDir'] = sysPath;
-            // req['fileName'] = path.basename(sysPath);
             return new Promise(async (resolve) => {
                 try {
                     let is_dir = false;
@@ -224,176 +224,144 @@ export class NetService {
                                 resolve(res.status(200).send(Fail("不合法的下载地址")));
                                 return;
                             }
+                            // 目标不存在但父目录是目录：这条路径视为目标文件名，直接写这个文件
                         } else {
                             const stats = await FileUtil.statSync(local_download_path);
                             is_dir = stats.isDirectory();
                         }
                     }
                     this.upload(req, res, async (err) => {
-                        // console.log(req)
                         if (err) {
                             resolve(res.status(200).send(Fail(err.message)));
                             return;
                         }
                         const pojo = JSON.parse(req.body.data) as HttpFormPojo;
 
-                        // 🌟 【修复核心】防止 URL 中包含中文或未编码字符导致 ClientRequest 崩溃
+                        // 防止 URL 中包含中文或未编码字符导致请求库崩溃
                         if (pojo.url) {
                             try {
-                                // 使用内置的 URL 对象，它会自动对 path 和 query 中的中文及特殊字符进行标准转义
-                                const parsedUrl = new URL(pojo.url);
-                                pojo.url = parsedUrl.toString();
+                                pojo.url = new URL(pojo.url).toString();
                             } catch (e) {
-                                // 如果输入的不是标准规范的 URL 格式，退一步使用传统的 encodeURI 补救
                                 pojo.url = encodeURI(pojo.url);
                             }
                         }
-                        let call = async (err, needle_res) => {
-                            if (err) {
-                                console.error('Error:', err);
-                                resolve(res.status(200).send(Fail(err.message)));
-                            } else {
-                                resolve(res.header('filecat_remote_raw_headers', JSON.stringify(needle_res.headers)).header("filecat_remote_code", needle_res.statusCode).status(200).send(needle_res.raw));
-                            }
+
+                        // 清理本次上传产生的临时文件
+                        const clean_upload_files = async () => {
                             try {
                                 if (pojo.form_data_list && pojo.form_data_list.length) {
                                     for (const item of pojo.form_data_list as HttpFormData[]) {
-
                                         if (item.is_file) {
-                                            await FileUtil.unlinkSync(path.join(sysPath, item.fullPath))
-                                            // fs.unlinkSync(path.join(sysPath,item.fullPath))
+                                            await FileUtil.unlinkSync(path.join(sysPath, item.fullPath));
                                         }
-
                                     }
                                     pojo.form_data_list = undefined;
                                 }
                             } catch (e) {
-                                console.log(e)
+                                console.log(e);
                             }
+                        };
 
+                        // 组装 axios 请求配置
+                        const axios_config: any = {
+                            url: pojo.url,
+                            method: pojo.method,
+                            headers: {...(pojo.headers ?? {})},
                         };
-                        if (local_download_path) {
-                            call = undefined; // 当不提供 call 函数的时候 返回结果就不会留在内存中
-                        }
-                        const option = {
-                            headers: pojo.headers
-                        };
-                        try {
-                            // if (pojo.body_type === http_body_type.json) {
-                            //     pojo.data = pojo.json_data;
-                            // }
-                            var stream;
-                            switch (pojo.method) {
-                                case 'get':
-                                    stream = needle.get(pojo.url, option, call); // needle("get"...) 就会报错 。。。
-                                    break;
-                                case 'put':
-                                case 'post': {
-                                    if (pojo.form_data_list && pojo.form_data_list.length > 0 && pojo.body_type === http_body_type.form) {
-                                        option['multipart'] = true;
-                                        const form = {};
-                                        const files = {};
-                                        for (const f of req['files'] ?? []) {
-                                            files[f['fieldname']] = f;
-                                        }
-                                        for (const item of pojo.form_data_list as HttpFormData[]) {
-                                            if (item.is_file) {
-                                                form[item.key] = {
-                                                    file: path.join(sysPath, item.fullPath),
-                                                    filename: item.fileName,
-                                                    content_type: files[item.fullPath]?.mimetype
-                                                };
-                                            } else {
-                                                form[item.key] = item.value;
-                                            }
-                                        }
-                                        stream = needle[pojo.method](pojo.url, form, option, call);
-                                    } else {
-                                        stream = needle[pojo.method](pojo.url, pojo.data, option, call);
-                                    }
-                                }
-                                    break;
-                                default:
-                                    stream = needle[pojo.method](pojo.url, pojo.data, option, call);
-                                    break;
+                        if (pojo.form_data_list && pojo.form_data_list.length > 0 && pojo.body_type === http_body_type.form) {
+                            // 表单上传：用 form-data 重新组装，文件字段读本地临时文件
+                            const form = new FormData();
+                            const files: Record<string, any> = {};
+                            for (const f of req['files'] ?? []) {
+                                files[f['fieldname']] = f;
                             }
-                            if (local_download_path) {
-                                let new_path = local_download_path;
-                                // const stats = await FileUtil.statSync(local_download_path);
-                                await new Promise((r) => {
-
-                                    stream.on('header', async (statusCode, headers) => {
-                                        // console.log('接收到 header 事件：');
-                                        // console.log('状态码:', statusCode);
-                                        // console.log('响应头:', headers);
-                                        // 名称获取
-                                        if (is_dir) {
-                                            const contentDisposition = headers['content-disposition'] || headers["contentDisposition"];
-                                            if (contentDisposition) {
-                                                const match = contentDisposition.match(/filename\*?=["']?(?:UTF-8'')?([^"';]+)/i);
-                                                if (match && match[1]) {
-                                                    // console.log('文件名:', decodeURIComponent(match[1]));
-                                                    local_download_path = path.join(local_download_path, decodeURIComponent(match[1]));
-                                                } else {
-                                                    local_download_path = path.join(local_download_path, `temp_${generateRandomHash(15)}_${Date.now()}`);
-                                                }
-                                            } else {
-                                                local_download_path = path.join(local_download_path, `temp_${generateRandomHash(15)}_${Date.now()}`);
-                                            }
-                                        }
-                                        if (await FileUtil.access(local_download_path)) {
-                                            new_path = await FileUtil.getUniqueFileName(local_download_path);
-                                        } else {
-                                            new_path = local_download_path;
-                                        }
-                                        resolve(res.header('filecat_remote_raw_headers', JSON.stringify(headers)).header("filecat_remote_code", statusCode).status(200).send(`文件: ${new_path}  正在下载...`));
-                                        // 大小获取
-                                        const contentLength = headers['content-length'] || headers['contentLength'];
-                                        let totalBytes;
-                                        if (contentLength) {
-                                            totalBytes = parseInt(contentLength, 10); // 获取文件总大小
-                                        }
-                                        const pojo = {
-                                            last_load_time: Date.now(),
-                                            filename: path.basename(new_path),
-                                            local_download_path: new_path,
-                                            total: totalBytes,
-                                            loaded: 0,
-                                            last_loaded: 0
-                                        }
-                                        this.http_download_map.set(new_path, pojo);
-                                        r(true);
+                            for (const item of pojo.form_data_list as HttpFormData[]) {
+                                if (item.is_file) {
+                                    const file_abs = path.join(sysPath, item.fullPath);
+                                    form.append(item.key, fs.createReadStream(file_abs), {
+                                        filename: item.fileName,
+                                        contentType: files[item.fullPath]?.mimetype,
                                     });
-                                })
+                                } else {
+                                    form.append(item.key, item.value as any);
+                                }
+                            }
+                            Object.assign(axios_config.headers, form.getHeaders());
+                            axios_config.data = form;
+                        } else if (pojo.method !== 'get' && pojo.method !== 'head') {
+                            axios_config.data = pojo.data;
+                        }
 
-                                // 创建文件写入流
-                                const fileStream = fs.createWriteStream(new_path);
-                                // 将响应流管道到文件流
-                                stream.pipe(fileStream);
+                        try {
+                            if (local_download_path) {
+                                // 下载到本地磁盘：流式写盘，同时记录进度
+                                const response = await HttpRequest.stream(axios_config);
+                                const headers = response.headers;
+                                // 目标是目录时，从 Content-Disposition 里取文件名，取不到就随机生成
+                                if (is_dir) {
+                                    const contentDisposition = (headers['content-disposition'] || headers["contentDisposition"]) as string;
+                                    let name: string;
+                                    if (contentDisposition) {
+                                        const match = contentDisposition.match(/filename\*?=["']?(?:UTF-8'')?([^"';]+)/i);
+                                        name = match && match[1] ? decodeURIComponent(match[1]) : 'temp_' + generateRandomHash(15) + '_' + Date.now();
+                                    } else {
+                                        name = 'temp_' + generateRandomHash(15) + '_' + Date.now();
+                                    }
+                                    local_download_path = path.join(local_download_path, name);
+                                }
+                                // local_download_path 到这里才最终确定（目录会被拼上文件名）
+                                let new_path = local_download_path;
+                                if (await FileUtil.access(local_download_path)) {
+                                    new_path = await FileUtil.getUniqueFileName(local_download_path);
+                                }
+                                // 先把响应头回给前端，body 随后才开始写盘
+                                resolve(res.header('filecat_remote_raw_headers', JSON.stringify(headers)).header("filecat_remote_code", String(response.status)).status(200).send('文件: ' + new_path + '  正在下载...'));
+
+                                const contentLength = headers['content-length'];
+                                const totalBytes = contentLength ? parseInt(String(contentLength), 10) : undefined;
+                                const progress: http_download_map = {
+                                    last_load_time: Date.now(),
+                                    filename: path.basename(new_path),
+                                    local_download_path: new_path,
+                                    total: totalBytes,
+                                    loaded: 0,
+                                    last_loaded: 0
+                                };
+                                this.http_download_map.set(new_path, progress);
                                 this.http_download_water_interval_start();
-                                const pojo = this.http_download_map.get(new_path);
-                                pojo.stream = stream;
+
+                                const stream = response.data as any;
+                                const fileStream = fs.createWriteStream(new_path);
+                                stream.pipe(fileStream);
+                                progress.stream = stream;
                                 stream['fileStream'] = fileStream;
-                                stream.on('data', (chunk) => {
-                                    pojo.loaded += chunk.length;
-                                    // const progress = ((pojo.loaded / totalBytes) * 100).toFixed(2);
-                                    // console.log(`下载进度: ${progress}%`);
+                                stream.on('data', (chunk: Buffer) => {
+                                    progress.loaded += chunk.length;
                                 });
-                                // 监听文件流的关闭事件
                                 fileStream.on('finish', () => {
-                                    // console.log('文件下载完成:',new_path);
                                     this.http_download_map.delete(new_path);
                                 });
                                 stream.on('end', () => {
-                                    // console.log('文件下载完成');
                                     fileStream.end();
                                     this.http_download_map.delete(new_path);
                                 });
+                                await clean_upload_files();
+                                return;
                             }
 
+                            // 直接转发响应体给前端（含 4xx/5xx 的原始内容）
+                            const response = await HttpRequest.buffer(axios_config);
+                            const raw = Buffer.isBuffer(response.data) ? response.data : Buffer.from(response.data ?? []);
+                            resolve(res
+                                .header('filecat_remote_raw_headers', JSON.stringify(response.headers))
+                                .header("filecat_remote_code", String(response.status))
+                                .status(200)
+                                .send(raw));
+                            await clean_upload_files();
                         } catch (e) {
+                            console.error('Error:', e);
                             resolve(res.status(200).send(Fail(e.message)));
-                            console.log(e)
+                            await clean_upload_files();
                         }
                     });
                 } catch (e) {

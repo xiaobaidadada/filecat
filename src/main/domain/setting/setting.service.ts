@@ -58,6 +58,7 @@ import {
 import {HttpRequest} from "../../../common/node/http";
 import {parse_allow_entry} from "../../other/middleware/browser_proxy_policy";
 import {is_private_ipv4_literal} from "../../../common/node/net";
+import {clear_host_proxy_agent_cache} from "../../other/middleware/HostProxy";
 
 const ffmpeg = require('fluent-ffmpeg');
 
@@ -154,7 +155,7 @@ export class SettingService {
             if (plugin_route.needAuth !== false) {
                 const token = ctx.headers.authorization;
                 if (!await this.check(token)) {
-                    ctx.res.send(AuthFail('失败'));
+                    ctx.res.send(AuthFail('failed'));
                     ctx.res.end();
                     return true;
                 }
@@ -504,6 +505,7 @@ export class SettingService {
         }
         // 读取 local_setting_paths 里的外部配置合并进来，存库的是合并后的结果
         await this.load_local_settings(result.control_env);
+        clear_host_proxy_agent_cache();
         return DataUtil.set(data_common_key.sys_env_key, result);
     }
 
@@ -553,7 +555,7 @@ export class SettingService {
         if (!paths?.length) return;
         for (const file_path of paths) {
             if (!is_absolute_path(file_path)) {
-                throw `local_setting_paths 里的路径必须是绝对路径: ${file_path}`;
+                throw `local_setting_paths entry must be an absolute path: ${file_path}`;
             }
             let text: string;
             try {
@@ -561,7 +563,7 @@ export class SettingService {
             } catch (e: any) {
                 // 只有“文件不存在”才跳过，权限不足等其它问题要让用户看到
                 if (e?.code === "ENOENT") continue;
-                throw `读取 ${file_path} 失败: ${e?.message ?? e}`;
+                throw `failed to read ${file_path}: ${e?.message ?? e}`;
             }
             this.merge_local_settings(base, parse_yaml(text));
         }
@@ -577,19 +579,19 @@ export class SettingService {
         if (!raw || typeof raw !== "object") return result;
         const str_list = (v: any, name: string): string[] | undefined => {
             if (v === undefined || v === null) return undefined;
-            if (!Array.isArray(v)) throw `${name} 必须是列表`;
+            if (!Array.isArray(v)) throw `${name} must be a list`;
             return v.map(it => `${it}`);
         };
         if (raw.http_proxy !== undefined && raw.http_proxy !== null) {
             const http_proxy = `${raw.http_proxy}`.trim();
-            // 非空时必须是 http(s):// 开头，免得填错后请求全部发不出去还查不出原因
+            // Must start with http(s):// when not empty, an invalid proxy makes every request fail silently.
             if (http_proxy !== "" && !/^https?:\/\//i.test(http_proxy)) {
-                throw "http_proxy 必须以 http(s):// 开头";
+                throw "http_proxy must start with http(s)://";
             }
             result.http_proxy = http_proxy;
         }
         if (raw.local_setting_paths !== undefined && raw.local_setting_paths !== null) {
-            if (!Array.isArray(raw.local_setting_paths)) throw "local_setting_paths 必须是列表";
+            if (!Array.isArray(raw.local_setting_paths)) throw "local_setting_paths must be a list";
             result.local_setting_paths = raw.local_setting_paths
                 .map((it: any) => `${it ?? ""}`.trim())
                 .filter((it: string) => it !== "");
@@ -600,31 +602,36 @@ export class SettingService {
             result.allowed_private_host = !!raw.allowed_private_host;
         }
         if (raw.proxy_rules !== undefined && raw.proxy_rules !== null) {
-            if (!Array.isArray(raw.proxy_rules)) throw "proxy_rules 必须是列表";
+            if (!Array.isArray(raw.proxy_rules)) throw "proxy_rules must be a list";
             result.proxy_rules = raw.proxy_rules.map((it: any, i: number) => {
-                if (!it || typeof it !== "object") throw `proxy_rules[${i}] 必须是对象`;
-                if (!it.host) throw `proxy_rules[${i}].host 不能为空`;
-                // target 和 root 二选一：一个转发到目标服务，一个直接以本地目录为 web 根
+                if (!it || typeof it !== "object") throw `proxy_rules[${i}] must be an object`;
+                if (!it.host) throw `proxy_rules[${i}].host must not be empty`;
+                // In target_from_path mode the target comes from the request path, no target needed.
+                const from_path = it.target_from_path === true;
+                // target and root are mutually exclusive: one proxies to a service, the other serves a local dir.
                 const has_target = it.target !== undefined && it.target !== null && `${it.target}`.trim() !== "";
                 const has_root = it.root !== undefined && it.root !== null;
-                if (has_target && has_root) throw `proxy_rules[${i}] 的 target 和 root 只能填一个`;
-                if (!has_target && !has_root) throw `proxy_rules[${i}] 的 target 和 root 必须填一个`;
+                if (has_target && has_root) throw `proxy_rules[${i}] target and root are mutually exclusive`;
+                if (from_path && has_root) throw `proxy_rules[${i}] target_from_path and root are mutually exclusive`;
+                if (!from_path && !has_target && !has_root) throw `proxy_rules[${i}] requires one of target, root or target_from_path`;
+                // target is meaningless in target_from_path mode, reject it to avoid confusion.
+                if (from_path && has_target) throw `proxy_rules[${i}] target must not be set when target_from_path is on`;
                 let root: control_env_proxy_root = undefined;
                 if (has_root) {
-                    if (typeof it.root !== "object" || Array.isArray(it.root)) throw `proxy_rules[${i}].root 必须是对象`;
+                    if (typeof it.root !== "object" || Array.isArray(it.root)) throw `proxy_rules[${i}].root must be an object`;
                     const root_path = it.root.path === undefined || it.root.path === null ? "" : `${it.root.path}`.trim();
-                    if (root_path === "") throw `proxy_rules[${i}].root.path 不能为空`;
-                    if (!is_absolute_path(root_path)) throw `proxy_rules[${i}].root.path 必须是绝对路径`;
+                    if (root_path === "") throw `proxy_rules[${i}].root.path must not be empty`;
+                    if (!is_absolute_path(root_path)) throw `proxy_rules[${i}].root.path must be an absolute path`;
                     root = {path: root_path};
                     if (it.root.index_file_name !== undefined && it.root.index_file_name !== null) {
                         const index_file_name = `${it.root.index_file_name}`.trim();
-                        // 只要文件名，带路径会让 express.static 的 index 行为变得不可预期
+                        // Keep the bare file name, a path would make express.static index behavior unpredictable.
                         if (index_file_name !== "") root.index_file_name = index_file_name;
                     }
                     if (it.root.spa !== undefined && it.root.spa !== null) {
                         root.spa = !!it.root.spa;
                     }
-                    // fallback 和 fallback_status 只能填一个，同时填会让人猜不到最终行为
+                    // fallback and fallback_status are mutually exclusive, filling both leaves the result ambiguous.
                     if (it.root.fallback !== undefined && it.root.fallback !== null) {
                         const fallback = `${it.root.fallback}`.trim();
                         if (fallback !== "") root.fallback = fallback;
@@ -632,36 +639,67 @@ export class SettingService {
                     if (it.root.fallback_status !== undefined && it.root.fallback_status !== null) {
                         const code = Number(it.root.fallback_status);
                         if (!Number.isInteger(code) || code < 100 || code > 599) {
-                            throw `proxy_rules[${i}].root.fallback_status 必须是 100~599 的整数`;
+                            throw `proxy_rules[${i}].root.fallback_status must be an integer between 100 and 599`;
                         }
                         root.fallback_status = code;
                     }
                     if (root.fallback !== undefined && root.fallback_status !== undefined) {
-                        throw `proxy_rules[${i}].root 的 fallback 和 fallback_status 只能填一个`;
+                        throw `proxy_rules[${i}].root fallback and fallback_status are mutually exclusive`;
                     }
                 }
-                // 目标地址必须是 http/https，避免配置成别的协议导致代理层异常
-                if (has_target && !/^https?:\/\//i.test(`${it.target}`)) throw `proxy_rules[${i}].target 必须是 http(s):// 开头`;
+                // The target must be http/https so the proxy layer never sees an unexpected protocol.
+                if (has_target && !/^https?:\/\//i.test(`${it.target}`)) throw `proxy_rules[${i}].target must start with http(s)://`;
                 let path = it.path === undefined || it.path === null ? undefined : `${it.path}`;
-                if (path && !path.startsWith("/")) throw `proxy_rules[${i}].path 必须以 / 开头`;
+                if (path && !path.startsWith("/")) throw `proxy_rules[${i}].path must start with /`;
                 let rewrite = it.rewrite === undefined || it.rewrite === null ? undefined : `${it.rewrite}`;
                 if (rewrite !== undefined && rewrite !== "") {
-                    if (!rewrite.startsWith("/")) throw `proxy_rules[${i}].rewrite 必须以 / 开头`;
-                    // 没有 path 前缀就无从替换
-                    if (!path) throw `proxy_rules[${i}] 配置了 rewrite 就必须同时配置 path`;
+                    if (!rewrite.startsWith("/")) throw `proxy_rules[${i}].rewrite must start with /`;
+                    // Without a path prefix there is nothing to replace.
+                    if (!path) throw `proxy_rules[${i}] rewrite requires path`;
                 }
+                // Outbound proxy address, only a standard url with protocol is accepted.
+                let proxy_url = it.proxy_url === undefined || it.proxy_url === null ? undefined : `${it.proxy_url}`.trim();
+                if (proxy_url !== undefined && proxy_url !== "") {
+                    if (!/^https?:\/\//i.test(proxy_url)) {
+                        throw `proxy_rules[${i}].proxy_url must start with http:// or https://`;
+                    }
+                    // Static directory rules never forward, so proxy_url would silently do nothing.
+                    if (!has_target && !from_path) throw `proxy_rules[${i}].proxy_url only works together with target`;
+                }
+                // allow_targets only normalizes the list here, matching happens at request time.
+                // An empty list is valid and blocks every target, all requests get 400.
+                let allow_targets: string[] = undefined;
+                if (it.allow_targets !== undefined && it.allow_targets !== null) {
+                    if (!from_path) throw `proxy_rules[${i}].allow_targets only works in target_from_path mode`;
+                    if (!Array.isArray(it.allow_targets)) throw `proxy_rules[${i}].allow_targets must be a list`;
+                    const list = it.allow_targets
+                        .map((v: any) => `${v}`.trim().toLowerCase())
+                        .filter((v: string) => v !== "");
+                    for (const item of list) {
+                        // Only host[:port] or *.domain, no protocol and no path.
+                        if (/\/\/|^https?:|\//.test(item)) {
+                            throw `proxy_rules[${i}].allow_targets item ${item} must be a domain or *.domain without protocol and path`;
+                        }
+                    }
+                    allow_targets = list;
+                }
+                // target_from_path works without allow_targets, omitting it allows any target.
+                if (from_path && allow_targets === undefined) allow_targets = null;
                 return {
                     host: `${it.host}`.toLowerCase(),
                     path,
                     target: has_target ? `${it.target}`.trim().replace(/\/+$/, "") : undefined,
                     root,
                     rewrite: rewrite === "" ? undefined : rewrite,
+                    proxy_url: proxy_url === "" ? undefined : proxy_url,
                     websocket: it.websocket === undefined ? true : !!it.websocket,
+                    target_from_path: from_path ? true : undefined,
+                    allow_targets,
                 };
             });
         }
         if (raw.https !== undefined && raw.https !== null) {
-            if (typeof raw.https !== "object") throw "https 必须是对象";
+            if (typeof raw.https !== "object") throw "https must be an object";
             const h = raw.https;
             const result_https: any = {};
             if (h.open !== undefined && h.open !== null) {
@@ -669,31 +707,31 @@ export class SettingService {
             }
             const opt_str = (v: any, name: string) => {
                 if (v === undefined || v === null) return undefined;
-                if (typeof v !== "string") throw `${name} 必须是字符串`;
+                if (typeof v !== "string") throw `${name} must be a string`;
                 return v.trim();
             };
-            // cert/key 既可以是文件路径，也可以是 PEM 内容，这里只做字符串校验
+            // cert/key can be a file path or PEM content, only the string type is checked here
             result_https.default_cert = opt_str(h.default_cert, "https.default_cert");
             result_https.default_key = opt_str(h.default_key, "https.default_key");
             if (h.cert_list !== undefined && h.cert_list !== null) {
-                if (!Array.isArray(h.cert_list)) throw "https.cert_list 必须是列表";
+                if (!Array.isArray(h.cert_list)) throw "https.cert_list must be a list";
                 result_https.cert_list = h.cert_list.map((it: any, i: number) => {
-                    if (!it || typeof it !== "object") throw `https.cert_list[${i}] 必须是对象`;
+                    if (!it || typeof it !== "object") throw `https.cert_list[${i}] must be an object`;
                     const cert = opt_str(it.cert, `https.cert_list[${i}].cert`);
                     const key = opt_str(it.key, `https.cert_list[${i}].key`);
-                    // 证书和私钥必须成对，缺一个就无法完成 TLS 握手
-                    if (!cert) throw `https.cert_list[${i}].cert 不能为空`;
-                    if (!key) throw `https.cert_list[${i}].key 不能为空`;
+                    // cert and key must come in pairs, TLS handshake fails otherwise
+                    if (!cert) throw `https.cert_list[${i}].cert must not be empty`;
+                    if (!key) throw `https.cert_list[${i}].key must not be empty`;
                     let server_name = it.server_name === undefined || it.server_name === null ? undefined : `${it.server_name}`.trim().toLowerCase();
                     if (server_name === "") server_name = undefined;
                     return {server_name, cert, key};
                 });
             }
-            // 必须有一对默认证书：SNI 未命中或不支持 SNI 的客户端全靠它，
-            // 否则启动时无从选择证书（与 main.ts 的 load_https_context 保持一致）
+            // A default cert pair is required: clients without SNI rely on it,
+            // otherwise there is no certificate to pick at startup (same as load_https_context in main.ts)
             if (result_https.open) {
                 if (!result_https.default_cert || !result_https.default_key) {
-                    throw "https.open 为真时必须配置 default_cert 和 default_key 作为默认证书";
+                    throw "https.open requires default_cert and default_key as the default certificate";
                 }
             }
             result.https = result_https;
@@ -765,7 +803,9 @@ export class SettingService {
                 continue;
             }
             if (rule.path) {
-                if (!(req_path === rule.path || req_path.startsWith(rule.path + "/"))) continue;
+                // path 以 / 结尾时（如 /https://）不能再补一个 /，否则永远匹配不上
+                const prefix = rule.path.endsWith("/") ? rule.path : rule.path + "/";
+                if (!(req_path === rule.path || req_path.startsWith(prefix))) continue;
             }
             if (!hit) {
                 hit = rule;
@@ -1182,18 +1222,18 @@ export class SettingService {
             // 校验路径是否合法
             for (const item of items) {
                 userService.check_user_path(token, item.path);
-                // 校验子目录：必须在父目录之下且不能与父目录相同
+                // Validate children: must live under the parent and must not equal it
                 if (item.children) {
                     const exists: string[] = [];
                     for (const child of item.children) {
                         if (child.path === item.path) {
-                            throw "子目录不能和父目录相同";
+                            throw "child path must not equal the parent path";
                         }
                         if (!userService.isSubPath(item.path, child.path)) {
-                            throw `子目录 ${child.path} 不在父目录 ${item.path} 之下`;
+                            throw `child path ${child.path} is not under the parent path ${item.path}`;
                         }
                         if (exists.includes(child.path)) {
-                            throw `子目录 ${child.path} 重复`;
+                            throw `duplicate child path ${child.path}`;
                         }
                         exists.push(child.path);
                         child.default = false;
@@ -1486,13 +1526,13 @@ export class SettingService {
             }
             if (item.open_ws_file) {
                 if (typeof item.ws_file_block_mb_size !== "number") {
-                    throw `编号:${item.index} 文件块的大小设置有问题`;
+                    throw `item ${item.index} has an invalid file block size`;
                 }
                 if (typeof item.ws_file_parallel_num !== "number") {
-                    throw `编号:${item.index} 并发数量设置有问题`;
+                    throw `item ${item.index} has an invalid parallel count`;
                 }
                 if (typeof item.ws_file_standard_size !== "number") {
-                    throw `编号:${item.index} 大文件size设置有问题`;
+                    throw `item ${item.index} has an invalid large file size`;
                 }
             }
         }
@@ -1724,16 +1764,16 @@ export class SettingService {
     async save_plugin_list(list: plug_item[]) {
         for (const item of list) {
             if (!item.name) {
-                throw '插件名称不能为空';
+                throw 'plugin name must not be empty';
             }
             if (!item.path) {
-                throw '插件路径不能为空';
+                throw 'plugin path must not be empty';
             }
         }
         DataUtil.set(data_common_key.filecat_plugin_list, list);
         await this.close_all_plugin()
         await this.load_all_plugin()
-        return Sucess('保存成功');
+        return Sucess('saved successfully');
     }
 
 

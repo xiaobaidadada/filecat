@@ -1,4 +1,4 @@
-import axios from "axios";
+import {HttpRequest} from "../../../../common/node/http";
 import {DataUtil} from "../../data/DataUtil";
 import {data_common_key} from "../../data/data_type";
 import {CredentialItem, MountAccount, OAuthTokens} from "../credential.pojo";
@@ -334,7 +334,9 @@ export class BaiduTokenStore {
 
     /** 调 OAuth token 端点 */
     private async oauth_request(params: URLSearchParams): Promise<any> {
-        const res = await axios.get(`${BAIDU_OAUTH.token}?${params.toString()}`, {
+        const res = await HttpRequest.raw({
+            url: `${BAIDU_OAUTH.token}?${params.toString()}`,
+            method: 'get',
             headers: {"User-Agent": BAIDU_UA},
             timeout: 30000,
         });
@@ -356,7 +358,9 @@ export class BaiduTokenStore {
         netdisk_name?: string;
         avatar_url?: string;
     }> {
-        const res = await axios.get("https://pan.baidu.com/rest/2.0/xpan/nas", {
+        const res = await HttpRequest.raw({
+            url: "https://pan.baidu.com/rest/2.0/xpan/nas",
+            method: 'get',
             params: {method: "uinfo", access_token},
             headers: {"User-Agent": BAIDU_UA},
             timeout: 30000,

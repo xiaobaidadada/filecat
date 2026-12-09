@@ -1,4 +1,5 @@
-import axios, {AxiosInstance, Method} from "axios";
+import {AxiosInstance, Method} from "axios";
+import {HttpRequest} from "../../../../common/node/http";
 import {Readable} from "stream";
 import {FileDriver, DriverCaps, MountDriverType} from "./file_driver";
 import {FileItemData} from "../../../../common/file.pojo";
@@ -115,22 +116,20 @@ export class WebdavDriver implements FileDriver {
         const auth = config.username
             ? {username: config.username, password: config.password ?? ""}
             : undefined;
-        this.http = axios.create({
+        this.http = HttpRequest.instance({
             auth,
             // 不校验状态码，交给各方法自行判断（PROPFIND 常返回 207）
             validateStatus: () => true,
             timeout: 30000,
             // 允许响应体为流
             responseType: "stream",
-            // 网盘地址通常是内网/本机，不能走全局 HTTP 代理
-            proxy: false,
             // axios 默认会把 XML 响应体解析成 JS 对象，这里保持原始流
             transformResponse: [(data: any) => data],
             headers: {
                 // 不带这个头时，部分 WebDAV 服务端（如 webdav-server）会返回 JSON 而不是 XML
                 Accept: "application/xml, text/xml, */*",
             },
-        });
+        }, true); // 网盘地址通常是内网/本机，不能走全局 HTTP 代理
     }
 
     /** 发一个 WebDAV 请求；非 2xx/3xx 抛错 */

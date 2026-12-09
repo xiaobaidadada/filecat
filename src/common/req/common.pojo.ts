@@ -255,6 +255,8 @@ export interface control_env_proxy_root {
 
 // rewrite：可选，纯前缀替换，如 path 为 /v1、rewrite 为 /api，则 /v1/user 转到 /api/user；
 //          不填则剥掉 path 前缀
+// proxy_url：可选，转发 HTTP 请求时使用的代理地址（http:// 或 https://，如 http://127.0.0.1:7890）；
+//            仅对 target 转发生效，配了 root 的本地静态目录不走代理
 // websocket：是否支持 websocket 升级转发
 export interface control_env_proxy_rule {
     host: string
@@ -262,7 +264,15 @@ export interface control_env_proxy_rule {
     target?: string
     root?: control_env_proxy_root
     rewrite?: string
+    proxy_url?: string
     websocket?: boolean
+    // 把请求路径当作完整的转发目标 URL，用于 gh-proxy 这类反代。
+    // 开启后 target 不参与转发，目标地址完全由路径决定，且必须在 allow_targets 白名单内。
+    target_from_path?: boolean
+    // target_from_path 模式下的目标白名单。每项匹配目标 URL 的 host（可带端口），
+    // 支持 * 通配前缀，如 *.github.com。
+    // 不配置表示放行任何目标
+    allow_targets?: string[]
 }
 
 // HTTPS 证书条目，语义同 nginx 的 ssl_certificate / ssl_certificate_key。
@@ -305,31 +315,31 @@ export interface control_env_pojo {
     https?: control_env_https
 }
 
-// 环境控制的默认值 —— 唯一定义处，前后端都从这里取
+// Default control env value, defined only here and shared by frontend and backend.
 export const CONTROL_ENV_DEFAULT: control_env_pojo = {}
 
-// 环境控制的默认 yaml 文本（各项留空/注释 = 不启用）
+// Default yaml text for control env (empty or commented out means disabled).
 export const CONTROL_ENV_STR_DEFAULT: string =
-`# filecat 系统自身发出的 HTTP 请求使用的代理地址（版本检测、DDNS、命令下载等）
-# 留空则回退到环境变量 http_proxy / https_proxy
+`# Proxy used for outgoing HTTP requests made by filecat itself (update check, DDNS, command download, ...)
+# Leave it empty to fall back to the http_proxy / https_proxy environment variables.
 # http_proxy: 'http://127.0.0.1:7890'
 
-# 额外的本地 yaml 配置清单（绝对路径），逐个读取后合并到本配置
-# 合并只处理顶级 key：标量直接覆盖、对象覆盖其中的键值、数组追加元素
+# Extra local yaml config files (absolute paths), merged into this config one by one.
+# Only top level keys are merged: scalars are overwritten, objects are merged key by key, arrays are appended.
 # local_setting_paths:
 #   - '/etc/filecat/extra.yaml'
 
-# Host 访问控制（正则，完整匹配，不含端口）
+# Host access control (regular expression, full match, port excluded).
 # allowed_hosts:
 #   - '^localhost$'
 #   - '^127\\.0\\.0\\.1$'
 # forbid_hosts:
 #   - '^evil\\.com$'
 
-# 放行私网 IP 直连（内网访问时不需要再逐个加白名单）
+# Allow direct access from private network IPs, so intranet hosts need no whitelist entry.
 allowed_private_host: false
 
-# 按域名转发 HTTP 请求（类似 nginx）
+# Forward HTTP requests by domain, similar to nginx.
 # proxy_rules:
 #   - host: 'app.example.com'
 #     target: 'http://127.0.0.1:3000'
@@ -337,42 +347,56 @@ allowed_private_host: false
 #   - host: 'api.example.com'
 #     path: '/v1'
 #     target: 'http://127.0.0.1:8080'
-#   # 通配一级子域：a.example.com 命中，example.com 和 a.b.example.com 不命中
+#   # Wildcard for one subdomain level: a.example.com matches, example.com and a.b.example.com do not.
 #   - host: '*.example.com'
 #     target: 'http://127.0.0.1:4000'
-#   # 路径前缀替换：/v1/user -> /api/user；不配 rewrite 则剥掉 path 前缀
+#   # Path prefix rewrite: /v1/user -> /api/user. Without rewrite the path prefix is stripped.
 #   - host: 'rw.example.com'
 #     path: '/v1'
 #     rewrite: '/api'
 #     target: 'http://127.0.0.1:8080'
-#   # 本地目录当 web 根，与 target 二选一
+#   # Send the request through the given HTTP proxy (http:// or https://). Both HTTP and WebSocket go through it.
+#   # Only applies to target, rules with root serve local files and never use the proxy.
+#   - host: 'via-proxy.example.com'
+#     target: 'https://api.example.com'
+#     proxy_url: 'http://127.0.0.1:7890'
+#   # Path as target: the whole request path is the target URL, handy for reverse proxies like gh-proxy.
+#   # A request to /https://github.com/a/b.git is forwarded to https://github.com/a/b.git
+#   # allow_targets is optional. It supports exact domains and *.domain wildcards.
+#   # Omit it to allow any target; an empty list blocks every target.
+#   - host: 'gh-proxy.example.com'
+#     target_from_path: true
+#     allow_targets:
+#       - 'github.com'
+#       - '*.githubusercontent.com'
+#   # Serve a local directory as web root, mutually exclusive with target.
 #   - host: 'static.example.com'
 #     root:
 #       path: '/var/www/site'
-#   # 前端路由的单页应用：找不到文件时回退到 index.html
+#   # Single page application: fall back to index.html when the file is missing.
 #   - host: 'docs.example.com'
 #     root:
 #       path: '/var/www/docs'
 #       spa: true
-#   # 指定默认索引文件名（默认 index.html），访问目录时返回该文件
+#   # Custom default index file name (index.html by default), returned when accessing a directory.
 #   - host: 'home.example.com'
 #     root:
 #       path: '/var/www/site'
 #       index_file_name: 'home.html'
-#   # 找不到文件时返回指定的静态文件（相对 root.path 或绝对路径）
+#   # Return the given static file when the request file is missing (relative to root.path or absolute).
 #   - host: 'err.example.com'
 #     root:
 #       path: '/var/www/site'
 #       fallback: '404.html'
-#   # 找不到文件时直接返回状态码
+#   # Return a status code directly when the file is missing.
 #   - host: 'api-doc.example.com'
 #     root:
 #       path: '/var/www/doc'
 #       fallback_status: 404
 
-# HTTPS 按域名加载证书（类似 nginx 的 ssl_certificate）
-# cert/key 既可以写文件路径，也可以直接粘贴 PEM 内容
-# cert_list 里的 server_name 精确匹配 SNI 域名；未命中或客户端不带 SNI 时用默认那对
+# Load HTTPS certificates by domain, similar to nginx ssl_certificate.
+# cert and key accept either a file path or PEM content pasted inline.
+# server_name in cert_list matches the SNI domain exactly. Requests without SNI or without a match use the default pair.
 # https:
 #   open: false
 #   default_cert: '/etc/ssl/a/fullchain.pem'

@@ -1,4 +1,5 @@
-import axios, {AxiosResponse} from "axios";
+import {AxiosResponse} from "axios";
+import {HttpRequest} from "../../../common/node/http";
 import { HttpsProxyAgent } from "https-proxy-agent";
 import {ai_agentService, } from "./ai_agent.service";
 import {ai_agent_Item, ai_agent_item_dotenv, LLMRequestType} from "../../../common/req/filecat.ai.pojo";
@@ -24,14 +25,14 @@ function getProxyConfig(env: ai_agent_item_dotenv): Record<string, any> {
         return {
             httpAgent: agent,
             httpsAgent: agent,
-            proxy: false as const, // 防止 axios 走系统代理导致冲突
+            proxy: false as const, // 防止走系统代理导致冲突
         };
     }
     return {};
 }
 
 /**
- * 将 axios 响应包装成 fetch 风格的 Response 对象
+ * 将 HTTP 响应包装成 fetch 风格的 Response 对象
  */
 function toFetchResponse(axiosRes: AxiosResponse): Response {
     const body = typeof axiosRes.data === 'string'
@@ -197,7 +198,7 @@ async function sendPost(
 ): Promise<Response> {
     if (env?.proxy_url) {
         const proxyConfig = getProxyConfig(env);
-        const res = await axios({
+        const res = await HttpRequest.raw({
             url,
             method: "POST",
             headers,
@@ -205,7 +206,7 @@ async function sendPost(
             responseType: streamMode ? 'stream' : 'text',
             signal,
             ...proxyConfig
-        });
+        }, true); // 已按 env.proxy_url 单独配置，不再叠加全局代理
 
         if (streamMode) {
             const nodeStream = res.data;

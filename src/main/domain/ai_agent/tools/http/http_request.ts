@@ -1,6 +1,5 @@
-import axios from "axios";
-import { HttpsProxyAgent } from "https-proxy-agent";
 
+import {HttpRequest} from "../../../../../common/node/http";
 import {ai_agent_params_type} from "../ai_agent.tools";
 import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
 
@@ -84,7 +83,7 @@ export const http_request_tool = async (
         }
     }
 
-    // ---------- Axios 配置 ----------
+    // ---------- 请求配置 ----------
     const config: any = {
         url: u.toString(),
         method: method.toUpperCase(),
@@ -92,21 +91,15 @@ export const http_request_tool = async (
             "User-Agent": "ai-agent/1.0",
             ...headers
         },
-        timeout: timeout, // axios 的 timeout 覆盖整个请求流程
+        timeout: timeout, // timeout 覆盖整个请求流程
         data: body,
         responseType: 'text', // 强制获取文本，方便后续截断处理
         validateStatus: () => true // 允许所有状态码通过，方便由我们自己处理错误
     };
 
-    // 配置代理
-    if (proxy) {
-        const agent = new HttpsProxyAgent(proxy);
-        config.httpAgent = agent;
-        config.httpsAgent = agent;
-    }
-
     try {
-        const res = await axios(config);
+        // proxy 为 true 时走全局代理，false 时强制直连
+        const res = await HttpRequest.raw(config, !proxy);
 
         // ---------- 响应处理 ----------
         let text = typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
@@ -123,7 +116,7 @@ export const http_request_tool = async (
         }, null, 2);
 
     } catch (e: any) {
-        // Axios 错误处理 (如网络连接失败、超时等)
+        // 请求错误处理 (如网络连接失败、超时等)
         return JSON.stringify({
             error: e.message,
             code: e.code,

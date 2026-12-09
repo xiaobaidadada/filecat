@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { ai_rebot_item, ai_agent_Item, ai_agent_item_dotenv } from "../../../../common/req/filecat.ai.pojo";
 import { chatWithAI, resolveModelConfig } from "./types";
 

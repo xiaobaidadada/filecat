@@ -102,10 +102,9 @@ export function clear_view_state(kind: ViewStateKind, path: string): void {
     }
 }
 
-/** 清空浏览状态（Studio 退出时调用）。保留 last_file，下次刷新才能恢复上次打开的文件 */
+/** 清空浏览状态（Studio 退出时调用） */
 export function clear_all_view_state(): void {
-    const store = read_store();
-    write_store({states: {}, last_file: store.last_file});
+    write_store({states: {}});
 }
 
 

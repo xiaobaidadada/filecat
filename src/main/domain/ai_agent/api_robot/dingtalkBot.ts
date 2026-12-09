@@ -1,4 +1,4 @@
-import axios from 'axios';
+import {HttpRequest} from "../../../../common/node/http";
 import { ai_rebot_item, ai_agent_Item, ai_agent_item_dotenv } from "../../../../common/req/filecat.ai.pojo";
 import { chatWithAI, resolveModelConfig } from "./types";
 
@@ -91,10 +91,12 @@ export class DingTalkBotConnection {
         if (!sessionWebhook) { console.error('[DingTalk Bot] sessionWebhook 为空'); return; }
         try {
             const accessToken = await client.getAccessToken();
-            const result = await axios.post(sessionWebhook,
-                { msgtype: 'text', text: { content } },
-                { headers: { 'Content-Type': 'application/json', 'x-acs-dingtalk-access-token': accessToken } }
-            );
+            await HttpRequest.raw({
+                url: sessionWebhook,
+                method: 'post',
+                data: { msgtype: 'text', text: { content } },
+                headers: { 'Content-Type': 'application/json', 'x-acs-dingtalk-access-token': accessToken },
+            });
         } catch (err: any) {
             console.error('[DingTalk Bot] 回复消息失败:', err?.response?.data || err.message);
         }

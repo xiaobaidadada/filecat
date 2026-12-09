@@ -1,5 +1,5 @@
 import WebSocket from 'ws';
-import axios from 'axios';
+import {HttpRequest} from "../../../../common/node/http";
 import { ai_rebot_item, ai_agent_Item, ai_agent_item_dotenv } from "../../../../common/req/filecat.ai.pojo";
 import { chatWithAI, resolveModelConfig } from "./types";
 import {CommonUtil} from "../../../../common/common.util";
@@ -11,7 +11,9 @@ function get_token(accessToken: string) {
     return `QQBot ${accessToken}`;
 }
 async function get_gateway_url(accessToken: string) {
-    const res = await axios.get(`${QQ_BASE_URL}/gateway`, {
+    const res = await HttpRequest.raw({
+        url: `${QQ_BASE_URL}/gateway`,
+        method: 'get',
         headers: { Authorization: accessToken },
     });
     return res.data;
@@ -56,7 +58,11 @@ export class QQBotConnection {
                 return this.token_cache.access_token
             }
         }
-        const res = await axios.post('https://bots.qq.com/app/getAppAccessToken', { appId, clientSecret });
+        const res = await HttpRequest.raw({
+            url: 'https://bots.qq.com/app/getAppAccessToken',
+            method: 'post',
+            data: { appId, clientSecret },
+        });
         this.token_cache = {
             expires_in: parseInt(res.data.expires_in),
             access_token: get_token(res.data.access_token as string),
@@ -68,9 +74,12 @@ export class QQBotConnection {
     async sendC2CMessage(openid: string, content: string, msg_id: string) {
         try {
             const accessToken = await this.getAppAccessToken(this.config.appId,this.config.clientSecret)
-            await axios.post(`${QQ_BASE_URL}/v2/users/${openid}/messages`, {
-                content, msg_type: 0, msg_id,
-            }, { headers: { Authorization: accessToken, 'Content-Type': 'application/json' } });
+            await HttpRequest.raw({
+                url: `${QQ_BASE_URL}/v2/users/${openid}/messages`,
+                method: 'post',
+                data: { content, msg_type: 0, msg_id },
+                headers: { Authorization: accessToken, 'Content-Type': 'application/json' },
+            });
         } catch (err: any) {
             this.log('回复单聊消息失败',err?.message)
         }
@@ -79,9 +88,12 @@ export class QQBotConnection {
     async sendGroupMessage(groupOpenid: string, content: string, msg_id: string) {
         try {
             const accessToken = await this.getAppAccessToken(this.config.appId,this.config.clientSecret)
-            await axios.post(`${QQ_BASE_URL}/v2/groups/${groupOpenid}/messages`, {
-                content, msg_type: 0, msg_id,
-            }, { headers: { Authorization: accessToken, 'Content-Type': 'application/json' } });
+            await HttpRequest.raw({
+                url: `${QQ_BASE_URL}/v2/groups/${groupOpenid}/messages`,
+                method: 'post',
+                data: { content, msg_type: 0, msg_id },
+                headers: { Authorization: accessToken, 'Content-Type': 'application/json' },
+            });
         } catch (err: any) {
             this.log('回复群聊消息失败',err.message)
         }

@@ -4,7 +4,6 @@ import { aiAgentMemoryService } from "../ai_agent.memory";
 import { settingService } from "../../setting/setting.service";
 import { parse_yaml } from "../../../../common/node/yaml.util";
 import { chat_core, ChatOptions } from "../chat.core";
-import axios from "axios";
 
 /** 消息来源类型，各个机器人共用 */
 export type MessageSource = 'robot_qq' | 'robot_dingtalk' | 'robot_wecom' | 'robot_lark';

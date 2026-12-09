@@ -26,8 +26,18 @@ export class HttpRequest {
     return ;
   }
 
-  /** 构建 axios 配置，自动注入代理 agent */
-  private static build_config(config: AxiosRequestConfig): AxiosRequestConfig {
+  /**
+   * 构建 axios 配置，自动注入代理 agent。
+   * no_proxy 为 true 时跳过全局代理注入，用于内网/本机地址（如 WebDAV 挂载），
+   * 这类请求走全局代理会失败或绕远路。
+   */
+  private static build_config(config: AxiosRequestConfig, no_proxy = false): AxiosRequestConfig {
+    if (no_proxy) {
+      delete config.httpAgent;
+      delete config.httpsAgent;
+      config.proxy = false;
+      return config;
+    }
     const proxy = HttpRequest.get_proxy();
     if (proxy) {
       const Agent = HttpsProxyAgent;
@@ -37,6 +47,23 @@ export class HttpRequest {
       config.proxy = false; // 禁用 axios 内置代理，使用自定义 agent
     }
     return config;
+  }
+
+  /**
+   * 创建一个已注入全局代理的 axios 实例。
+   * 用于 WebDAV 这类需要挂拦截器、长期复用同一套 baseURL 的场景。
+   * 调用方拿到的实例已经具备统一代理能力，不用自己处理代理。
+   */
+  public static instance(config: AxiosRequestConfig = {}, no_proxy = false): import('axios').AxiosInstance {
+    return axios.create(HttpRequest.build_config({...config}, no_proxy));
+  }
+
+  /**
+   * 直接透传 axios 调用，仅用于必须完全掌控请求过程的场景（如 LLM 的 SSE 流式读取）。
+   * 仍会注入全局代理，其余配置原样交给 axios。
+   */
+  public static raw(config: AxiosRequestConfig, no_proxy = false): Promise<import('axios').AxiosResponse> {
+    return axios(HttpRequest.build_config({...config}, no_proxy));
   }
 
   /** POST 请求，isForm 为 true 时以 x-www-form-urlencoded 发送 */
@@ -90,6 +117,42 @@ export class HttpRequest {
       console.error(`[HttpRequest] send 失败: ${config.url}`, e?.message ?? e);
       return {status: 0, data: e?.message ?? String(e)};
     }
+  }
+
+  /**
+   * 发起请求并返回原始流式响应，用于代理转发这类需要边收边转发的场景。
+   *
+   * 与 send 的区别：
+   * 1. 返回的是 AxiosResponse，data 是未消费的 Readable 流，调用方可自行 pipe；
+   * 2. 不做状态码判断，4xx/5xx 也按正常响应返回，由调用方决定怎么处理；
+   * 3. 只有真正的网络错误（连不上、超时、DNS 失败）才 reject。
+   *
+   * 注意 validateStatus 必须放开，否则 axios 遇到 4xx/5xx 会直接抛错，代理转发就丢掉了原始状态码和响应体。
+   */
+  public static async stream(config: AxiosRequestConfig): Promise<import('axios').AxiosResponse> {
+    const merged = HttpRequest.build_config({
+      ...config,
+      responseType: 'stream',
+      validateStatus: () => true,
+      // 代理转发要原样透传错误体，不能让 axios 跟随重定向后丢掉原始 3xx 响应
+      maxRedirects: 0,
+    });
+    return axios(merged);
+  }
+
+  /**
+   * 发起请求并返回原始字节，用于把上游响应体原样转发给前端。
+   *
+   * validateStatus 放开的原因同 stream：4xx/5xx 的响应体同样要转发。
+   */
+  public static async buffer(config: AxiosRequestConfig): Promise<import('axios').AxiosResponse> {
+    const merged = HttpRequest.build_config({
+      ...config,
+      responseType: 'arraybuffer',
+      validateStatus: () => true,
+      maxRedirects: 0,
+    });
+    return axios(merged);
   }
 
   /** Range 分片大小（512KB），避免代理在长连接传输中断开 */
