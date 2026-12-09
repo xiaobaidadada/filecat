@@ -96,7 +96,8 @@ export function webPathJoin(...pathList) {
 }
 
 // 去掉字符串开头的所有 '/'
-function trimStart(str) {
+// 去掉字符串开头的所有 '/'
+export function trimStart(str) {
     let i = 0;
     while (i < str.length && str[i] === '/') {
         i++;
@@ -105,12 +106,40 @@ function trimStart(str) {
 }
 
 // 去掉字符串结尾的所有 '/'
-function trimEnd(str) {
+export function trimEnd(str) {
     let i = str.length;
     while (i > 0 && str[i - 1] === '/') {
         i--;
     }
     return str.slice(0, i);
+}
+
+// 确保目录路径以 '/' 结尾（空串仍返回空串）
+export function with_tail_slash(path: string) {
+    if (!path || path.endsWith("/")) {
+        return path;
+    }
+    return path + "/";
+}
+
+// 列出 dir 相对 base 的每一级祖先目录（都以 '/' 结尾），不含 base 自身
+// 例：dir_list_between("test/a/b/", "") => ["test/", "test/a/", "test/a/b/"]
+export function dir_list_between(dir: string, base: string) {
+    const target = with_tail_slash(dir);
+    const from = with_tail_slash(base);
+    if (!target.startsWith(from)) {
+        return [];
+    }
+    const result: string[] = [];
+    let cur = from;
+    for (const seg of target.slice(from.length).split("/")) {
+        if (!seg) {
+            continue;
+        }
+        cur += seg + "/";
+        result.push(cur);
+    }
+    return result;
 }
 
 // 简单合并路径

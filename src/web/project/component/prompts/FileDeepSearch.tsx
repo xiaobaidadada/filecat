@@ -34,6 +34,9 @@ export function FileDeepSearch(props: {
     search_types?: file_deep_search_type[],
     // 当前选中的文件路径。有值时后端只搜这些文件所在目录，不再用 base_path
     select_files?: string[],
+    // 传入后进入「宿主打开」模式：结果行只保留一个查看按钮，点击把结果交给宿主自己打开
+    // （Studio 用它在本页打开文件，而不是跳到文件列表）
+    on_open?: (item: file_deep_search_item) => void,
 }) {
     const {t} = useTranslation();
     const navigate = useNavigate();
@@ -304,19 +307,25 @@ export function FileDeepSearch(props: {
                             {item.lines && item.lines.length > 0 && <div className="file-deep-search__lines">
                                 {item.lines.map((l) => <div className="file-deep-search__line"
                                                           key={l.line}
-                                                          onClick={() => open_item(item)}>
+                                                          onClick={() => props.on_open ? props.on_open(item) : open_item(item)}>
                                     <span className="file-deep-search__line-no">{l.line}</span>
                                     <span className="file-deep-search__line-text">{l.text}</span>
                                 </div>)}
                             </div>}
                         </div>
                         <div className="file-deep-search__actions">
-                            <ActionButton icon={"open_in_new"} title={item.is_dir ? t("打开") : t("打开文件")}
-                                          onClick={() => open_item(item)}/>
-                            <ActionButton icon={"folder_open"} title={t("打开所在目录")}
-                                          onClick={() => jump(item)}/>
-                            {!item.is_dir && <ActionButton icon={"download"} title={t("下载")}
-                                                            onClick={() => download(item)}/>}
+                            {/* 宿主打开模式（Studio）：只给一个查看按钮，交给宿主在页内打开 */}
+                            {props.on_open
+                                ? <ActionButton icon={"visibility"} title={t("查看")}
+                                                onClick={() => props.on_open?.(item)}/>
+                                : <>
+                                    <ActionButton icon={"open_in_new"} title={item.is_dir ? t("打开") : t("打开文件")}
+                                                  onClick={() => open_item(item)}/>
+                                    <ActionButton icon={"folder_open"} title={t("打开所在目录")}
+                                                  onClick={() => jump(item)}/>
+                                    {!item.is_dir && <ActionButton icon={"download"} title={t("下载")}
+                                                                    onClick={() => download(item)}/>}
+                                </>}
                         </div>
                     </div>;
                 })}

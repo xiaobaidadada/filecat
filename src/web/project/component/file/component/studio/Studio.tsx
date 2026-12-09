@@ -1,11 +1,12 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {$stroe} from "../../../../util/store";
-import { useAtom } from 'jotai'; 
+import { useAtom, getDefaultStore } from 'jotai'; 
 import {ActionButton} from "../../../../../meta/component/Button";
 import Header from "../../../../../meta/component/Header";
 import {FolderTree} from "./Tree/FolderTree";
 import {fileHttp} from "../../../../util/config";
 import {get_last_name, getRouterAfter, getRouterPrePath, remove_router_tail} from "../../../../util/WebPath";
+import {dir_list_between, trimStart, with_tail_slash} from "../../../../../../common/ListUtil";
 import {RCode} from "../../../../../../common/Result.pojo";
 import {FileTree, FileTypeEnum} from "../../../../../../common/file.pojo";
 import {editor_data, use_auth_check} from "../../../../util/store.util";
@@ -32,6 +33,8 @@ import {
 } from "../../../../util/view_state";
 import {path_join} from "../../../../../../common/path_util";
 import {UserBaseInfo} from "../../../../../../common/req/user.req";
+import {file_deep_search_item} from "../../../../../../common/req/file.req";
+import {FileDeepSearch} from "../../../prompts/FileDeepSearch";
 // import Ace from "../Ace";
 
 
@@ -139,6 +142,7 @@ export default function Studio(props) {
     const [drag, setShellDrag] = useState(false);
     const [nav_width, set_nav_width] = useState(16);
     const [showPrompt, setShowPrompt] = useAtom($stroe.showPrompt);
+    const [, set_prompt_card] = useAtom($stroe.prompt_card);
     const {t} = useTranslation();
     const navigate = useNavigate();
 
@@ -280,7 +284,7 @@ export default function Studio(props) {
         if (!p) {
             return "";
         }
-        return p.endsWith("/") ? p : `${p}/`;
+        return with_tail_slash(p);
     })();
 
     /** 权限校验：AI 聊天页与右侧面板使用同一权限 */
@@ -411,7 +415,7 @@ export default function Studio(props) {
                 }
                 changed = true;
                 const moved = move_path(bare, old_base, new_base);
-                return p.endsWith("/") ? `${moved}/` : moved;
+                return p.endsWith("/") ? with_tail_slash(moved) : moved;
             });
             return changed ? next : prev;
         });
@@ -551,6 +555,70 @@ export default function Studio(props) {
             open_file(pojo,pre_path);
         }
     }
+
+    /**
+     * 展开左侧文件树到指定目录。
+     *
+     * expand_paths 里存的是以 / 结尾的目录完整路径，
+     * 所以要把从 studio 根到目标的每一级祖先都放进去，树才能逐层展开。
+     */
+    const expand_to = (dir: string) => {
+        const list = dir_list_between(dir, folder_path);
+        if (!list.length) return;
+        set_expand_paths(prev => {
+            const next = [...prev];
+            for (const p of list) {
+                if (!next.includes(p)) next.push(p);
+            }
+            return next;
+        });
+    };
+
+    /**
+     * 打开深度搜索弹窗。
+     *
+     * 与文件列表里的同一个组件，但传 on_open 让它只显示「查看」按钮，
+     * 点查看在本页把文件加载进 Studio，而不是跳去文件列表。
+     */
+    const open_deep_search = () => {
+        // 挂载目录的内容在远端，本机递归搜索扫不到；
+        // 但驱动能服务端搜索的（如百度网盘）仍可用，可用模式由挂载信息给出
+        const mount_info = getDefaultStore().get($stroe.current_mount);
+        if (mount_info && !mount_info.deep_search_types?.length) return;
+        const open_in_studio = (item: file_deep_search_item) => {
+            set_prompt_card({open: false});
+            // 搜索结果的 path 形如 /test/a.js，去掉开头的 / 才是 studio 里的相对路径
+            const rel = trimStart(item.path);
+            // 目录：切到该目录
+            if (item.is_dir) {
+                navigate(`${routerConfig.studio_page}/${encodeURIComponent(`/file/${remove_router_tail(rel)}`)}`);
+                return;
+            }
+            const do_open = () => {
+                // 展开文件所在的各级目录，树才能把这个文件显示出来并高亮
+                expand_to(remove_router_tail(rel));
+                load_file(item.name, rel);
+            };
+            if (have_update) {
+                set_confirm({
+                    open: true, handle: () => {
+                        set_confirm({open: false, handle: null});
+                        set_have_update(false);
+                        do_open();
+                    }, title: t("确定不保存就切换吗?")
+                });
+                return;
+            }
+            do_open();
+        };
+        set_prompt_card({
+            open: true,
+            title: t("深搜"),
+            context_div: <FileDeepSearch base_path={folder_path}
+                                          search_types={mount_info?.deep_search_types}
+                                          on_open={open_in_studio}/>,
+        });
+    };
 
     function file_save() {
         ace_api.current?.save();
@@ -713,6 +781,8 @@ export default function Studio(props) {
             {/* 左侧面板开关：任何编辑器下都能收起/展开，md 文件时里面是大纲+目录 */}
             <ActionButton title={"侧边栏"} icon={"list"} onClick={() => set_show_nav(v => !v)}
                           selected={show_nav}/>
+            {/* 深度搜索：与文件列表同一个弹窗，但结果只在本页打开 */}
+            <ActionButton title={t("深搜")} icon={"manage_search"} onClick={open_deep_search}/>
             {/* md 文件专属能力：与全屏 md 编辑器的 Header 保持一致 */}
             {is_md && [
                 <ActionButton key={"mode"} icon={md_api.current?.mode() === "source" ? "edit" : "code"}

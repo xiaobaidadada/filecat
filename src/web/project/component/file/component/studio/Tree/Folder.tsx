@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from "react";
 import {FileTree, FileTypeEnum} from "../../../../../../../common/file.pojo";
 import {getFileFormat} from "../../../../../../../common/FileMenuType";
+import {with_tail_slash} from "../../../../../../../common/ListUtil";
 import {Icon} from "../../../../../../meta/component/Button";
 
 export function Folder(props: FileTree & {
@@ -64,12 +65,11 @@ export function Folder(props: FileTree & {
                 setExpanded(want);
             }
         }, [props.expand_paths]);
-        // 由 expand_paths 初始展开时，子项还没加载，需要主动拉一次
         useEffect(() => {
             if (expanded && props.type === "folder" && props.click) {
                 props.click(props, set_children, props.pre_path);
             }
-        }, []);
+        }, [expanded]);
         return (
             <div className={"studio-item"}>
                 <div onClick={toggleExpansion} onContextMenu={(event) => {
@@ -101,9 +101,10 @@ export function Folder(props: FileTree & {
                         {children.map((child, index) => (
                             <React.Fragment key={index}>
                                 {<Folder type={child.type} size={child.size} click={props.click} onSelect={props.onSelect} name={child.name} key={index}
-                                         children={child.children} pre_path={`${props.pre_path}${child.name}${child.type===FileTypeEnum.folder ? "/":""}`}
+                                         children={child.children} pre_path={child.type === FileTypeEnum.folder ? with_tail_slash(`${props.pre_path}${child.name}`) : `${props.pre_path}${child.name}`}
                                          handleContextMenu={props.handleContextMenu}
                                          active_path={props.active_path}
+                                         expand_paths={props.expand_paths}
                                          fatherNowToggleExpansion={nowToggleExpansion}
                                          on_children_loaded={props.on_children_loaded}
                                 />}
