@@ -78,82 +78,6 @@ function to_size(value?: any): number {
     return Number.isNaN(n) ? 0 : n;
 }
 
-/**
- * 计算综合排序的分组序号，数字越小越靠前。
- *
- * 按 rules 顺序逐条判断，第一个「命中」的规则决定分组；
- * 大小规则本身不筛选文件，只影响组内顺序，因此不参与这里的分组。
- */
-function comprehensive_rank(item: FileItemData, rules: ComprehensiveSortRule[]): number {
-    const lower = item.name.toLowerCase();
-    const dot = lower.lastIndexOf(".");
-
-    // 已启用的分组规则保留原顺序，序号即优先级
-    const enabled = rules.filter(v => v.enable && is_group_rule(v.key));
-    for (let i = 0; i < enabled.length; i++) {
-        if (match_rule(enabled[i].key, item, lower, dot)) return i;
-    }
-    // 都不命中时排到最后
-    return enabled.length;
-}
-
-/** 分组类规则：能判断「文件是否属于这一类」；大小、时间规则不算 */
-function is_group_rule(key: ComprehensiveSortKey): boolean {
-    return key !== ComprehensiveSortKey.size_asc
-        && key !== ComprehensiveSortKey.size_desc
-        && key !== ComprehensiveSortKey.recent;
-}
-
-/** 判断单个文件是否命中某条分组规则 */
-function match_rule(key: ComprehensiveSortKey, item: FileItemData, lower: string, dot: number): boolean {
-    switch (key) {
-        case ComprehensiveSortKey.hidden:
-            return item.name.startsWith(".");
-        case ComprehensiveSortKey.common:
-            return COMMON_FILE_NAMES.has(lower) || (dot > 0 && COMMON_FILE_EXTS.has(lower.slice(dot)));
-        case ComprehensiveSortKey.ext:
-            // 有后缀就算命中，让同后缀的文件聚在一起
-            return dot > 0 && dot < lower.length - 1;
-        default:
-            return false;
-    }
-}
-
-/**
- * 按 rules 顺序取第一条生效的大小规则，返回比较方向；没有则返回 0。
- * 方向为 1 表示小的在前，-1 表示大的在前。
- */
-function size_direction(rules: ComprehensiveSortRule[]): number {
-    for (const rule of rules) {
-        if (!rule.enable) continue;
-        if (rule.key === ComprehensiveSortKey.size_asc) return 1;
-        if (rule.key === ComprehensiveSortKey.size_desc) return -1;
-    }
-    return 0;
-}
-
-/**
- * 取第一条生效的排序信号（大小或时间），排在前面时整份列表不再分组。
- *
- * 返回 "size" 表示先按大小排，"time" 表示先按修改时间排，null 表示不提前。
- */
-function first_sort_signal(rules: ComprehensiveSortRule[]): "size" | "time" | null {
-    for (const rule of rules) {
-        if (!rule.enable) continue;
-        // 遇到分组规则说明用户希望先分组，后续排序信号只在组内生效
-        if (is_group_rule(rule.key)) return null;
-        if (rule.key === ComprehensiveSortKey.size_asc
-            || rule.key === ComprehensiveSortKey.size_desc) return "size";
-        if (rule.key === ComprehensiveSortKey.recent) return "time";
-    }
-    return null;
-}
-
-/** 时间排序是否启用（启用后组内按修改时间从新到旧） */
-function time_enabled(rules: ComprehensiveSortRule[]): boolean {
-    return rules.some(v => v.enable && v.key === ComprehensiveSortKey.recent);
-}
-
 /** 按名称比较，用本地化规则让中文按拼音、英文按字母 */
 function compare_name(a: FileItemData, b: FileItemData): number {
     return a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: "base"});
@@ -165,9 +89,41 @@ function ext_of(name: string): string {
     return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 }
 
-/** 比较两个文件的大小，dir 为比较方向 */
-function compare_size(a: FileItemData, b: FileItemData, dir: number): number {
-    return (to_size(a.size) - to_size(b.size)) * dir;
+/** 单条规则的排序键：同组返回 0，不同组按返回值升序 */
+function rule_key(key: ComprehensiveSortKey, item: FileItemData): string | number {
+    const lower = item.name.toLowerCase();
+    const dot = lower.lastIndexOf(".");
+    switch (key) {
+        case ComprehensiveSortKey.recent:
+            return -to_time(item.mtime);
+        case ComprehensiveSortKey.size_asc:
+            return to_size(item.size);
+        case ComprehensiveSortKey.size_desc:
+            return -to_size(item.size);
+        case ComprehensiveSortKey.hidden:
+            return item.name.startsWith(".") ? 0 : 1;
+        case ComprehensiveSortKey.common:
+            return COMMON_FILE_NAMES.has(lower) || (dot > 0 && COMMON_FILE_EXTS.has(lower.slice(dot))) ? 0 : 1;
+        case ComprehensiveSortKey.ext:
+            return ext_of(item.name);
+        default:
+            return 0;
+    }
+}
+
+/** 按 rules 从上到下的顺序逐条重排：从最后一条开始，每条都对同一批数据排一次 */
+function sort_by_rules<T extends FileItemData>(list: T[], rules: ComprehensiveSortRule[]): T[] {
+    const enabled = rules.filter(v => v.enable);
+    for (let i = enabled.length - 1; i >= 0; i--) {
+        const key = enabled[i].key;
+        list.sort((a, b) => {
+            const ka = rule_key(key, a);
+            const kb = rule_key(key, b);
+            if (typeof ka === "number" && typeof kb === "number") return ka - kb;
+            return String(ka).localeCompare(String(kb), undefined, {numeric: true, sensitivity: "base"});
+        });
+    }
+    return list;
 }
 
 export function file_sort(data: GetFilePojo, type: DirListShowTypeEmum, sort_rules?: ComprehensiveSortRule[]) {
@@ -194,43 +150,8 @@ export function file_sort(data: GetFilePojo, type: DirListShowTypeEmum, sort_rul
             break;
         case DirListShowTypeEmum.comprehensive: {
             const rules = sort_rules ?? COMPREHENSIVE_SORT_DEFAULT;
-            // 后缀排序开启时才按后缀二次分组，否则同组内仍按名字
-            const ext_enabled = rules.some(v => v.enable && v.key === ComprehensiveSortKey.ext);
-            const size_dir = size_direction(rules);
-            const by_time = time_enabled(rules);
-            // 第一条排序信号排在分组规则之前时，整份列表直接按它排，不再分组
-            const signal = first_sort_signal(rules);
-            const compare = (a: FileItemData, b: FileItemData) => {
-                if (signal === "size") {
-                    const by_size = compare_size(a, b, size_dir);
-                    if (by_size !== 0) return by_size;
-                    return compare_name(a, b);
-                }
-                if (signal === "time") {
-                    const by_time_val = to_time(b.mtime) - to_time(a.mtime);
-                    if (by_time_val !== 0) return by_time_val;
-                    return compare_name(a, b);
-                }
-                const diff = comprehensive_rank(a, rules) - comprehensive_rank(b, rules);
-                if (diff !== 0) return diff;
-                // 分组之后，同一组内先按修改时间从新到旧
-                if (by_time) {
-                    const by_time_val = to_time(b.mtime) - to_time(a.mtime);
-                    if (by_time_val !== 0) return by_time_val;
-                }
-                // 再按大小规则排序
-                if (size_dir !== 0) {
-                    const by_size = compare_size(a, b, size_dir);
-                    if (by_size !== 0) return by_size;
-                }
-                if (ext_enabled) {
-                    const by_ext = ext_of(a.name).localeCompare(ext_of(b.name));
-                    if (by_ext !== 0) return by_ext;
-                }
-                return compare_name(a, b);
-            };
-            if (data.files) data.files.sort(compare);
-            if (data.folders) data.folders.sort(compare);
+            if (data.files) sort_by_rules(data.files, rules);
+            if (data.folders) sort_by_rules(data.folders, rules);
         }
             break;
         default:

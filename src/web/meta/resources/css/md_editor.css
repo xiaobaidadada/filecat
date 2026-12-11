@@ -216,6 +216,37 @@
     background: rgba(127, 127, 127, 0.25);
 }
 
+/* 移动端：大纲改成抽屉，滑出时覆盖正文，点遮罩收起。
+   PC 端保持原有的分栏 + 拖拽调宽行为不变。 */
+.md-editor-nav-overlay {
+    display: none;
+}
+
+@media (max-width: 736px) {
+    .md-outline-panel {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1001;
+        width: 16em !important;
+        max-width: 85%;
+        box-shadow: 0 0 0.6em rgba(0, 0, 0, 0.15);
+    }
+
+    /* 抽屉覆盖在正文上，不需要拖拽分隔条 */
+    .md-editor-divider {
+        display: none;
+    }
+
+    .md-editor-nav-overlay {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 1000;
+        background-color: rgba(0, 0, 0, 0.1);
+    }
+}
+
 /* 拖动期间的透明遮罩：铺满编辑区，防止指针进入 ProseMirror 后事件被抢走 */
 .md-editor-drag-overlay {
     position: absolute;

@@ -15,8 +15,9 @@ import {use_auth_check} from "../../util/store.util";
 import {UserAuth} from "../../../../common/req/user.req";
 
 let filter = ""
-let sortMem = false;
-let sortCpu = false;
+// 排序状态：key 为空表示不排序，asc 表示升序
+let sortKey: "mem" | "cpu" | "" = "";
+let sortAsc = false;
 export function Process(props) {
     const { t } = useTranslation();
 
@@ -24,14 +25,28 @@ export function Process(props) {
     const [optRow, setOptRow] = useState([]);
     const [count, setCount] = useState(0);
     const [filterKey,setFilterKey] = useState("");
-    const [headers, setHeaders] = useState(["pid", t("名字"),t("创建用户"),
-        (<span>{t("内存")}<ActionButton icon={"sort"} title={t("升序")}  onClick={()=>{
-            sortMem=!sortMem;
-        }}/></span>)
-        ,(<span>cpu%<ActionButton icon={"sort"} title={t("升序")}  onClick={()=>{
-            sortCpu=!sortCpu;
-        }}/></span>),
-        t("选择"),]);
+    // 触发重排的版本号，点击排序按钮时自增
+    const [sortVersion, setSortVersion] = useState(0);
+    // 记录原始数据，排序在本地进行，不需要等下一次推送
+    const [rawRows, setRawRows] = useState<any[]>([]);
+
+    /** 点击排序按钮：同列切换升降序，不同列切到新列并默认降序 */
+    const toggleSort = (key: "mem" | "cpu") => {
+        if (sortKey === key) {
+            sortAsc = !sortAsc;
+        } else {
+            sortKey = key;
+            sortAsc = false;
+        }
+        setSortVersion(v => v + 1);
+    };
+
+    const sortBtn = (key: "mem" | "cpu") => (
+        <ActionButton icon={"sort"}
+                      title={sortKey === key ? (sortAsc ? t("升序") : t("降序")) : t("sort")}
+                      onClick={() => toggleSort(key)}/>
+    );
+
     const {check_user_auth} = use_auth_check();
 
     const init = async () => {
@@ -55,23 +70,8 @@ export function Process(props) {
             } else {
                 renders.push(...wsData.context);
             }
-            if (sortMem) {
-                sort(renders,(v)=>v[3],false)
-            }
-            if (sortCpu) {
-                sort(renders,(v)=>v[4],false)
-            }
-            const displayRows = renders.map((row) => {
-                const nextRow = row.map((cell, index2) => (
-                    <TextTip context={index2 === 3 ? formatFileSize(cell) : cell}/>
-                ));
-                nextRow.push(<ActionButton icon={"place"} title={t("选中")} onClick={() => {
-                    setOptRow(nextRow);
-                }}/>);
-                return nextRow;
-            });
+            setRawRows(renders);
             setCount(renders.length)
-            setRows(displayRows)
         })
     }
     useEffect(() => {
@@ -91,6 +91,32 @@ export function Process(props) {
     useEffect(() => {
         filter = filterKey;
     }, [filterKey]);
+
+    // 排序 + 构建渲染行；rawRows、排序状态变化时重算
+    useEffect(() => {
+        const renders = rawRows.slice();
+        if (sortKey) {
+            // 内存是字节数，cpu 是字符串，统一转数字比较
+            const colIdx = sortKey === "mem" ? 3 : 4;
+            sort(renders, (v) => Number(v[colIdx]) || 0, sortAsc);
+        }
+        const displayRows = renders.map((row) => {
+            const nextRow = row.map((cell, index2) => (
+                <TextTip context={index2 === 3 ? formatFileSize(cell) : cell}/>
+            ));
+            nextRow.push(<ActionButton icon={"place"} title={t("选中")} onClick={() => {
+                setOptRow(nextRow);
+            }}/>);
+            return nextRow;
+        });
+        setRows(displayRows);
+    }, [rawRows, sortVersion]);
+
+    const headers = ["pid", t("名字"), t("创建用户"),
+        (<span>{t("内存")}{sortBtn("mem")}</span>),
+        (<span>cpu%{sortBtn("cpu")}</span>),
+        t("选择")];
+
     const close = () => {
         const obj = new WsData(CmdType.process_close);
         obj.context = {pid: optRow[0].props.context};

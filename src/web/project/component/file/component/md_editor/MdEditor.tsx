@@ -462,6 +462,9 @@ export default function MdEditor(props: {pane?: MdEditorPaneProps}) {
                             </div>
                         )}
                         {!pane_mode && show_outline && (
+                            <div className={"md-editor-nav-overlay"} onClick={() => set_show_outline(false)}/>
+                        )}
+                        {!pane_mode && show_outline && (
                             <div className={"md-editor-divider"} ref={divider_ref}
                                  onPointerDown={handle_pointer_down}
                                  onPointerUp={handle_pointer_up}/>

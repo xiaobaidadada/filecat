@@ -288,14 +288,14 @@
 .file-icons [aria-label$=".draw"] i
 { color: var(--icon-excalidraw) }
 
-/* Overrides */
+/* Overrides 因为文件的样式会影响到文件夹的 这里是还原文件夹的*/
 
 .file-icons [data-dir=true] i { color: var(--icon-blue) }
-.file-icons [data-dir=true] i::before { content: 'folder' }
+.file-icons [data-dir=true] i::before { content: 'folder'; font-family: "Material Icons" }
 
 /* 挂载目录：把文件夹图案换成云朵，颜色取该挂载自己的标识色（--mount-color），没有时退回默认蓝 */
 .file-icons [data-mount="true"] i { color: var(--mount-color, var(--icon-blue)) }
-.file-icons [data-mount="true"] i::before { content: 'cloud' }
+.file-icons [data-mount="true"] i::before { content: 'cloud'; font-family: "Material Icons" }
 
 
 

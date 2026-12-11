@@ -3075,10 +3075,14 @@ export class FileService  {
         return this.go_forward_log(pojo, file_path);
     }
 
-    file_change_watcher_map = new Map<string,string>();
+    file_change_watcher_map = new Map<string,any>();
 
 
     log_viewer_watch_cancel(data: WsData<LogViewerPojo>) {
+        const watcher = this.file_change_watcher_map.get(data.wss.token)
+        if(watcher) {
+            watcher?.close?.();
+        }
         this.file_change_watcher_map.delete(data.wss.token)
     }
 
