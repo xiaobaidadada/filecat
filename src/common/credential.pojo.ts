@@ -114,6 +114,10 @@ export interface CredentialItem {
     tcp_client_num_id?: string;
     /** base_url of the remote FileCat (required when the remote has one, otherwise URLs mismatch) */
     tcp_base_url?: string;
+
+    // ========== Everything HTTP Server ==========
+    /** HTTP Server root, e.g. http://host:port */
+    everything_url?: string;
 }
 
 /**
@@ -132,7 +136,8 @@ export type CredentialType =
     | "s3"
     | "local"      // Local directory (directory links inside filecat)
     | "baidu"      // Baidu Netdisk (credential = app config, accounts in accounts)
-    | "tcp_proxy"; // TCP-proxy client (credential = client, remote accounts in accounts)
+    | "tcp_proxy"  // TCP-proxy client (credential = client, remote accounts in accounts)
+    | "everything"; // Everything HTTP Server (read-only search + file serving)
 
 /** Credential field descriptor (drives dynamic form rendering in the settings page) */
 export interface CredentialField {
@@ -230,7 +235,7 @@ export const CREDENTIAL_META_LIST: CredentialMeta[] = [
         type: "smb",
         name: "SMB / Windows share",
         fields: [
-            {key: "smb_server", label: "Host", type: "text", required: true, placeholder: "192.168.1.10 or nas.local"},
+            {key: "smb_server", label: "Host", type: "text", required: true, placeholder: "host or host.local"},
         ],
         accounts: true,
         account_key: "account_name",
@@ -307,6 +312,27 @@ export const CREDENTIAL_META_LIST: CredentialMeta[] = [
         account_key: "account_name",
         account_fields: [
             {key: "account_name", label: "Username", type: "text", required: true},
+            {key: "password", label: "Password", type: "password"},
+        ],
+    },
+    {
+        // Everything HTTP Server: read-only index search + file serving
+        type: "everything",
+        name: "Everything",
+        fields: [
+            {
+                key: "everything_url",
+                label: "HTTP Server",
+                type: "text",
+                required: true,
+                placeholder: "http://host:port",
+                tip: "Enable the HTTP Server in Everything and fill its address here",
+            },
+        ],
+        accounts: true,
+        account_key: "account_name",
+        account_fields: [
+            {key: "account_name", label: "Username", type: "text", tip: "Leave empty when the HTTP Server has no authentication"},
             {key: "password", label: "Password", type: "password"},
         ],
     },

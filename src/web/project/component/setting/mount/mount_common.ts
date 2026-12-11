@@ -67,6 +67,8 @@ export interface CredentialRow {
     // 内网穿透
     tcp_client_num_id?: string;
     tcp_base_url?: string;
+    // Everything HTTP Server
+    everything_url?: string;
 }
 
 /** 挂载记录 */
@@ -112,6 +114,7 @@ export const DRIVER_CREDENTIAL_TYPE: Record<string, string> = {
     baidu: "baidu",
     local: "local",
     tcp_proxy: "tcp_proxy",
+    everything: "everything",
 };
 
 /**
@@ -183,6 +186,7 @@ export const DRIVER_META_LIST: DriverMeta[] = [
     {type: "baidu", name: "Baidu Netdisk", has_root: true, location: "dir"},
     {type: "local", name: "Local directory", has_root: true, location: "local"},
     {type: "tcp_proxy", name: "Tunneled FileCat", has_root: true, location: "dir"},
+    {type: "everything", name: "Everything", has_root: false, location: "dir"},
 ];
 
 

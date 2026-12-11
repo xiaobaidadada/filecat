@@ -18,4 +18,5 @@ export const DRIVER_CREDENTIAL_TYPE: Record<string, CredentialType> = {
     [MountDriverType.baidu]: "baidu",
     [MountDriverType.local]: "local",
     [MountDriverType.tcp_proxy]: "tcp_proxy",
+    [MountDriverType.everything]: "everything",
 };

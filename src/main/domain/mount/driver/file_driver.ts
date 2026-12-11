@@ -45,6 +45,8 @@ export enum MountDriverType {
     baidu = "baidu",
     // 通过内网穿透客户端访问对端 FileCat，用它的 HTTP 接口做文件操作
     tcp_proxy = "tcp_proxy",
+    // Everything HTTP Server：搜索引擎 + 静态文件服务，本身不提供任何写操作
+    everything = "everything",
 }
 
 /**

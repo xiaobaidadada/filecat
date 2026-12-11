@@ -9,6 +9,7 @@ import {S3Driver, S3Config} from "./s3_driver";
 import {BaiduDriver, BaiduConfig} from "./baidu_driver";
 import {LocalDriver, LocalDriverConfig} from "./local_driver";
 import {TcpProxyDriver, TcpProxyDriverConfig} from "./tcp_proxy_driver";
+import {EverythingDriver, EverythingConfig} from "./everything_driver";
 
 /**
  * 驱动实例缓存。
@@ -35,7 +36,8 @@ export type DriverConfig =
     | {driver: MountDriverType.s3; config: S3Config}
     | {driver: MountDriverType.baidu; config: BaiduConfig}
     | {driver: MountDriverType.local; config: LocalDriverConfig}
-    | {driver: MountDriverType.tcp_proxy; config: TcpProxyDriverConfig};
+    | {driver: MountDriverType.tcp_proxy; config: TcpProxyDriverConfig}
+    | {driver: MountDriverType.everything; config: EverythingConfig};
 
 /** 取挂载自己的位置信息（root_dir），按驱动类型去掉首尾斜杠的规则不同 */
 function root_of(item: FileMountItem): string {
@@ -162,6 +164,15 @@ function build_config(item: FileMountItem, cred: CredentialItem): DriverConfig {
                     root,
                 },
             };
+        case MountDriverType.everything:
+            return {
+                driver: item.driver,
+                config: {
+                    url: cred.everything_url ?? "",
+                    username: account?.account_name,
+                    password: account?.password,
+                },
+            };
         default:
             throw new Error(`不支持的挂载类型：${item.driver}`);
     }
@@ -187,6 +198,8 @@ function create_driver(item: FileMountItem, cred: CredentialItem): FileDriver {
             return new LocalDriver(built.config);
         case MountDriverType.tcp_proxy:
             return new TcpProxyDriver(built.config);
+        case MountDriverType.everything:
+            return new EverythingDriver(built.config);
     }
 }
 
