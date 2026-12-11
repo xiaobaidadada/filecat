@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {FileTree, FileTreeList, FileTypeEnum} from "../../../../../common/file.pojo";
-import {FolderTree} from "../../file/component/studio/Tree/FolderTree";
+import {FolderTree} from "../../file/component/studio/Tree/PickerFolderTree";
 import {InputText} from "../../../../meta/component/Input";
 import {mountHttp} from "../../../util/config";
 

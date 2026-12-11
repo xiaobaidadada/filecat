@@ -1,118 +1,102 @@
-import React, {useEffect, useState} from "react";
+import React from "react";
 import {FileTree, FileTypeEnum} from "../../../../../../../common/file.pojo";
 import {getFileFormat} from "../../../../../../../common/FileMenuType";
 import {with_tail_slash} from "../../../../../../../common/ListUtil";
 import {Icon} from "../../../../../../meta/component/Button";
 
-export function Folder(props: FileTree & {
-    key: any,
-    pre_path: string,
-    /** 当前打开文件的完整路径，与本节点 pre_path 相等时高亮该行 */
+/** 一次渲染整棵已加载的树。节点不持有任何状态：展开集合与子项缓存都由外部 tree_state 提供，路径即身份。 */
+export function Folder(props: {
+    key?: React.Key,
+    item: FileTree,
+    /** 当前节点完整路径，目录带尾斜杠 */
+    path: string,
     active_path?: string,
-    click?: (pojo: FileTree, set_children: (list: FileTree[]) => void, pre_path: string) => Promise<void>,
-    /** 仅「选中」不负责展开，用于目录选择器等场景 */
-    onSelect?: (pojo: FileTree, set_children: (list: FileTree[]) => void, pre_path: string) => void,
-    handleContextMenu?: (event, name, path, isDir, toggleExpansion) => void
-    fatherNowToggleExpansion?:()=>void,
-    /** 重建后需要恢复展开的目录路径 */
-    expand_paths?: string[],
-    /** 子项加载完成后的上报，FolderTree 用它建立「路径 → 子项」缓存，供前端搜索使用 */
-    on_children_loaded?: (pre_path: string, list: FileTree[]) => void,
+    expanded: Record<string, boolean>,
+    loaded: Record<string, FileTree[]>,
+    /** 拖动经过的目录路径，用于高亮放置目标 */
+    drag_over: string,
+    onToggle: (item: FileTree, path: string) => void,
+    onOpen: (item: FileTree, path: string) => void,
+    onContextMenu: (event, name: string, path: string, isDir: boolean, item: FileTree) => void,
+    onDragStart: (event, item: FileTree, path: string) => void,
+    onDropOnDir: (target_dir: string) => void,
+    onDragOverDir: (target_dir: string) => void,
+    onDragEnd: () => void,
 }): React.JSX.Element {
-    {
-        // 这里的pre_path 是以/结尾的
-        const [expanded, setExpanded] = useState(() => Boolean(props.expand_paths?.includes(props.pre_path)));
-        const [children, setChildren] = useState<FileTree[]>([]);
-        const set_children = (list: FileTree[]) => {
-            setChildren(list);
-            props.on_children_loaded?.(props.pre_path, list);
-        }
-        const toggleExpansion = async () => {
+    const is_dir = props.item.type === FileTypeEnum.folder;
+    const is_open = is_dir && props.expanded[props.path] === true;
+    const child_list = props.loaded[props.path];
+    const is_drop_target = is_dir && props.drag_over === props.path;
 
-            if (props.type === "folder") {
-                if (!expanded && props.click && !children) {
-                    await props.click(props, set_children, props.pre_path);
-                }
-                setExpanded(!expanded);
-                // 目录选择器这类场景需要「点已展开的节点也算选中」
-                if (props.onSelect) {
-                    props.onSelect(props, set_children, props.pre_path);
-                }
-            } else {
-                if (props.click) {
-                    await props.click(props, set_children, props.pre_path);
-                }
-            }
-        };
-        const nowToggleExpansion = async (exec_fater_nowToggleExpansion = false) => {
-            if (props.type === "folder" && !exec_fater_nowToggleExpansion) {
-                await props.click(props, set_children, props.pre_path);
-            } else {
-                if(props.fatherNowToggleExpansion) {
-                    props.fatherNowToggleExpansion();
-                }
-            }
-        };
-
-        useEffect(() => {
-            setChildren(props.children);
-        }, [props.children]);
-        // 搜索时 expand_paths 会动态变化（把命中的目录自动展开），
-        // 但 expanded 原本只在初始化时读一次，这里同步一次。
-        useEffect(() => {
-            const want = Boolean(props.expand_paths?.includes(props.pre_path));
-            if (want !== expanded) {
-                setExpanded(want);
-            }
-        }, [props.expand_paths]);
-        useEffect(() => {
-            if (expanded && props.type === "folder" && props.click) {
-                props.click(props, set_children, props.pre_path);
-            }
-        }, [expanded]);
-        return (
-            <div className={"studio-item"}>
-                <div onClick={toggleExpansion} onContextMenu={(event) => {
-                    event.stopPropagation()
-                    event.nativeEvent.stopImmediatePropagation()
-                    if (props.handleContextMenu) {
-                        props.handleContextMenu(event, props.name, props.pre_path, props.type === FileTypeEnum.folder, nowToggleExpansion)
-                    }
-                }}
-                     className={`studio-item-title${props.active_path === props.pre_path ? " studio-item-title--active" : ""}`}>
-                    <i className={"material-icons studio-item-title-tag"} data-icon={(expanded ? 'arrow_drop_down' : 'arrow_right')}>{props.type == "file" ? "" : (expanded ? 'arrow_drop_down' : 'arrow_right')}</i>
-                    {/*<i className={"material-icons"}*/}
-                    {/*   aria-label={props.name}*/}
-                    {/*   file-type={props.type}>{props.type === "folder" ? "folder" : "text_snippet"}</i>*/}
-                    <span className={"file-icons"}>
-                        <span
-                            data-type={getFileFormat(props.name)}
-                            data-dir={props.type === "folder"}
-                            aria-label={props.name}
-                        >
-                           <Icon icon={''} aria_label={props.name} />
-                        </span>
-                    </span>
-
-                    <span className={"studio-item-name"}>{props.name}</span>
-                </div>
-                {expanded && children && (
-                    <div style={{marginLeft: 20}}>
-                        {children.map((child, index) => (
-                            <React.Fragment key={index}>
-                                {<Folder type={child.type} size={child.size} click={props.click} onSelect={props.onSelect} name={child.name} key={index}
-                                         children={child.children} pre_path={child.type === FileTypeEnum.folder ? with_tail_slash(`${props.pre_path}${child.name}`) : `${props.pre_path}${child.name}`}
-                                         handleContextMenu={props.handleContextMenu}
-                                         active_path={props.active_path}
-                                         expand_paths={props.expand_paths}
-                                         fatherNowToggleExpansion={nowToggleExpansion}
-                                         on_children_loaded={props.on_children_loaded}
-                                />}
-                            </React.Fragment>
-                        ))}
-                    </div>
-                )}
+    return <div className={"studio-item" + (is_drop_target ? " studio-item--drop" : "")}>
+        <div className={`studio-item-title${props.active_path === props.path ? " studio-item-title--active" : ""}`}
+             draggable={true}
+             onDragStart={(e) => props.onDragStart(e, props.item, props.path)}
+             onDragEnd={props.onDragEnd}
+             onDragOver={(e) => {
+                 if (!is_dir) return;
+                 e.preventDefault();
+                 e.stopPropagation();
+                 e.dataTransfer.dropEffect = "move";
+                 props.onDragOverDir(props.path);
+             }}
+             onDragLeave={(e) => {
+                 if (!is_dir) return;
+                 props.onDragOverDir("");
+             }}
+             onDrop={(e) => {
+                 if (!is_dir) return;
+                 e.preventDefault();
+                 e.stopPropagation();
+                 props.onDropOnDir(props.path);
+             }}
+             onClick={() => {
+                 if (is_dir) {
+                     props.onToggle(props.item, props.path);
+                 } else {
+                     props.onOpen(props.item, props.path);
+                 }
+             }}
+             onContextMenu={(event) => {
+                 event.stopPropagation();
+                 event.nativeEvent.stopImmediatePropagation();
+                 props.onContextMenu(event, props.item.name, props.path, is_dir, props.item);
+             }}>
+            <i className={"material-icons studio-item-title-tag"}
+               data-icon={is_dir ? (is_open ? 'arrow_drop_down' : 'arrow_right') : ''}>
+                {is_dir ? (is_open ? 'arrow_drop_down' : 'arrow_right') : ''}
+            </i>
+            <span className={"file-icons"}>
+                <span
+                    data-type={getFileFormat(props.item.name)}
+                    data-dir={is_dir}
+                    aria-label={props.item.name}
+                >
+                   <Icon icon={''} aria_label={props.item.name}/>
+                </span>
+            </span>
+            <span className={"studio-item-name"}>{props.item.name}</span>
+        </div>
+        {is_open && child_list && (
+            <div style={{marginLeft: 20}}>
+                {child_list.map((child) => {
+                    const child_path = child.type === FileTypeEnum.folder
+                        ? with_tail_slash(`${props.path}${child.name}`)
+                        : `${props.path}${child.name}`;
+                    return <Folder key={child_path} item={child} path={child_path}
+                                   active_path={props.active_path}
+                                   expanded={props.expanded}
+                                   loaded={props.loaded}
+                                   drag_over={props.drag_over}
+                                   onToggle={props.onToggle}
+                                   onOpen={props.onOpen}
+                                   onContextMenu={props.onContextMenu}
+                                   onDragStart={props.onDragStart}
+                                   onDropOnDir={props.onDropOnDir}
+                                   onDragOverDir={props.onDragOverDir}
+                                   onDragEnd={props.onDragEnd}/>;
+                })}
             </div>
-        );
-    }
+        )}
+    </div>;
 }

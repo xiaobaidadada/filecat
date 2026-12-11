@@ -162,6 +162,13 @@
     border-radius: 2px;
 }
 
+/* 拖动经过的目录：提示这里是放置目标；同样需要 !important 覆盖主题背景 */
+.studio-nav .studio-item--drop > .studio-item-title {
+    outline: 1px dashed var(--icon-blue);
+    border-radius: 2px;
+    background: var(--primary-light, #d2e3fc) !important;
+}
+
 .studio-item-title-tag {
     width: 1.5rem;
 }

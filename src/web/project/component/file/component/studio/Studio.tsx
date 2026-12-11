@@ -1,9 +1,17 @@
-import React, {useCallback, useEffect, useRef, useState} from "react";
+import React, {useCallback, useEffect, useReducer, useRef, useState} from "react";
 import {$stroe} from "../../../../util/store";
 import { useAtom, getDefaultStore } from 'jotai'; 
 import {ActionButton} from "../../../../../meta/component/Button";
 import Header from "../../../../../meta/component/Header";
 import {FolderTree} from "./Tree/FolderTree";
+import {
+    dir_key,
+    empty_tree_state,
+    is_under as is_under_path,
+    move_path,
+    tree_reducer,
+    trim_slash
+} from "./Tree/tree_state";
 import {fileHttp} from "../../../../util/config";
 import {get_last_name, getRouterAfter, getRouterPrePath, remove_router_tail} from "../../../../util/WebPath";
 import {dir_list_between, trimStart, with_tail_slash} from "../../../../../../common/ListUtil";
@@ -117,16 +125,19 @@ type NavContent = "folder" | "outline";
 
 export default function Studio(props) {
     // const [studio, set_studio] = useAtom($stroe.studio);
-    const [list, set_list] = useState([]);
     const [pre_path, set_pre_path] = useState("")
     // const [editorValue, setEditorValue] = useState("");
     const [update, set_update] = useState<boolean>(false);
     // const [edit_model, set_edit_model] = useState("text");
     const [edit_filename, set_edit_filename] = useState({path: "", name: ""});
-    // 树的重建标记：重命名后子目录的 children 是内部 state，只能靠重建刷新
-    const [refresh_key, set_refresh_key] = useState(0);
-    // 已展开的目录，重建后恢复展开，避免改名后树被收起
-    const [expand_paths, set_expand_paths] = useState<string[]>([]);
+    // 树状态：根列表 + 展开集合 + 已加载子项，全部由 reducer 维护，路径即身份
+    const [tree, dispatch_tree] = useReducer(tree_reducer, empty_tree_state);
+    // 拖动经过的目录，用于高亮放置目标
+    const [drag_over, set_drag_over] = useState("");
+    // 上一次单独按下 Shift 的时间，用于识别双击
+    const shift_time_ref = useRef(0);
+    // 正在拖动的节点路径
+    const drag_source_ref = useRef("");
     const [edit_file_path, set_edit_file_path] = useState("");
     // 供 cache_view_state 在异步回调里读取最新值，避免闭包拿到旧路径
     const edit_file_path_ref = useRef("");
@@ -142,7 +153,7 @@ export default function Studio(props) {
     const [drag, setShellDrag] = useState(false);
     const [nav_width, set_nav_width] = useState(16);
     const [showPrompt, setShowPrompt] = useAtom($stroe.showPrompt);
-    const [, set_prompt_card] = useAtom($stroe.prompt_card);
+    const [prompt_card, set_prompt_card] = useAtom($stroe.prompt_card);
     const {t} = useTranslation();
     const navigate = useNavigate();
 
@@ -350,77 +361,83 @@ export default function Studio(props) {
         set_pre_path(p);
         const rsp = await fileHttp.post('studio/get/item', {path: p});
         if (rsp.code === RCode.Success) {
-            set_list(sort_items(rsp.data.list));
+            dispatch_tree({type: "root", list: sort_items(rsp.data.list)});
         }
     }
 
-    /** 判断 child 是否就是 base 或位于 base 之下 */
-    const is_under = (child: string, base: string) => {
-        return child === base || child.startsWith(base + "/");
+    /** 重新拉取某个目录；与 studio 根目录相同时刷新根列表 */
+    const reload_dir = async (dir: string) => {
+        const is_root = trim_slash(dir) === trim_slash(folder_path);
+        const rsp = await fileHttp.post('studio/get/item', {path: is_root ? folder_path : dir});
+        if (rsp.code !== RCode.Success) return;
+        const list = sort_items(rsp.data.list);
+        if (is_root) {
+            dispatch_tree({type: "root", list});
+        } else {
+            dispatch_tree({type: "children", path: dir, list});
+        }
     }
 
-    /** 去掉尾斜杠，统一成不带尾斜杠的写法，便于前缀比较与拼接 */
-    const trim_tail = (p: string) => {
-        return p.replace(/\/+$/, "");
-    }
-
-    /** 把 target 中位于 old_base 之下的部分，搬到 new_base 之下 */
-    const move_path = (target: string, old_base: string, new_base: string) => {
-        const sub = trim_tail(target).slice(trim_tail(old_base).length);
-        return trim_tail(new_base) + sub;
-    }
-
-    /**
-     * 重命名成功后的路径纠正。
-     * 树、编辑器数据源、URL 各自的路径状态相互独立，改名后必须一起搬移，
-     * 否则编辑器会继续指向已不存在的旧路径。
-     *
-     * old_path / new_path 来自树的 pre_path，可能带尾斜杠，一律先归一化再比较，
-     * 否则 "a/b/" 与 "a/b/c.md" 之间用 "a/b//" 做前缀判断会永远失败。
-     */
+    /** 重命名后的路径纠正：树、编辑器数据源、URL 三处路径状态一起搬 */
     const handle_renamed = (old_path: string, new_path: string) => {
-        const old_base = trim_tail(old_path);
-        const new_base = trim_tail(new_path);
+        const old_base = trim_slash(old_path);
+        const new_base = trim_slash(new_path);
+        const parent_dir = old_base.slice(0, old_base.lastIndexOf("/") + 1);
 
-        // 1. 编辑器打开的文件在改名范围内
-        if (edit_file_path && is_under(edit_file_path, old_base)) {
+        // 编辑器打开的文件在改名范围内
+        if (edit_file_path && is_under_path(edit_file_path, old_base)) {
             const next = move_path(edit_file_path, old_base, new_base);
             set_edit_file_path(next);
             set_edit_filename({path: next, name: get_last_name(next)});
-            // ref 是保存时实际读的路径，必须一起更新，否则保存仍指向旧路径
             edit_file_path_ref.current = next;
             edit_filename_ref.current = {path: next, name: get_last_name(next)};
-            // 记住的「上次打开文件」同样要搬移，否则刷新后会去打开旧路径并报错
             set_last_open_file(next);
         }
-        // 2. studio 当前所在目录在改名范围内，跳到新地址，由 URL 变化驱动重新加载
-        //    folder_path 指向目录时可能带尾斜杠，同样先归一化
-        const cur_dir = trim_tail(remove_router_tail(folder_path));
-        if (cur_dir && is_under(cur_dir, old_base)) {
+        // studio 当前所在目录在改名范围内，跳到新地址
+        const cur_dir = trim_slash(remove_router_tail(folder_path));
+        if (cur_dir && is_under_path(cur_dir, old_base)) {
             const next_dir = move_path(cur_dir, old_base, new_base);
-            // studio 的路径参数是完整的 /file/... 前端路径，整体 URI 编码
             navigate(`${routerConfig.studio_page}/${encodeURIComponent(`/file/${next_dir}`)}`, {replace: true});
             return;
         }
-        // 3. 只是同级子项改名，刷新列表即可
-        //    已展开的子目录有自己的 children state，只换父层 list 不会更新更深层的名字，
-        //    递增 key 让整棵树重建，子目录收起后按需重新展开
-        //    展开记录里存的还是旧路径，不搬移的话重建时会拿旧路径去请求，报「路径不存在」
-        set_expand_paths(prev => {
-            let changed = false;
-            const next = prev.map(p => {
-                const bare = trim_tail(p);
-                if (!is_under(bare, old_base)) {
-                    return p;
-                }
-                changed = true;
-                const moved = move_path(bare, old_base, new_base);
-                return p.endsWith("/") ? with_tail_slash(moved) : moved;
-            });
-            return changed ? next : prev;
+        // 树的展开集合与已加载缓存按前缀整体搬移，不需要重建整棵树
+        dispatch_tree({type: "move", old_base, new_base});
+        // 父目录列表里子项的 name 是旧的，重新拉一次
+        reload_dir(parent_dir);
+    }
+
+    /** 拖动节点到目标目录 */
+    const handle_drop = async (target_dir: string) => {
+        const source = drag_source_ref.current;
+        drag_source_ref.current = "";
+        set_drag_over("");
+        if (!source) return;
+        const source_bare = trim_slash(source);
+        if (source_bare === trim_slash(target_dir)) return;
+        // 目录不能拖进自己或自己的子目录
+        if (is_under_path(trim_slash(target_dir), source_bare)) return;
+        const source_parent = source_bare.slice(0, source_bare.lastIndexOf("/") + 1);
+        if (source_parent === target_dir) return;
+
+        const rsq = await fileHttp.post("cut", {files: [source_bare], to: target_dir});
+        if (rsq.code !== RCode.Success) return;
+
+        const new_base = `${target_dir}${get_last_name(source_bare)}`;
+        dispatch_tree({
+            type: "move",
+            old_base: source_bare,
+            new_base: source.endsWith("/") ? new_base + "/" : new_base
         });
-        set_refresh_key(k => k + 1);
-        get_item();
+        if (edit_file_path && is_under_path(edit_file_path, source_bare)) {
+            const next = move_path(edit_file_path, source_bare, new_base);
+            set_edit_file_path(next);
+            set_edit_filename({path: next, name: get_last_name(next)});
+            edit_file_path_ref.current = next;
+            edit_filename_ref.current = {path: next, name: get_last_name(next)};
+            set_last_open_file(next);
+        }
+        // 源目录与目标目录的子项都要重新拉
+        await Promise.all([reload_dir(source_parent), reload_dir(target_dir)]);
     }
     useEffect(() => {
         // setEditorValue("");
@@ -435,8 +452,8 @@ export default function Studio(props) {
         // if (!studio.folder_path) {
         //     return;
         // }
-        // 换目录后旧的展开记录不再适用
-        set_expand_paths([]);
+        // 换目录后旧的展开记录与已加载子项不再适用
+        dispatch_tree({type: "reset"});
         get_item();
         // 刷新页面后自动重新打开上次的文件（仅当它属于当前目录）
         auto_open_last_file();
@@ -532,27 +549,31 @@ export default function Studio(props) {
              load_file(pojo.name, pre_path);
         }
     }
-    const click = async (pojo: FileTree, set_children: (list: FileTree[]) => void, pre_path: string) => {
-        if (pojo.type === "folder") {
-            // 记住展开过的目录，树重建后据此恢复展开状态
-            set_expand_paths(prev => prev.includes(pre_path) ? prev : [...prev, pre_path]);
+    /** 点击文件：有未保存修改时先确认 */
+    const open_item = (pojo: FileTree, pre_path: string) => {
+        if (have_update) {
+            set_confirm({
+                open: true, handle: () => {
+                    set_confirm({open: false, handle: null});
+                    set_have_update(false);
+                    open_file(pojo, pre_path);
+                }, title: "确定不保存就切换吗?"
+            });
+            return;
+        }
+        open_file(pojo, pre_path);
+    }
+
+    /** 切换目录展开状态：展开前若子项没加载过就拉一次 */
+    const toggle_dir = async (pojo: FileTree, pre_path: string) => {
+        const key = dir_key(pre_path);
+        const opening = !tree.expanded[key];
+        dispatch_tree({type: "expand", path: pre_path, open: opening});
+        if (opening && !tree.loaded[key]) {
             const rsp = await fileHttp.post('studio/get/item', {path: `${pre_path}`});
             if (rsp.code === RCode.Success) {
-                set_children(sort_items(rsp.data.list));
+                dispatch_tree({type: "children", path: pre_path, list: sort_items(rsp.data.list)});
             }
-        } else {
-            // 点击文件
-            if (have_update) {
-                set_confirm({
-                    open: true, handle: () => {
-                        set_confirm({open: false, handle: null});
-                        set_have_update(false);
-                        open_file(pojo,pre_path);
-                    }, title: "确定不保存就切换吗?"
-                });
-                return;
-            }
-            open_file(pojo,pre_path);
         }
     }
 
@@ -564,14 +585,9 @@ export default function Studio(props) {
      */
     const expand_to = (dir: string) => {
         const list = dir_list_between(dir, folder_path);
-        if (!list.length) return;
-        set_expand_paths(prev => {
-            const next = [...prev];
-            for (const p of list) {
-                if (!next.includes(p)) next.push(p);
-            }
-            return next;
-        });
+        for (const p of list) {
+            dispatch_tree({type: "expand", path: p, open: true});
+        }
     };
 
     /**
@@ -581,6 +597,8 @@ export default function Studio(props) {
      * 点查看在本页把文件加载进 Studio，而不是跳去文件列表。
      */
     const open_deep_search = () => {
+        // 已经打开就不重复打开，避免连按 Shift 把搜索框内容重置
+        if (prompt_card.open) return;
         // 挂载目录的内容在远端，本机递归搜索扫不到；
         // 但驱动能服务端搜索的（如百度网盘）仍可用，可用模式由挂载信息给出
         const mount_info = getDefaultStore().get($stroe.current_mount);
@@ -653,6 +671,25 @@ export default function Studio(props) {
             if (have_update) {
                 file_save();
             }
+            return;
+        }
+        // 双击 Shift 打开深度搜索：两次独立按下间隔小于阈值才算
+        // 输入框里连按 Shift 是常规操作（切大小写），不拦截；
+        // Ace 的输入容器也是 textarea，但它只用来接管按键，Shift 在这里没有实际作用，需要放行
+        if (event.key === 'Shift' && !event.repeat) {
+            const target = event.target as HTMLElement;
+            const tag = target?.tagName;
+            const in_ace = Boolean(target?.classList?.contains('ace_text-input'));
+            if (!in_ace && (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable)) {
+                return;
+            }
+            const now = Date.now();
+            if (now - shift_time_ref.current < 400) {
+                shift_time_ref.current = 0;
+                open_deep_search();
+            } else {
+                shift_time_ref.current = now;
+            }
         }
     };
     useEffect(() => {
@@ -661,7 +698,7 @@ export default function Studio(props) {
         return () => {
             document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [have_update, is_md, is_draw, is_mind, is_timeline, is_excel, is_docx, is_pptx, is_csv]);
+    }, [have_update, is_md, is_draw, is_mind, is_timeline, is_excel, is_docx, is_pptx, is_csv, prompt_card.open]);
     const handleDrag = useCallback(lodash.throttle((event) => {
 
         const size = parseFloat(getComputedStyle(studio_nav_ref.current).fontSize);
@@ -715,7 +752,32 @@ export default function Studio(props) {
     const items_folder = [{r: t("创建文件"), v: "创建文件"},{r: t("创建目录"), v: "创建目录"},{r: t("重命名"), v: "重命名"},{r: t("删除"), v: "删除"}];
     const items_file = [{r: t("重命名"), v: "重命名"}, {r: t("删除"), v: "删除"}];
 
-    const handleContextMenu = (event, name, path, isDir, toggleExpansion) => {
+    /** 右键菜单里的「创建/删除」完成后同步树：v 为 true 表示刷新当前目录，false 表示无需处理 */
+    const now_toggle_expansion = (item: FileTree, path: string, v?: boolean) => {
+        if (!v) return;
+        if (item.type === FileTypeEnum.folder) {
+            reload_dir(path);
+        } else {
+            get_item();
+        }
+    }
+
+    /** 拖起源节点：只记路径，真正搬移在 drop 时做 */
+    const handle_drag_start = (event, item: FileTree, path: string) => {
+        drag_source_ref.current = path;
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", path);
+    }
+
+    const handle_dragover_dir = (target_dir: string) => {
+        set_drag_over(target_dir);
+    }
+    const handle_drag_end = () => {
+        drag_source_ref.current = "";
+        set_drag_over("");
+    }
+
+    const handleContextMenu = (event, name, path, isDir, item: FileTree) => {
         event.preventDefault();
         const pojo = new FileMenuData();
         pojo.path = path;
@@ -723,12 +785,9 @@ export default function Studio(props) {
         pojo.x = event.clientX;
         pojo.y = event.clientY;
         pojo.items = isDir ? items_folder : items_file;
-        if (toggleExpansion === get_item) {
-            pojo.items = pojo.items.slice(0,2);
-        }
         pojo.type = isDir ? FileTypeEnum.studio_folder : FileTypeEnum.studio_file;
-        const call = (v?:boolean) => {
-            toggleExpansion(v);
+        const call = (v?: boolean) => {
+            now_toggle_expansion(item, path, v);
         }
         pojo.textClick = (v) => {
             switch (v) {
@@ -822,7 +881,23 @@ export default function Studio(props) {
             <div className={"studio-nav"}
                  style={{display: show_nav ? undefined : "none", width: `${nav_width - 1}em`}}
                  onContextMenu={(event) => {
-                     handleContextMenu(event, edit_filename.name, folder_path, true, get_item)
+                     event.preventDefault();
+                     const pojo = new FileMenuData();
+                     pojo.path = folder_path;
+                     pojo.filename = edit_filename.name;
+                     pojo.x = event.clientX;
+                     pojo.y = event.clientY;
+                     pojo.items = items_folder.slice(0, 2);
+                     pojo.type = FileTypeEnum.studio_folder;
+                     pojo.textClick = (v) => {
+                         const call = () => get_item();
+                         if (v === "创建文件") {
+                             setShowPrompt({show: true, type: PromptEnum.FileNew, overlay: true, data: {dir: folder_path, call}});
+                         } else if (v === "创建目录") {
+                             setShowPrompt({show: true, type: PromptEnum.DirNew, overlay: true, data: {dir: folder_path, call}});
+                         }
+                     };
+                     setShowPrompt({show: true, type: PromptEnum.FileMenu, overlay: false, data: pojo});
                  }}
             >
                 {/* 大纲 / 目录：两个都保持挂载，用 display 切换显隐。
@@ -832,12 +907,26 @@ export default function Studio(props) {
                     <MdOutline items={outline_items} active_pos={outline_active}
                                on_click={(item) => md_api.current?.goto_heading(item)}/>
                 </div>
-                <div className={"studio-nav-folder"} style={{display: outline_on ? "none" : undefined}}>
-                    <React.Fragment key={refresh_key}>
-                        <FolderTree pre_path={pre_path} list={list} click={click} active_path={edit_file_path}
-                                    expand_paths={expand_paths}
-                                    handleContextMenu={handleContextMenu} fatherNowToggleExpansion={get_item}/>
-                    </React.Fragment>
+                <div className={"studio-nav-folder"} style={{display: outline_on ? "none" : undefined}}
+                     onDragOver={(e) => {
+                         if (e.target !== e.currentTarget) return;
+                         e.preventDefault();
+                         e.dataTransfer.dropEffect = "move";
+                     }}
+                     onDrop={(e) => {
+                         if (e.target !== e.currentTarget) return;
+                         e.preventDefault();
+                         handle_drop(folder_path);
+                     }}>
+                    <FolderTree pre_path={pre_path} root={tree.root}
+                                expanded={tree.expanded} loaded={tree.loaded}
+                                active_path={edit_file_path} drag_over={drag_over}
+                                onToggle={toggle_dir} onOpen={open_item}
+                                onContextMenu={handleContextMenu}
+                                onDragStart={handle_drag_start}
+                                onDropOnDir={handle_drop}
+                                onDragOverDir={handle_dragover_dir}
+                                onDragEnd={handle_drag_end}/>
                 </div>
                 {/* 底部切换：md 文件可以在大纲与目录之间切，其他文件没有大纲，不显示 */}
                 {is_md && (

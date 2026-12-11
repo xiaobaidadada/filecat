@@ -76,7 +76,7 @@ body.rtl .menu .wrapper {
     top: 100%;
     left: 50%;
     transform: translateX(-50%);
-    margin-top: 1.45em;
+    margin-top: .45em;
     font-size: .9em;
     font-weight: 400;
     line-height: 1.4;
