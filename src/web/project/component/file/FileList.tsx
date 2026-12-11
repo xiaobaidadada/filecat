@@ -239,12 +239,16 @@ export default function FileList() {
     const auto_open_preview = () => {
         const name = searchParams.get("preview_file_name");
         const mode = searchParams.get("preview_mode") as open_mode | null;
-        if (!name) return false;
+        if (!name) {
+            auto_preview_ref.current = null;
+            return false;
+        }
         const path = getRouterAfter('file', getRouterPath());
         // 同一目录下只自动打开一次：双击打开自身会写 url 参数，url 变化又会重新触发，
         // 但文件已经打开了，不能重复打开，也不能因此去请求列表
-        if (auto_preview_ref.current === path + name) return true;
-        auto_preview_ref.current = path + name;
+        const key = `${mode}|${path}${name}`;
+        if (auto_preview_ref.current === key) return true;
+        auto_preview_ref.current = key;
         const close = () => file_open(null);
         // md 与日志走各自的 atom，其余交给 click_file 按类型分派
         if (mode === "md") {

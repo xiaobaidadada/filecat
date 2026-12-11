@@ -178,10 +178,12 @@ export default function LogViewer(props) {
     const cancel_watch = () => {
         if (!open_watch) return;
         open_watch = false;
-        // ws.unConnect();
         set_tip(false)
+        req.context = '';
+        req.context_list = [];
+        req.context_position_list = [];
+        req.context_start_position_list = [];
         ws.sendData(CmdType.log_viewer_watch_cancel, req);
-        // console.log('取消实时监听')
     }
     const initTerminal = async () => {
 
@@ -309,6 +311,18 @@ export default function LogViewer(props) {
 
 
     const close = async () => {
+        if (open_watch) {
+            open_watch = false;
+            set_tip(false);
+            req.context = '';
+            req.context_list = [];
+            req.context_position_list = [];
+            req.context_start_position_list = [];
+            ws.sendData(CmdType.log_viewer_watch_cancel, req);
+        }
+        ws.removeMsg(CmdType.log_viewer_watch);
+        ws.removeMsg(CmdType.search_file_progress);
+        ws.removeMsg(CmdType.search_file_index);
         if (shellRef.current) {
             // shellRef.current.removeEventListener("scroll", handleScroll);
             shellRef.current.remove();

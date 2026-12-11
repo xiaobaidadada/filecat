@@ -44,6 +44,7 @@ import {sqliteQueryReq, sqliteQueryResult, file_deep_search_req, file_deep_searc
 import fg from "fast-glob";
 import {spawn, ChildProcess} from "child_process";
 import {resolve_rg_path} from "./ripgrep";
+import {fileWatchService} from "./file_watch.service";
 
 // 递归搜索的流句柄存在 wss.dataMap 里的 key，取消/断连时用它中止遍历
 const SEARCH_STREAM_KEY = "file_deep_search";
@@ -103,7 +104,6 @@ const archiver = require('archiver');
 const mime = require('mime-types');
 const Database = get_bin_dependency("better-sqlite3", false) as any;
 
-const chokidar = require('chokidar');
 const iconv = require('iconv-lite');
 
 // const encodings = [
@@ -3075,109 +3075,66 @@ export class FileService  {
         return this.go_forward_log(pojo, file_path);
     }
 
-    file_change_watcher_map = new Map<string,any>();
-
+    // ws id -> 取消订阅函数，一个连接可以同时监听多个文件
+    file_watch_unsub_map = new Map<string, () => void>();
 
     log_viewer_watch_cancel(data: WsData<LogViewerPojo>) {
-        const watcher = this.file_change_watcher_map.get(data.wss.token)
-        if(watcher) {
-            watcher?.close?.();
+        const pojo = data.context as LogViewerPojo;
+        const wss = data.wss as Wss;
+        const key = this.watch_key(wss.id, pojo.path);
+        const unsub = this.file_watch_unsub_map.get(key);
+        if (unsub) {
+            unsub();
+            this.file_watch_unsub_map.delete(key);
         }
-        this.file_change_watcher_map.delete(data.wss.token)
     }
 
-    // todo 多个文件复用同一个文件监听 做一个通用的函数 事件推送的形式
+    private watch_key(wss_id: string, file_path: string) {
+        return `${wss_id}|${file_path}`;
+    }
+
     log_viewer_watch(data: WsData<LogViewerPojo>) {
         const pojo = data.context as LogViewerPojo;
-        if (this.file_change_watcher_map.has(data.wss.token)) {
-            return;
-        }
-
         const wss = data.wss as Wss;
         pojo.context = "";
         pojo.context_list = [];
         pojo.context_position_list = [];
         pojo.context_start_position_list = [];
-        const root_path = settingService.getFileRootPath(data.wss.token);
+        const root_path = settingService.getFileRootPath(wss.token);
         let file_path = decodeURIComponent(pojo.path);
         if (!isAbsolutePath(file_path)) {
             file_path = path.join(root_path, file_path);
         }
-        userService.check_user_path(wss.token, file_path)
+        userService.check_user_path(wss.token, file_path);
         // 挂载目录拿不到文件变更事件（远端协议不推送），跳过实时监听，前端保持手动刷新
         if (resolve_local_path(file_path).match) {
             return;
         }
-        // 使用 chokidar 监控文件变化
-        let watcher = chokidar.watch(file_path, {
-            persistent: true,  // 持续监听
-            usePolling: true, // 使用事件驱动模式（默认是）
-            // interval: 100,     // 轮询间隔（如果启用了轮询模式）
-        });
-        this.file_change_watcher_map.set(data.wss.token, watcher);
-        wss.setClose(() => {
-            watcher.close();
-            this.file_change_watcher_map.delete(data.wss.token);
-        })
-        // 已读取的字节数
-        let bytesRead = pojo.max_size;
-        // 监听文件变化事件
-        watcher.on('change', (changedFilePath) => {
-            if (changedFilePath === file_path) {
-                if(!this.file_change_watcher_map.has(data.wss.token)) {
-                    watcher.close();
-                    return;
-                }
-                // 获取当前文件的状态
-                fs.stat(file_path, (err, stats) => {
-                    if (err) {
-                        console.error('Failed to get file stats:', err);
-                        watcher.close();
-                        this.file_change_watcher_map.delete(data.wss.token);
-                        return;
-                    }
-                    if (stats.size > bytesRead) {  // 文件变大
-                        // 文件变大，创建新的读取流
-                        const newStream = fs.createReadStream(file_path, {encoding: 'utf8', start: bytesRead});
-                        newStream.on('data', (chunk) => {
-                            const str = chunk.toString();
-                            let now_str_start = bytesRead;
-                            let next_str_start = bytesRead + chunk.length + 1; // todo +1?
-                            let index = 0;
-                            for (let i = 0; i < str.length; i++) {
-                                if (!/^\s$/.test(str[i])) {
-                                    // 不是空白字符
-                                    break;
-                                } else if (str[i] === '\n' && chunk.length - 1 > i) {
-                                    index = i + 1;
-                                    now_str_start = bytesRead + index;
-                                    next_str_start + index;
-                                    break;
-                                }
-                            }
-                            // send
-                            pojo.context_list.push(str.slice(index, chunk.length));
-                            pojo.context_start_position_list.push(now_str_start);
-                            pojo.context_position_list.push(next_str_start);
-                            pojo.max_size = bytesRead + chunk.length;
-                            const result = new WsData<SysPojo>(CmdType.log_viewer_watch);
-                            result.context = pojo;
-                            wss.sendData(result.encode());
-                            bytesRead += Buffer.byteLength(chunk, 'utf8'); // chunk 是字符串而不是字节流 所以要求实际长度一下
+        const key = this.watch_key(wss.id, pojo.path);
+        if (this.file_watch_unsub_map.has(key)) return;
 
-                            // init
-                            pojo.context_list = [];
-                            pojo.context_position_list = [];
-                            pojo.context_start_position_list = [];
-                        });
-                    }
-                });
-            }
+        const start_position = fileWatchService.offset_of(file_path) || pojo.max_size || 0;
+        let next_position = start_position;
+        const unsub = fileWatchService.subscribe(file_path, (_changed_path, buffer) => {
+            const text = this.convertToUtf8(buffer, pojo.encoding);
+            const start = next_position;
+            const end = start + buffer.length;
+            next_position = end;
+            pojo.context_list = [text];
+            pojo.context_start_position_list = [start];
+            pojo.context_position_list = [end];
+            pojo.max_size = end;
+            const result = new WsData<SysPojo>(CmdType.log_viewer_watch);
+            result.context = pojo;
+            wss.sendData(result.encode());
         });
-        // 监听错误
-        watcher.on('error', (error) => {
-            watcher.close();
-            this.file_change_watcher_map.delete(data.wss.token);
+        this.file_watch_unsub_map.set(key, unsub);
+        wss.setClose(() => {
+            const fn = this.file_watch_unsub_map.get(key);
+            if (fn) {
+                fn();
+                this.file_watch_unsub_map.delete(key);
+            }
         });
     }
 
