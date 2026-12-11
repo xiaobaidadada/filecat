@@ -352,7 +352,7 @@ export default function MountForm(props: Props) {
             <RemotePathPicker driver={value.driver} credential_id={value.credential_id}
                               account_id={value.account_id}
                               require_account={need_account} editable
-                              editable_placeholder={value.driver === "sftp" ? t("sftp_path_ph") : undefined}
+                              editable_placeholder={value.driver === "sftp" || value.driver === "ftp" ? t("sftp_path_ph") : undefined}
                               value={value.root_dir} onChange={(v) => onChange({...value, root_dir: v})}/>
         </InputRow>}
         <InputRow label={t("备注")} label_width={"6rem"}>

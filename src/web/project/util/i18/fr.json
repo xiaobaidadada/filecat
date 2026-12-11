@@ -1455,5 +1455,6 @@
   "取消说明": "Motif d’annulation",
   "添加为定时任务": "Comme tâche cron",
   "添加失败": "Échec de l'ajout",
-  "file_list_stat_info": "Infos d'état de la liste locale"
+  "file_list_stat_info": "Infos d'état de la liste locale",
+  "prtftp": "Accédez à un dossier d'un serveur FTP distant, avec FTPS explicite optionnel. Utile pour monter un stockage FTP ou des appareils anciens."
 }

@@ -3,6 +3,7 @@ import {FileMountItem} from "../mount.pojo";
 import {CredentialItem} from "../credential.pojo";
 import {WebdavDriver, WebdavConfig} from "./webdav_driver";
 import {SftpDriver, SftpConfig} from "./sftp_driver";
+import {FtpDriver, FtpConfig} from "./ftp_driver";
 import {SmbDriver, SmbConfig} from "./smb_driver";
 import {S3Driver, S3Config} from "./s3_driver";
 import {BaiduDriver, BaiduConfig} from "./baidu_driver";
@@ -29,6 +30,7 @@ function fingerprint(item: FileMountItem, cred: CredentialItem): string {
 export type DriverConfig =
     | {driver: MountDriverType.webdav; config: WebdavConfig}
     | {driver: MountDriverType.sftp; config: SftpConfig}
+    | {driver: MountDriverType.ftp; config: FtpConfig}
     | {driver: MountDriverType.smb; config: SmbConfig}
     | {driver: MountDriverType.s3; config: S3Config}
     | {driver: MountDriverType.baidu; config: BaiduConfig}
@@ -90,10 +92,21 @@ function build_config(item: FileMountItem, cred: CredentialItem): DriverConfig {
                     root,
                 },
             };
+        case MountDriverType.ftp:
+            return {
+                driver: item.driver,
+                config: {
+                    host: cred.ftp_host ?? "",
+                    port: cred.ftp_port,
+                    username: account?.account_name ?? "",
+                    password: account?.password,
+                    secure: cred.ftp_secure ? "1" : "",
+                    root,
+                },
+            };
         case MountDriverType.smb: {
             // 共享名是位置信息而不是认证信息，从 root_dir 的第一段取出
-            const [share, ...rest] = root.split("/");
-            return {
+            const [share, ...rest] = root.split("/");            return {
                 driver: item.driver,
                 config: {
                     server: cred.smb_server ?? "",
@@ -162,6 +175,8 @@ function create_driver(item: FileMountItem, cred: CredentialItem): FileDriver {
             return new WebdavDriver(built.config);
         case MountDriverType.sftp:
             return new SftpDriver(built.config);
+        case MountDriverType.ftp:
+            return new FtpDriver(built.config);
         case MountDriverType.smb:
             return new SmbDriver(built.config);
         case MountDriverType.s3:

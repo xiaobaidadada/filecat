@@ -12,6 +12,7 @@ export * from "../../../common/credential.pojo";
 export const DRIVER_CREDENTIAL_TYPE: Record<string, CredentialType> = {
     [MountDriverType.webdav]: "webdav",
     [MountDriverType.sftp]: "ssh",
+    [MountDriverType.ftp]: "ftp",
     [MountDriverType.smb]: "smb",
     [MountDriverType.s3]: "s3",
     [MountDriverType.baidu]: "baidu",

@@ -50,6 +50,10 @@ export interface CredentialRow {
     ssh_host?: string;
     ssh_port?: number;
     ssh_private_key?: string;
+    // FTP / FTPS
+    ftp_host?: string;
+    ftp_port?: number;
+    ftp_secure?: boolean;
     // SMB
     smb_server?: string;
     // S3
@@ -102,6 +106,7 @@ export interface DriverMeta {
 export const DRIVER_CREDENTIAL_TYPE: Record<string, string> = {
     webdav: "webdav",
     sftp: "ssh",
+    ftp: "ftp",
     smb: "smb",
     s3: "s3",
     baidu: "baidu",
@@ -172,6 +177,7 @@ export function mount_enable_options(t: (s: string) => string) {
 export const DRIVER_META_LIST: DriverMeta[] = [
     {type: "webdav", name: "WebDAV", has_root: true, location: "dir"},
     {type: "sftp", name: "SSH / SFTP", has_root: true, location: "dir"},
+    {type: "ftp", name: "FTP / FTPS", has_root: true, location: "dir"},
     {type: "smb", name: "SMB / Windows share", has_root: true, location: "share", location_label: "smb_share"},
     {type: "s3", name: "S3 compatible storage", has_root: true, location: "share", location_label: "s3_bucket"},
     {type: "baidu", name: "Baidu Netdisk", has_root: true, location: "dir"},

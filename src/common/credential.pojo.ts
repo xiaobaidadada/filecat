@@ -84,6 +84,14 @@ export interface CredentialItem {
     /** Private key content (PEM), alternative to account password */
     ssh_private_key?: string;
 
+    // ========== FTP / FTPS ==========
+    /** Hostname or IP */
+    ftp_host?: string;
+    /** Port, default 21 */
+    ftp_port?: number;
+    /** Use explicit TLS (FTPS) */
+    ftp_secure?: boolean;
+
     // ========== SMB / Windows share ==========
     /** Hostname or IP */
     smb_server?: string;
@@ -119,6 +127,7 @@ export interface CredentialItem {
 export type CredentialType =
     | "webdav"
     | "ssh"        // SSH / SFTP
+    | "ftp"        // FTP / FTPS
     | "smb"        // SMB / Windows share
     | "s3"
     | "local"      // Local directory (directory links inside filecat)
@@ -200,6 +209,21 @@ export const CREDENTIAL_META_LIST: CredentialMeta[] = [
             {key: "account_name", label: "Username", type: "text", required: true},
             {key: "password", label: "Password", type: "password", tip: "Can be left empty when a private key is set"},
             {key: "private_key", label: "Private key", type: "textarea", tip: "Takes precedence over the password when filled"},
+        ],
+    },
+    {
+        type: "ftp",
+        name: "FTP / FTPS",
+        fields: [
+            {key: "ftp_host", label: "Host", type: "text", required: true},
+            {key: "ftp_port", label: "Port", type: "text", placeholder: "Default 21"},
+            {key: "ftp_secure", label: "FTPS", type: "switch", tip: "Use explicit FTPS (AUTH TLS) for servers that require encrypted connections"},
+        ],
+        accounts: true,
+        account_key: "account_name",
+        account_fields: [
+            {key: "account_name", label: "Username", type: "text", tip: "Leave empty to log in as anonymous"},
+            {key: "password", label: "Password", type: "password"},
         ],
     },
     {

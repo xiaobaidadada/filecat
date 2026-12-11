@@ -1455,5 +1455,6 @@
   "取消说明": "Abbruchgrund",
   "添加为定时任务": "Als Cron-Job",
   "添加失败": "Hinzufügen fehlgeschlagen",
-  "file_list_stat_info": "Lokale Listenstatusinfo"
+  "file_list_stat_info": "Lokale Listenstatusinfo",
+  "prtftp": "Greift über FTP auf ein Verzeichnis eines entfernten Servers zu, optional mit explizitem FTPS. Ideal, um FTP-Speicher oder ältere Geräte einzuhängen."
 }

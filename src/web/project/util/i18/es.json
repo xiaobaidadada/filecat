@@ -1455,5 +1455,6 @@
   "取消说明": "Motivo de cancelación",
   "添加为定时任务": "Como tarea cron",
   "添加失败": "Error al añadir",
-  "file_list_stat_info": "Info de estado de la lista local"
+  "file_list_stat_info": "Info de estado de la lista local",
+  "prtftp": "Accede a un directorio de un servidor FTP remoto, con FTPS explícito opcional. Útil para montar almacenamiento FTP o dispositivos antiguos."
 }

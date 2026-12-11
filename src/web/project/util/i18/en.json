@@ -1459,5 +1459,6 @@
   "取消说明": "Cancel reason",
   "添加为定时任务": "Add as cron job",
   "添加失败": "Add failed",
-  "file_list_stat_info": "Local list status info"
+  "file_list_stat_info": "Local list status info",
+  "prtftp": "Access a directory on a remote FTP server, with optional explicit FTPS encryption. Useful for mounting FTP storage or legacy devices."
 }

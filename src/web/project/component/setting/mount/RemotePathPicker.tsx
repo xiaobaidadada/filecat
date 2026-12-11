@@ -42,17 +42,19 @@ export default function RemotePathPicker(props: {
     editable_placeholder?: string;
 }) {
     const {t} = useTranslation();
+    /** 远端目录型驱动（SFTP / FTP）的起始目录是服务器绝对路径语义 */
+    const absolute_root = props.driver === "sftp" || props.driver === "ftp";
     /** 根目录下的条目 */
     const [list, set_list] = useState<FileTreeList>([]);
     const [loading, set_loading] = useState(false);
 
     /**
-     * 去掉首尾斜杠。SFTP 的 root 允许以 / 开头表示服务器绝对路径，
+     * 去掉首尾斜杠。远端目录型驱动（SFTP / FTP）的 root 允许以 / 开头表示服务器绝对路径，
      * 那种情况只去尾部斜杠，前导的 / 必须留着（单独一个 / 就是根，不能被清成空串）。
      */
     const normalize = (p: string) => {
         const s = String(p ?? "").trim();
-        if (props.driver === "sftp") {
+        if (absolute_root) {
             const v = s.replace(/\/+$/g, "");
             return v === "" && s !== "" ? "/" : v;
         }
@@ -146,8 +148,8 @@ export default function RemotePathPicker(props: {
                                       handleInputChange={(v) => props.onChange(normalize(v))}/>}
         <div className={"rpp-head div-row"}>
             <span className={"rpp-label"}>{t("当前")}</span>
-            {/* SFTP 的值本身就是绝对路径，别的驱动是相对路径才需要补前导 / */}
-            <span className={"rpp-path"}>{props.driver === "sftp" ? (current || "/") : `/${current}`}</span>
+            {/* 远端目录型驱动（SFTP / FTP）的值本身就是绝对路径，别的驱动是相对路径才需要补前导 / */}
+            <span className={"rpp-path"}>{absolute_root ? (current || "/") : `/${current}`}</span>
             <button type={"button"} className={"rpp-reset"} onClick={() => props.onChange("")}>
                 {t("根目录")}
             </button>

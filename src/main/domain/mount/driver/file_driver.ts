@@ -39,6 +39,7 @@ export enum MountDriverType {
     local = "local",
     webdav = "webdav",
     sftp = "sftp",
+    ftp = "ftp",
     smb = "smb",
     s3 = "s3",
     baidu = "baidu",

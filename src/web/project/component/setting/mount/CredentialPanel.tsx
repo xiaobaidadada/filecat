@@ -77,6 +77,7 @@ export default function CredentialPanel() {
                     <ul>
                         <li><b>WebDAV</b>：{t("prtwbdv")}</li>
                         <li><b>SSH / SFTP</b>：{t("prtsftp")}</li>
+                        <li><b>FTP / FTPS</b>：{t("prtftp")}</li>
                         <li><b>S3 兼容对象存储</b>：{t("prt_s3")}</li>
                         <li><b>SMB</b>：{t("prt_smb")}</li>
                         <li><b>百度网盘</b>：{t("prt_bd")}</li>
@@ -384,6 +385,9 @@ export default function CredentialPanel() {
             ssh_host: item.ssh_host,
             ssh_port: item.ssh_port,
             ssh_private_key: item.ssh_private_key,
+            ftp_host: item.ftp_host,
+            ftp_port: item.ftp_port,
+            ftp_secure: item.ftp_secure,
             smb_server: item.smb_server,
             s3_endpoint: item.s3_endpoint,
             s3_region: item.s3_region,
@@ -684,9 +688,9 @@ export default function CredentialPanel() {
                         onChange={(v) => set_config({...config, [f.key]: v})}/>
             </InputRow>;
         }
-        // 开关字段
+        // 开关字段：标签是纯文案，不跟输入框对齐，宽度自适应避免把控件挤到下一行
         if (f.type === "switch") {
-            return <InputRow key={f.key} label={t(f.label)} label_width={"6rem"}>
+            return <InputRow key={f.key} label={t(f.label)}>
                 <Select value={value === true ? "on" : "off"}
                         options={[{title: t("开启"), value: "on"}, {title: t("关闭"), value: "off"}]}
                         onChange={(v) => set_config({...config, [f.key]: v === "on"})}/>
