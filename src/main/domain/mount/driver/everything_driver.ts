@@ -80,6 +80,8 @@ export class EverythingDriver implements FileDriver {
     };
 
     private readonly config: EverythingConfig;
+    /** A page load fires several requests in a row, so sockets are kept alive instead of reopened. */
+    private readonly agent: any;
 
     constructor(config: EverythingConfig) {
         const url = normalize_url(String(config?.url ?? ""));
@@ -90,6 +92,8 @@ export class EverythingDriver implements FileDriver {
             throw new Error("Everything 地址必须以 http:// 或 https:// 开头");
         }
         this.config = {...config, url};
+        const lib = url.toLowerCase().startsWith("https:") ? require("https") : require("http");
+        this.agent = new lib.Agent({keepAlive: true, maxSockets: 8});
     }
 
     /** 拼认证头，没配账号就不带（Everything 可以关闭认证） */
@@ -117,8 +121,8 @@ export class EverythingDriver implements FileDriver {
                 path: `${parsed.pathname}${parsed.search}`,
                 method: "GET",
                 headers: this.auth_headers(),
-                // 内网直连，不经过任何代理
-                agent: false,
+                // Direct connection on the internal network, no proxy. The shared agent keeps sockets alive.
+                agent: this.agent,
             }, (res: any) => {
                 if (res.statusCode === 401) {
                     res.resume();
@@ -176,7 +180,8 @@ export class EverythingDriver implements FileDriver {
             return "";
         }
         // 第一段是盘符（不带冒号）
-        const drive = segs.shift()!.toUpperCase() + ":";
+        const first = segs.shift()!;
+        const drive = first.endsWith(":") ? first.toUpperCase() : first.toUpperCase() + ":";
         return segs.length ? drive + "\\" + segs.join("\\") : drive + "\\";
     }
 
@@ -184,6 +189,22 @@ export class EverythingDriver implements FileDriver {
      * 磁盘绝对路径 → 挂载点内路径。
      * C:\Windows\a.txt → /C/Windows/a.txt
      */
+    /**
+     * Mount path to the URL path Everything serves that directory on.
+     * /C -> /C%3A, /C/Windows -> /C%3A/Windows
+     * A plain path request returns the direct children with size and mtime,
+     * which is exactly what a directory listing needs.
+     */
+    private to_url_path(path: string): string {
+        const disk = this.to_disk(path);
+        if (!disk) {
+            return "/";
+        }
+        const segs = disk.split("\\").filter(Boolean);
+        const drive = segs.shift() || "";
+        return "/" + [encodeURIComponent(drive), ...segs.map(encodeURIComponent)].join("/");
+    }
+
     private to_mount(disk_path: string): string {
         const s = String(disk_path ?? "").replace(/\\/g, "/");
         // 盘符的冒号去掉：C:/Windows/a.txt → /C/Windows/a.txt
@@ -220,41 +241,46 @@ export class EverythingDriver implements FileDriver {
             name: String(hit.name ?? ""),
             path: this.to_mount(full),
             is_dir,
-            size: is_dir ? undefined : Number(hit.size) || 0,
+            size: Number(hit.size) || 0,
             mtime: this.filetime_to_ms(hit.date_modified),
         }, getFileFormat);
     }
 
     /**
-     * 列目录。
-     * Everything 没有 list 接口，用 `parent:` 语法直接查该目录的直接子项 ——
-     * 用路径前缀搜会把所有层级的文件都搜出来，直接子项会被深层结果淹没。
+     * List a directory.
+     * Everything serves any path as a directory listing carrying size and mtime,
+     * so one request is enough; the mount root lists the drives instead.
      */
     async list(dir: string): Promise<FileItemData[]> {
-        // 挂载根：Everything 没有目录概念，根下就是各个盘符
-        if (norm_mount_path(dir) === "/") {
+        const normalized = norm_mount_path(dir);
+        if (normalized === "/") {
             return this.list_drives();
         }
-        const disk = this.to_disk(dir);
-        if (!disk) {
-            return this.list_drives();
-        }
-        // parent: 只匹配直接子项，引号让含空格的路径整体匹配
-        const data = await this.query(`parent:"${disk}"`, SEARCH_LIMIT);
+        const url_path = this.to_url_path(normalized);
+        const data = await this.request(`${url_path}?json=1`);
         const list = Array.isArray(data?.results) ? data.results : [];
         const out: FileItemData[] = [];
         const seen = new Set<string>();
         for (const hit of list) {
-            const item = this.hit_to_item(hit);
-            if (!item) {
+            const name = String(hit?.name ?? "");
+            if (!name) {
                 continue;
             }
-            const key = item.name.toLowerCase();
+            const key = name.toLowerCase();
             if (seen.has(key)) {
                 continue;
             }
             seen.add(key);
-            out.push(item);
+            const is_dir = String(hit?.type ?? "") !== "file";
+            // 盘符子项要去掉冒号，保持与 to_mount / list_drives 同一套路径风格
+            const seg = /^[A-Za-z]:$/.test(name) ? name.replace(/:$/, "") : name;
+            out.push(driver_item_to_file_item({
+                name,
+                path: norm_mount_path(`${normalized}/${seg}`),
+                is_dir,
+                size: Number(hit?.size) || 0,
+                mtime: this.filetime_to_ms(hit?.date_modified),
+            }, getFileFormat));
         }
         return out;
     }
@@ -264,21 +290,23 @@ export class EverythingDriver implements FileDriver {
      * Everything 索引的是所有盘，根目录就展示这些盘。
      */
     private async list_drives(): Promise<FileItemData[]> {
+        // Without a search Everything returns the drive roots directly, names already end with a backslash.
+        const data = await this.request("/?json=1");
+        const list = Array.isArray(data?.results) ? data.results : [];
         const out: FileItemData[] = [];
-        for (const letter of "CDEFGHIJKLMNOPQRSTUVWXYZ") {
-            try {
-                // parent: 查盘根的直接子项，有结果说明这个盘在索引里
-                const res = await this.query(`parent:"${letter}:\\"`, 1);
-                if ((Number(res?.totalResults) || 0) > 0) {
-                    out.push(driver_item_to_file_item({
-                        name: `${letter}:\\`,
-                        path: `/${letter}`,
-                        is_dir: true,
-                    }, getFileFormat));
-                }
-            } catch (e) {
-                // 单个盘探测失败不影响其它盘
+        for (const hit of list) {
+            const name = String(hit?.name ?? "");
+            const letter = name.replace(/[^A-Za-z]/g, "").toUpperCase();
+            if (letter.length !== 1) {
+                continue;
             }
+            out.push(driver_item_to_file_item({
+                name,
+                path: `/${letter}`,
+                is_dir: true,
+                size: Number(hit?.size) || 0,
+                mtime: this.filetime_to_ms(hit?.date_modified),
+            }, getFileFormat));
         }
         return out;
     }
@@ -319,14 +347,17 @@ export class EverythingDriver implements FileDriver {
     }
 
     async stat(path: string): Promise<FileItemData | null> {
-        if (norm_mount_path(path) === "/") {
+        const normalized = norm_mount_path(path);
+        if (normalized === "/") {
             return driver_item_to_file_item({name: "/", path: "/", is_dir: true}, getFileFormat);
         }
-        const hit = await this.find_one(this.to_disk(path));
-        if (!hit) {
-            return null;
-        }
-        return this.hit_to_item(hit);
+        // Everything answers a path request with the direct children of that directory,
+        // so the entry itself is looked up in its parent listing.
+        const cut = normalized.lastIndexOf("/");
+        const parent = cut > 0 ? normalized.slice(0, cut) : "/";
+        const name = normalized.slice(cut + 1).replace(/:$/, "").toLowerCase();
+        const siblings = await this.list(parent);
+        return siblings.find((item) => String(item.name).replace(/:$/, "").toLowerCase() === name) || null;
     }
 
     /**

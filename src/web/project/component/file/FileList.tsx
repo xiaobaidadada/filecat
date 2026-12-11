@@ -183,6 +183,8 @@ export default function FileList() {
             }
         }
         for (const folder of data.folders ?? []) {
+            folder.origin_size = folder.size;
+            folder.size = folder.size ?formatFileSize(folder.size): undefined;
             if(user_base_info.user_data.file_time_show_type === user_file_time_show_type.time) {
                 folder.show_mtime = folder.mtime ? formatDate(folder.mtime) : "";
             } else {
@@ -278,10 +280,16 @@ export default function FileList() {
             });
             return true;
         }
+        // preview_file_name 可能是「目录/文件名」形式的完整相对路径（搜索结果打开时就是这样），
+        // 这时直接用它，不要再拼当前目录
+        const full_path = name.includes("/") ? name : `${path}${name}`;
+        const file_name = name.slice(name.lastIndexOf("/") + 1);
         // text 只表示「用文本编辑器打开」，model 交给 Ace 按文件名推断，
         // 硬写成 "text" 会让 .js/.ts 等文件丢掉语法高亮
         click_file({
-            name, opt_shell: true, mode,
+            name: file_name, opt_shell: true, mode,
+            // web 路径统一用正斜杠，避免和 Windows 目录分隔符混在一起导致下载地址 404
+            file_path: full_path.replace(/\\/g, "/").replace(/^\/+/, ""),
             close,
         });
         return true;

@@ -573,10 +573,17 @@ export class FileService  {
         const wss = data.wss as Wss;
         try {
             const found = await driver.search(inner_path, k);
-            // 驱动的 path 是挂载点内相对路径，拼上 web_path 才是前端要的完整路径
+            // v.path 是挂载点内的完整路径，而 web_path 末尾多带了一段 inner_path，
+            // 先按路径段剥掉这段，得到挂载点的 web 路径，再拼 v.path 才不会出现盘符重复
+            const inner_segs = inner_path.split("/").filter(Boolean);
+            const web_segs = web_path.split("/").filter(Boolean);
+            if (inner_segs.length && web_segs.slice(-inner_segs.length).join("/") === inner_segs.join("/")) {
+                web_segs.splice(web_segs.length - inner_segs.length, inner_segs.length);
+            }
+            const mount_web = web_segs.join("/");
             const items: file_deep_search_item[] = found.map(v => ({
                 name: v.name,
-                path: ("/" + [web_path, v.path.replace(/^\/+/, "")].join("/")).replace(/\/+/g, "/"),
+                path: ("/" + [mount_web, v.path.replace(/^\/+/, "")].join("/")).replace(/\/+/g, "/"),
                 is_dir: v.type === FileTypeEnum.folder,
                 // 驱动搜索能直接拿到大小，本地扫描拿不到
                 size: v.size,

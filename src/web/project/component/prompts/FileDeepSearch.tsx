@@ -12,7 +12,8 @@ import {InputCheckbox, InputTextIcon} from "../../../meta/component/Input";
 import {ActionButton} from "../../../meta/component/Button";
 import {SearchExcludePanel} from "./SearchExcludePanel";
 import {SearchIgnoreSetting} from "./SearchIgnoreSetting";
-import {user_click_file} from "../file/FileUtil";
+import {get_open_mode_by_type, use_file_open, user_click_file} from "../file/FileUtil";
+import {getFileFormat} from "../../../../common/FileMenuType";
 import {fileHttp} from "../../util/config";
 import {formatFileSize} from "../../../../common/ValueUtil";
 
@@ -43,6 +44,7 @@ export function FileDeepSearch(props: {
     const [, set_prompt_card] = useAtom($stroe.prompt_card);
     const [user_base_info] = useAtom($stroe.user_base_info);
     const {click_file} = user_click_file();
+    const file_open = use_file_open();
     const [keyword, setKeyword] = useState("");
     // 可用搜索模式：调用方没指定就两种都给；只剩一种时默认用它
     const search_types = props.search_types ?? ["name", "content"];
@@ -203,20 +205,25 @@ export function FileDeepSearch(props: {
         navigate(routerConfig.file + target.split("/").map(encodeURIComponent).join("/"));
     };
 
-    // 点结果行的「打开」按钮：目录直接进入，文件交给统一的 click_file 打开
+    // 点结果行的「打开文件」按钮：交给统一的 click_file 打开
     // （由它按文件类型分派到文本/图片/md/表格等编辑器，和文件列表里双击完全一致）。
     const open_item = async (item: file_deep_search_item) => {
-        if (item.is_dir) {
-            return jump(item);
-        }
-        // click_file 用「当前页面路径 + 文件名」拼地址，命中文件不在当前目录时会拼错。
-        // 这里先跳到文件所在目录再打开，交给 click_file 走和文件列表完全一致的默认逻辑。
         const dir = item.path.slice(0, item.path.lastIndexOf("/") + 1) || "/";
+        const type = getFileFormat(item.name);
         close();
         navigate(routerConfig.file + dir.split("/").map(encodeURIComponent).join("/"));
-        // 等目录切换生效后再打开，否则 click_file 仍按旧路由拼路径
         await new Promise(r => setTimeout(r, 300));
-        await click_file({name: item.name, opt_shell: true});
+        await click_file({
+            name: item.name,
+            // 搜索结果本身就是完整 web 路径，直接用，避免依赖当前路由拼出错误地址
+            file_path: item.path.replace(/^\/+/, ""),
+            size: item.size,
+            mtime: (item as any).mtime,
+            opt_shell: true,
+            close: () => file_open(null),
+            // 写完整相对路径，刷新后才能从子目录恢复，而不是只有文件名
+            on_opened: () => file_open({name: item.path, mode: get_open_mode_by_type(type)!}),
+        });
     };
 
     // 下载：搜索结果的 path 以 / 开头（相对系统根目录），
@@ -319,8 +326,8 @@ export function FileDeepSearch(props: {
                                 ? <ActionButton icon={"visibility"} title={t("查看")}
                                                 onClick={() => props.on_open?.(item)}/>
                                 : <>
-                                    <ActionButton icon={"open_in_new"} title={item.is_dir ? t("打开") : t("打开文件")}
-                                                  onClick={() => open_item(item)}/>
+                                    {!item.is_dir && <ActionButton icon={"visibility"} title={t("打开文件")}
+                                                                  onClick={() => open_item(item)}/>}
                                     <ActionButton icon={"folder_open"} title={t("打开所在目录")}
                                                   onClick={() => jump(item)}/>
                                     {!item.is_dir && <ActionButton icon={"download"} title={t("下载")}
