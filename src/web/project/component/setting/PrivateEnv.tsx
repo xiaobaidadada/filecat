@@ -367,7 +367,7 @@ export function PrivateEnv() {
                             icon={"save"} title={t("保存")} onClick={save}/></div>}>
                         <Table headers={headers} rows={rows.map((item, index) => {
                             const new_list = [
-                                <div>{index}</div>,
+                                <>{index}</>,
                                 <InputText value={item.path} handleInputChange={(value) => {
                                     item.path = value;
                                 }} no_border={true}/>,

@@ -196,7 +196,7 @@ export default function MountPanel() {
 
     return (<Row>
         {/* 左侧：挂载列表 */}
-        <Column widthPer={50} maxWidth={"40rem"}>
+        <Column widthPer={60} maxWidth={"40rem"}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("网盘挂载")}</h2></span>}
                           rightTopCom={<div className={"div-row"}>
@@ -207,16 +207,17 @@ export default function MountPanel() {
 
                           </div>}>
                     <Table headers={[t("编号"),t("备注"), t("挂载类型"), t("凭据"), t("账号"), t("操作")]}
+                           cell_max_width_list={["", "5em", "5em", "5em", "5em", ""]}
                            rows={list.map((item,index) => {
                                const cred = creds.find(c => c.id === item.credential_id);
                                const acc = (cred?.accounts ?? []).find(a => a.id === item.account_id);
                                return [
-                                   <span>{index}</span>,
+                                   <>{index}</>,
                                    <TextTip context={item.note || "-"}/>,
-                                   <p>{driver_name(item.driver)}</p>,
+                                   <>{driver_name(item.driver)}</>,
                                    <TextTip context={cred ? cred.note : t("凭据已丢失")}/>,
                                    <TextTip context={item.account_id ? (acc ? (acc.note || acc.account_name || acc.nickname || acc.id) : t("账号已丢失")) : "-"}/>,
-                                   <div>
+                                   <div className="div-row">
                                        <ActionButton icon={"edit"} title={t("编辑")} onClick={() => edit(item)}/>
                                        <ActionButton icon={"delete"} title={t("删除")} onClick={() => del(item)}/>
                                    </div>,
@@ -227,7 +228,7 @@ export default function MountPanel() {
         </Column>
 
         {/* 右侧：添加/编辑面板 */}
-        <Column widthPer={50} maxWidth={"40rem"}>
+        <Column widthPer={40} maxWidth={"40rem"}>
             {editing && <Dashboard>
                 <Card self_title={<span className={" div-row "}>
                     <h2>{t(id ? "编辑" : "添加")}</h2></span>}

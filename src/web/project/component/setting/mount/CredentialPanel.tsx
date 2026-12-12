@@ -764,7 +764,7 @@ export default function CredentialPanel() {
                           </div>}>
                     <Table headers={[t("编号"), t("备注"), t("类型"), t("操作")]}
                            rows={list.map((item, index) => [
-                               <span>{index}</span>,
+                               <>{index}</>,
                                <TextTip context={item.note || "-"}/>,
                                <TextTip context={type_name(item.type)}/>,
                                <div>

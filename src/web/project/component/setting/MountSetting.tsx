@@ -1,6 +1,6 @@
 import React from "react";
 import {useTranslation} from "react-i18next";
-import {Column, Dashboard, Row} from "../../../meta/component/Dashboard";
+import {Column, Row} from "../../../meta/component/Dashboard";
 import {Card} from "../../../meta/component/Card";
 import {use_auth_check} from "../../util/store.util";
 import {UserAuth} from "../../../../common/req/user.req";
@@ -27,13 +27,7 @@ export function MountSetting() {
         </Row>);
     }
 
-    return (<Dashboard>
-        <Row>
-            <Column widthPer={100} maxWidth={"90rem"}>
-                <MountPanel/>
-            </Column>
-        </Row>
-    </Dashboard>);
+    return (<MountPanel/>);
 }
 
 export default MountSetting;

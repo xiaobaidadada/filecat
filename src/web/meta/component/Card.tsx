@@ -28,10 +28,9 @@ function CardComponent(props: CardProps, type: Type) {
         <div className={contextClass}>
             {props.children}
         </div>
-        <div className={"card-action card-action-bottom-right"}>
+        {props.rightBottomCom != null && <div className={"card-action card-action-bottom-right"}>
             {props.rightBottomCom}
-            {/*<input type="submit" className="button button--flat" value="更新"/>*/}
-        </div>
+        </div>}
     </div>
 }
 

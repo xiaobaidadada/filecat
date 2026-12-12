@@ -42,7 +42,7 @@ export function Role() {
     const [role_note, set_role_note] = useState("");
     const themes_list = use_themes_list()
 
-    const headers = [t("角色id"),t("角色名"), t("备注") ];
+    const headers = [t("角色id"),t("角色名"), t("备注"), "" ];
 
 
     const getItems = async () => {
@@ -172,13 +172,13 @@ export function Role() {
                             <p>{item.role_id}</p>,
                             <TextTip>{item.role_name}</TextTip>,
                             <TextTip>{item.role_note}</TextTip>,
-                            <div>
+                            <div className="div-row">
                                 <ActionButton icon={"edit"} title={t("编辑")} onClick={() => edit(item)}/>
                                 {!item.is_root || !item.is_admin && <ActionButton icon={"delete"} title={t("删除")} onClick={() => delete_user_api(item.role_id)}/>}
                             </div>,
                         ];
                         return new_list;
-                    })} width={"10rem"}/>
+                    })} />
                 </CardFull>
             </Dashboard>
 

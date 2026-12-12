@@ -23,6 +23,16 @@ export interface TableProps {
     headers?: string[],
     rows?: any[][],
     width?: any,
+    /**
+     * 单元格内容的最大宽度（CSS 长度，如 "10em"），对所有列生效。
+     * table-layout: auto 下 td 自身的 max-width 不生效，故由内部包装层承载。
+     */
+    cell_max_width?: string,
+    /**
+     * 按列指定单元格内容最大宽度，下标对应 headers 列序。
+     * 优先级高于 cell_max_width；下标处为 undefined 表示该列沿用 cell_max_width。
+     */
+    cell_max_width_list?: (string | undefined)[],
 }
 
 // 当引用table的页面有任何状态更新的时候，所有元素都会更新，也会包括这个列表，特别是对于实时渲染的页面会出现这个问题。要注意停止ws请求
@@ -30,7 +40,11 @@ export function Table(props: { children?: ReactNode[]; headers?: any[], rows?: R
     // 提供该函数时才开启行的上下拖动；数据顺序由调用者自行处理（from / to 为原始索引）
     onRowDrag?: (from: number, to: number) => void,
     // 注入式表头过滤：不传则表头不渲染任何过滤控件
-    filter?: TableFilter }) {
+    filter?: TableFilter,
+    // 单元格内容最大宽度（全局）
+    cell_max_width?: string,
+    // 按列指定的单元格内容最大宽度，优先于 cell_max_width
+    cell_max_width_list?: (string | undefined)[] }) {
     const [rows, setRows] = React.useState([]);
     // 当前正在拖动的行索引；-1 表示没有在拖动（ref 供事件里即时读取，state 供渲染使用）
     const drag_index = useRef(-1);
@@ -61,6 +75,10 @@ export function Table(props: { children?: ReactNode[]; headers?: any[], rows?: R
             return;
         }
         props.onRowDrag?.(from, to);
+    }
+    let cell_max_width
+    if (props.cell_max_width == null) {
+        cell_max_width = "10rem"
     }
     return <table>
         <thead>
@@ -132,9 +150,13 @@ export function Table(props: { children?: ReactNode[]; headers?: any[], rows?: R
                             }}
                             onDragEnd={clear_drag}>
                     {row.map((cell, col_index) => {
-                        const cls = col_index === row.length - 1 ? "small" : "";
-                        return (<td key={col_index} className={cls}
-                                    style={{width: props.width ?? "auto"}}>{cell}</td>);
+                        // 列级配置存在就用列级的（包括显式空串=不限制），否则用全局配置
+                        const list_max = props.cell_max_width_list?.[col_index];
+                        const cell_max = list_max !== undefined ? list_max : cell_max_width;
+                        return (<td key={col_index}
+                                    style={props.width ? {width: props.width} : undefined}>
+                            <div className="table-cell" style={cell_max ? {maxWidth: cell_max} : undefined}>{cell}</div>
+                        </td>);
                     })}
                 </tr>);
             }

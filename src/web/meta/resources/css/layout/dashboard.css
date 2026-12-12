@@ -235,8 +235,28 @@ table th {
 .dashboard table th,
 .dashboard table td {
     /*width: 1rem;*/
-    padding: .5em 0;
-    max-width: 2rem;
+    padding: .5em;
+}
+
+/* 表头和数据单元格都不换行，列宽由内容（含表头文字）决定；
+   超长内容由 .table-cell 的 max-width 缩略，不会把表格无限撑宽 */
+.dashboard table th,
+.dashboard table td {
+    white-space: nowrap;
+}
+
+/* 单元格内容包装层：auto 布局下 td 的 max-width 不生效，
+   由这层承载宽度上限，内容超宽时缩略，避免某一列把表格顶宽。
+   具体上限由 Table 的 cell_max_width 按列下发，未指定的列不受限 */
+.dashboard table .table-cell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 单元格内的按钮组不换行，横排撑开列宽，避免多个按钮上下堆叠 */
+.dashboard table .table-cell .div-row {
+    flex-wrap: nowrap;
+    margin: 0;
 }
 
 table td.small {
@@ -282,6 +302,17 @@ table tr.row-dragging {
 
 .card-text {
     position: relative;
+    /* inline-block 才能让 max-width 真正约束文本宽度，从而不撑宽表格单元格；
+       宽度上限由外层（如表格的 .table-cell）决定，这里不写死 */
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: bottom;
+}
+/* 表格内的 TextTip 跟随单元格的宽度上限，让省略号真正在单元格边界处生效 */
+.dashboard table .table-cell .card-text {
+    display: block;
+    width: max-content;
+    max-width: 100%;
 }
 .card-text .card-text-context {
     white-space: nowrap; /* 让文本不换行 */
@@ -310,8 +341,7 @@ table tr.row-dragging {
     background-color: #fff;
     border-radius: 2px;
     box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12), 0 3px 1px -2px rgba(0, 0, 0, 0.2);
-    /*overflow: auto;*/
-    max-height: 100%;
+    overflow: auto;
 }
 
 .card.floating {
@@ -439,7 +469,13 @@ body.rtl .card .card-action {
 
 .card-content table {
     margin: 0 -1em;
+    /* 抵消负边距，让表格撑满卡片内容区，行分割线才能顶到卡片边缘 */
     width: calc(100% + 2em);
+}
+
+/* 表格按内容自然撑开；装不下时由卡片滚动，不压缩任何一列 */
+.card .card-content {
+    overflow: auto;
 }
 
 .card code {

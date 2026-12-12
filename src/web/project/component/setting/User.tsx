@@ -59,7 +59,7 @@ export function User() {
     // 用户列表过滤关键字（参照内网穿透客户端搜索：输入后回车触发前端过滤）
     const [user_filter_key,set_user_filter_key] = useState<string>(undefined)
 
-    const headers = [t("用户id"),t("用户名"),t("目录范围"), t("备注") ];
+    const headers = [t("用户id"),t("用户名"),t("目录范围"), t("备注"), "" ];
 
 
     const getItems = async () => {
@@ -314,19 +314,21 @@ export function User() {
                               }}/>
                               <ActionButton icon={"add"} title={t("添加")} onClick={create_user}/>
                           </div>}>
-                    <Table headers={headers} rows={rows.map((item, index) => {
+                    <Table headers={headers}
+                           cell_max_width_list={["", "5em", "8em", "10em", ""]}
+                           rows={rows.map((item, index) => {
                         const new_list = [
                             <p>{item.id}</p>,
                             <TextTip>{item.username}</TextTip>,
                             <TextTip>{item.cwd}</TextTip>,
                             <TextTip>{item.note}</TextTip>,
-                            <div>
+                            <div className="div-row">
                                 <ActionButton icon={"edit"} title={t("编辑")} onClick={() => edit(item)}/>
                                 {!item.is_root && !item.is_admin && <ActionButton icon={"delete"} title={t("删除")} onClick={() => delete_user_api(item.username)}/>}
                             </div>,
                         ];
                         return new_list;
-                    })} width={"10rem"}/>
+                    })} />
                 </CardFull>
             </Dashboard>
 

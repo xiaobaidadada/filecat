@@ -55,7 +55,8 @@ export function ActionButton(props: {
     onClick?: (event?: any) => void,
     tip?: any,
     selected?: boolean,
-    key?: any
+    key?: any,
+    small?:boolean,
 }) {
     return (
         <div className="action" title={props.title} onClick={props.onClick}>

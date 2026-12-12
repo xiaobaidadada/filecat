@@ -279,8 +279,8 @@ export default function FileServerPanel() {
                                <Switch checked={item.enabled} title={t("启用")}
                                        onChange={(value) => set_enabled(item, value)}/>,
                                <TextTip>{item.note || "-"}</TextTip>,
-                               <p>{protocol_name(item.type)}</p>,
-                               <p>{item.port}</p>,
+                               <>{protocol_name(item.type)}</>,
+                               <>{item.port}</>,
                                <TextTip>{shares_text(item) || "-"}</TextTip>,
                                <div>
                                    <ActionButton icon={"edit"} title={t("编辑")} onClick={() => edit(item)}/>
