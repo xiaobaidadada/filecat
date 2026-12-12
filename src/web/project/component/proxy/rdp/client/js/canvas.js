@@ -60,11 +60,13 @@ function decompress (bitmap) {
 	);
 
 	var output = new Uint8ClampedArray(outputHeap.buffer, outputHeap.byteOffset, ouputSize);
+	// 拷贝一份脱离 wasm 堆，free 之后队列里的数据仍然有效
+	var data = new Uint8ClampedArray(output);
 
 	Module._free(inputPtr);
 	Module._free(outputPtr);
 
-	return { width : output_width, height : output_height, data : output };
+	return { width : output_width, height : output_height, data : data };
 }
 
 /**
@@ -77,7 +79,11 @@ export class Canvas {
 	constructor(canvas) {
 		this.canvas = canvas;
 		this.ctx = canvas.getContext("2d");
+		// 待绘制位图队列，攒到下一帧统一提交，避免高频 putImageData 拖慢主线程
+		this.pending = [];
+		this.scheduled = false;
 	}
+
 	/**
 	 * update canvas with new bitmap
 	 * @param bitmap {object}
@@ -90,10 +96,23 @@ export class Canvas {
 		else {
 			output = reverse(bitmap);
 		}
+		this.pending.push({output: output, left: bitmap.destLeft, top: bitmap.destTop});
+		if (!this.scheduled) {
+			this.scheduled = true;
+			requestAnimationFrame(() => this.flush());
+		}
+	}
 
-		// use image data to use asm.js
-		var imageData = this.ctx.createImageData(output.width, output.height);
-		imageData.data.set(output.data);
-		this.ctx.putImageData(imageData, bitmap.destLeft, bitmap.destTop);
+	// 把队列里累积的位图在同一个动画帧内一次性画完
+	flush () {
+		this.scheduled = false;
+		var list = this.pending;
+		this.pending = [];
+		for (var i = 0; i < list.length; i++) {
+			var item = list[i];
+			var imageData = this.ctx.createImageData(item.output.width, item.output.height);
+			imageData.data.set(item.output.data);
+			this.ctx.putImageData(imageData, item.left, item.top);
+		}
 	}
 }

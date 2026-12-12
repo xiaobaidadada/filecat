@@ -20,6 +20,23 @@
 import {Mstsc} from './mstsc'
 import {ws} from "../../../../../util/ws";
 import {CmdType, WsData} from "../../../../../../../common/frame/WsData";
+
+/**
+ * RDP 性能标志位，按悬停选项组合出实际发送的 perfFlags
+ */
+function build_perf_flags(options) {
+	// 基础：关菜单动画、关主题、关光标阴影
+	var flags = 0x04 | 0x08 | 0x20;
+	if (!options.show_wallpaper) {
+		flags |= 0x01;
+	}
+	// 关闭该标志后拖动窗口时画面实时跟随，代价是传输量略增
+	if (!options.smooth_drag) {
+		flags |= 0x02;
+	}
+	return flags;
+}
+
 /**
  * Mouse button mapping
  * @param button {integer} client button number
@@ -181,7 +198,8 @@ export class Client {
 	 * @param password {string} session password
 	 * @param next {function} asynchrone end callback
 	 */
-	connect  (ip, domain,port, username, password, next, show_wallpaper) {
+	connect  (ip, domain,port, username, password, next, options) {
+		options = options || {};
 
 		// start connection
 		var self = this;
@@ -213,8 +231,7 @@ export class Client {
 				width : this.canvas.width,
 				height : this.canvas.height
 			},
-			// 壁纸关闭时只传优化标志，开启时不传交给后端默认值
-			perfFlags : show_wallpaper ? (0x00000002 | 0x00000004 | 0x00000008 | 0x00000020) : (0x00000001 | 0x00000002 | 0x00000004 | 0x00000008 | 0x00000020),
+			perfFlags : build_perf_flags(options),
 			domain : domain,
 			username : username,
 			password : password,

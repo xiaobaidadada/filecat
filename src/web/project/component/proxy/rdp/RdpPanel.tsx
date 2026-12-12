@@ -21,11 +21,13 @@ export function RdpPanel(props: {
     on_resolution: (size: {width: number, height: number}) => void,
     on_wallpaper: (show: boolean) => void,
     show_wallpaper: boolean,
+    on_smooth: (smooth: boolean) => void,
+    smooth_drag: boolean,
     on_reconnect: () => void,
     on_close: () => void,
 }) {
     const host_ref = useRef<HTMLDivElement>(null);
-    const [menu, set_menu] = useState<null | "keys" | "resolution" | "wallpaper">(null);
+    const [menu, set_menu] = useState<null | "keys" | "resolution" | "wallpaper" | "smooth">(null);
     const [position, set_position] = useState({x: 0, y: 0});
 
     // 远端常用的浏览器无法直接发送的组合键
@@ -47,7 +49,7 @@ export function RdpPanel(props: {
         return () => window.removeEventListener("resize", props.on_fit);
     }, []);
 
-    const open_menu = (type: "keys" | "resolution" | "wallpaper", event: React.MouseEvent) => {
+    const open_menu = (type: "keys" | "resolution" | "wallpaper" | "smooth", event: React.MouseEvent) => {
         set_position({x: event.clientX, y: event.clientY});
         set_menu(type);
     }
@@ -59,6 +61,7 @@ export function RdpPanel(props: {
                 <ActionButton icon={"keyboard_alt"} title={"Send keys"} onClick={(e) => open_menu("keys", e)}/>
                 <ActionButton icon={"aspect_ratio"} title={"Resolution"} onClick={(e) => open_menu("resolution", e)}/>
                 <ActionButton icon={"wallpaper"} title={"Wallpaper"} onClick={(e) => open_menu("wallpaper", e)}/>
+                <ActionButton icon={"speed"} title={"Smooth drag"} onClick={(e) => open_menu("smooth", e)}/>
                 <ActionButton icon={"refresh"} title={"Reconnect"} onClick={props.on_reconnect}/>
                 <ActionButton icon={"close"} title={"Disconnect"} onClick={props.on_close}/>
             </div>
@@ -80,6 +83,18 @@ export function RdpPanel(props: {
                         click={(v) => {
                             set_menu(null);
                             props.on_resolution(v);
+                        }}/>
+        }/>}
+        {menu === "smooth" && <OverlayTransparent click={() => set_menu(null)} children={
+            <MenuSelect x={position.x} y={position.y}
+                        items={[
+                            {r: "Fast (outline drag)", v: false},
+                            {r: "Smooth drag", v: true},
+                        ]}
+                        pre_value={props.smooth_drag}
+                        click={(v) => {
+                            set_menu(null);
+                            props.on_smooth(v);
                         }}/>
         }/>}
         {menu === "wallpaper" && <OverlayTransparent click={() => set_menu(null)} children={

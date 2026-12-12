@@ -34,6 +34,8 @@ export function Rdp() {
     const [screen, setScreen] = useState(RDP_DEFAULT_SIZE);
     // 壁纸默认关闭以减少传输量
     const [show_wallpaper, set_show_wallpaper] = useState(false);
+    // 平滑拖动默认关闭，开启后窗口拖动时画面实时跟随
+    const [smooth_drag, set_smooth_drag] = useState(false);
     const loadfile = async ()=> {
         try {
             await loadJsFileOnce("rle.js");
@@ -88,9 +90,9 @@ export function Rdp() {
         canvas.height = screen.height;
         client_ref.current.connect(cfg.address, "", cfg.port, cfg.username, cfg.password, function (err) {
             setStatus(false);
-        }, show_wallpaper);
+        }, {show_wallpaper: show_wallpaper, smooth_drag: smooth_drag});
         requestAnimationFrame(() => requestAnimationFrame(fit_canvas));
-    }, [status, screen, show_wallpaper]);
+    }, [status, screen, show_wallpaper, smooth_drag]);
 
     // 画布等比缩放到面板可用区域
     const fit_canvas = () => {
@@ -136,7 +138,7 @@ export function Rdp() {
         setStatus(false);
     }
     // 性能标志与分辨率都在连接时协商，改动后需重连才能生效
-    const reconnect_with = async (patch: {size?: {width: number, height: number}, wallpaper?: boolean}) => {
+    const reconnect_with = async (patch: {size?: {width: number, height: number}, wallpaper?: boolean, smooth?: boolean}) => {
         setStatus(false);
         await ws.sendData(CmdType.rdp_disconnect, "").catch(() => {
         })
@@ -151,12 +153,14 @@ export function Rdp() {
         }
         if (patch.size) setScreen(patch.size);
         if (patch.wallpaper !== undefined) set_show_wallpaper(patch.wallpaper);
+        if (patch.smooth !== undefined) set_smooth_drag(patch.smooth);
         // 等 canvas 重新挂载后再连
         setTimeout(() => setStatus(true), 100);
     }
 
     const change_resolution = (size: {width: number, height: number}) => reconnect_with({size});
     const change_wallpaper = (wallpaper: boolean) => reconnect_with({wallpaper});
+    const change_smooth = (smooth: boolean) => reconnect_with({smooth});
 
     // 断开旧会话后按当前参数重连
     const reconnect = async () => {
@@ -190,8 +194,8 @@ export function Rdp() {
     }
     return <div>
         {status && <RdpPanel title={`${address}:${port}`} on_fit={fit_canvas}
-                             on_key={send_keys} on_resolution={change_resolution} on_wallpaper={change_wallpaper}
-                             show_wallpaper={show_wallpaper}
+                             on_key={send_keys} on_resolution={change_resolution} on_wallpaper={change_wallpaper} on_smooth={change_smooth}
+                             show_wallpaper={show_wallpaper} smooth_drag={smooth_drag}
                              on_reconnect={reconnect} on_close={close}>
             <canvas id="rdpwebview" style={{"display": "none"}}/>
         </RdpPanel>}

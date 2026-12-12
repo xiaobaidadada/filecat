@@ -40,10 +40,10 @@ export class RdpService {
             const result = new WsData<SysPojo>(CmdType.rdp_connect);
             result.context = "";
             (data.wss as Wss).sendData(result.encode())
-        }).on('bitmap', async function(bitmap) {
+        }).on('bitmap', function(bitmap) {
             const result = new WsData<SysPojo>(CmdType.rdp_bitmap);
             result.bin_context = bitmap.data;
-            bitmap.data=null;
+            bitmap.data = null;
             result.context = bitmap;
             (data.wss as Wss).ws.send(result.encode())
         }).on('close', function() {
