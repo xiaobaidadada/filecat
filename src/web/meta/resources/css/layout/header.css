@@ -37,6 +37,7 @@
 .header-min:hover {
   height: 4rem;
   font-size: small;
+  opacity: 1;
 }
 .header > * {
   flex: 0 0 auto;

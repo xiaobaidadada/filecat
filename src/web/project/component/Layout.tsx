@@ -52,7 +52,6 @@ const MdThemeEditorPage = React.lazy(() => import("./setting/MdThemeEditorPage")
 
 function Layout() {
     const {t} = useTranslation();
-    const [headerMin, setHeaderMin] = useAtom($stroe.header_min);
     const [image_editor, set_image_editor] = useAtom($stroe.image_editor);
     const [excalidraw_editor, set_excalidraw_editor] = useAtom($stroe.excalidraw_editor);
     const [mind_editor, set_mind_editor] = useAtom($stroe.mind_editor);
@@ -215,7 +214,7 @@ function Layout() {
             {/* permanent_logo：Layout 是常驻组件，全站唯一的 logo <img> 由这里的 Header 渲染，
                 页面内的 Header 不渲染 logo（它们改用 <HeaderPortal> 注入工具栏内容），
                 因此切换页面时 img 不会被重建 */}
-            {!headerMin && <Header permanent_logo={true}/>}
+            <Header permanent_logo={true}/>
             <CommonBody
                 navList={MainNavList}
                 hidden_navList={hidden_navList}
