@@ -713,7 +713,6 @@ export function InputRadio(props: {
     name?: string
 }) {
     return <label className="input_radio_row">
-        {/* ⭐ 使用 props.selected ?? false 确保绝对不为 undefined */}
         <input type="radio" checked={props.selected ?? false} name={props.name ?? "common_name"} value={props.value}
                className={"input_radio"}
                onChange={() => {
@@ -729,9 +728,7 @@ export function InputCheckbox(props: {
     selected?: boolean,
     is_disable?: boolean,
 }) {
-    // 💡 优化掉不必要的内部 useState 与 useEffect，直接成为标准受控组件，避免不必要的渲染和警告
     return <label className="input_radio_row">
-        {/* ⭐ 使用 !!props.selected 强转为布尔值，防止 undefined 潜入 */}
         <input type="checkbox" disabled={!!props.is_disable} checked={!!props.selected}
                onChange={() => {
                    if (props.onchange) {

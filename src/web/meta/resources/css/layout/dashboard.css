@@ -195,7 +195,7 @@ a {
 .dashboard  label , .dashboard_label{
     margin-bottom: .2em;
     display: block;
-    font-size: .8em;
+    /*font-size: .8em;*/
     font-weight: 500;
     color: rgba(0, 0, 0, 0.57);
 }
@@ -235,7 +235,7 @@ table th {
 .dashboard table th,
 .dashboard table td {
     /*width: 1rem;*/
-    padding: .5em;
+    padding: .3em;
 }
 
 /* 表头和数据单元格都不换行，列宽由内容（含表头文字）决定；

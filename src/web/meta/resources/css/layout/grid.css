@@ -11,6 +11,7 @@
     /*padding: 1rem; !* 内边距 *!*/
     /*text-align: center; !* 文字居中对齐 *!*/
     font-weight: 500; /* 加粗 */
-    min-width: 3rem;
+    /*min-width: 0;*/
     padding-top: 0.5rem;
+    white-space: nowrap;
 }

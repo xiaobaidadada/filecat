@@ -3,7 +3,7 @@ import {Column, Dashboard, Row, RowColumn} from "../../../meta/component/Dashboa
 import {Card, CardFull, StatusCircle} from "../../../meta/component/Card";
 import {ActionButton, ButtonText} from "../../../meta/component/Button";
 import {Table} from "../../../meta/component/Table";
-import {InputPassword, InputRow, InputText, Select} from "../../../meta/component/Input";
+import {InputCheckbox, InputPassword, InputRow, InputText, Select} from "../../../meta/component/Input";
 import {useTranslation} from "react-i18next";
 import {settingHttp, userHttp} from "../../util/config";
 import {RCode} from "../../../../common/Result.pojo";
@@ -339,16 +339,14 @@ export function PrivateEnv() {
                         </InputRow>
                         <h3>{t("编辑器")}</h3>
                         {AUTO_SAVE_EDITORS.map(it => (
-                            <div key={it.id}>
-                                <input type="checkbox" checked={auto_save_editors.includes(it.id)}
-                                       onChange={(e) => {
-                                           const checked = e.target.checked;
-                                           set_auto_save_editors(checked ?
-                                               [...auto_save_editors, it.id] :
-                                               auto_save_editors.filter(v => v !== it.id));
-                                       }}/>
-                                {t(it.label)}
-                            </div>
+                            <InputCheckbox key={it.id} context={t(it.label)}
+                                           selected={auto_save_editors.includes(it.id)}
+                                           onchange={() => {
+                                               const checked = !auto_save_editors.includes(it.id);
+                                               set_auto_save_editors(checked ?
+                                                   [...auto_save_editors, it.id] :
+                                                   auto_save_editors.filter(v => v !== it.id));
+                                           }}/>
                         ))}
                     </Card>
                 </Dashboard>

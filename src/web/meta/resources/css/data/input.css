@@ -150,7 +150,17 @@
 
 .input_radio_row {
     display:block;
-    margin-bottom: 0.7em;
+    margin-bottom: 1em;
+}
+label.input_radio_row {
+    margin-bottom: 1em;
+}
+input[type="checkbox"] {
+    cursor: default;
+    background-color: initial;
+    padding: initial;
+    border: initial;
+    margin: 3px 5px 3px 4px;
 }
 .input_radio {
     width: 2em;

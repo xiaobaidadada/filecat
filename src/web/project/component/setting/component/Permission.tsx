@@ -3,6 +3,7 @@ import { useAtom } from 'jotai';
 import {$stroe} from "../../../util/store";
 import {useTranslation} from "react-i18next";
 import {UserAuth} from "../../../../../common/req/user.req";
+import {InputCheckbox} from "../../../../meta/component/Input";
 
 export function Permission(props:{
     is_disable:(auth: UserAuth) => boolean;
@@ -151,10 +152,9 @@ export function Permission(props:{
             <div key={i}>
                 <h3>
                     {props.select_group && enabled_items.length > 0 && (
-                        <input
-                            type="checkbox"
-                            checked={all_checked}
-                            onChange={() => {
+                        <InputCheckbox
+                            selected={all_checked}
+                            onchange={() => {
                                 props.select_group(
                                     enabled_items.map(item => item.permission),
                                     !all_checked
@@ -168,24 +168,19 @@ export function Permission(props:{
                 {group.list.map((item, j) => {
 
                     return (
-                        <div key={j}>
-                            <input
-                                type="checkbox"
-                                disabled={
-                                    item.noDisable
-                                        ? false
-                                        : props.is_disable(item.permission)
-                                }
-                                checked={props.is_selected(
-                                    item.permission,
-                                    item.noDisable
-                                )}
-                                onChange={() => {
-                                    props.select_auth(item.permission);
-                                }}
-                            />
-                            {item.title}
-                        </div>
+                        <InputCheckbox key={j} context={item.title}
+                                       is_disable={
+                                           item.noDisable
+                                               ? false
+                                               : props.is_disable(item.permission)
+                                       }
+                                       selected={props.is_selected(
+                                           item.permission,
+                                           item.noDisable
+                                       )}
+                                       onchange={() => {
+                                           props.select_auth(item.permission);
+                                       }}/>
                     );
                 })}
             </div>
