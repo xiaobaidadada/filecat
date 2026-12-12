@@ -8,6 +8,7 @@ import {useLocation, useNavigate} from "react-router-dom";
 import {editor_data} from "../../../util/store.util";
 import {NotySuccess} from "../../../util/noty";
 import Ace from "./Ace";
+import {AceFontSize} from "./AceFontSize";
 import {getRouterAfter, getRouterPath} from "../../../util/WebPath";
 import {ableExtBeautify} from "../../../../../common/FileMenuType";
 import {use_file_capabilities} from "../FileUtil";
@@ -90,6 +91,7 @@ export default function FileEditor() {
             <div key={2}>{editorSetting.fileName}</div>
         ]}>
             {editorSetting.menu_list && editorSetting.menu_list}
+            <AceFontSize/>
             { (editorSetting.can_format || ableExtBeautify(editorSetting.fileName)) && <ActionButton title={"格式化"} icon={"data_object"} onClick={formatCode}/> }
             {editorSetting.opt_shell && file_cap.can_terminal && <ActionButton icon={"terminal"} title={"shell"} onClick={shellClick}/>}
             {have_update && <ActionButton title={"保存"} icon={"save"} onClick={save}/>}

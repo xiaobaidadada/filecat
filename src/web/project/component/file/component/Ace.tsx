@@ -22,6 +22,10 @@ export interface AceApi {
     save: (silent?: boolean) => Promise<void>;
     /** 取当前视图状态（供调用方在卸载前缓存） */
     get_view_state?: () => ViewState | undefined;
+    /** 设置字号（px） */
+    set_font_size?: (size: number) => void;
+    /** 取当前字号（px） */
+    get_font_size?: () => number;
 }
 
 export default function Ace(props:{name: string,model?:string,on_change?:()=>void,options?: Partial<AceItem.EditorOptions>,editor_id?:number,save?:(silent?:boolean)=>any,on_dirty?:(dirty:boolean)=>void,register?:(api:AceApi)=>void,
@@ -31,7 +35,11 @@ export default function Ace(props:{name: string,model?:string,on_change?:()=>voi
     on_view_state?: (state: ViewState) => void,
 }) {
     const editorRef = useRef(null);
+    // Ace 实例和挂载用的 DOM 分开存，editorRef 在创建前是 DOM 元素，不能混用
+    const ace_instance_ref = useRef<AceItem.Editor | null>(null);
     const [userInfo, setUserInfo] = useAtom($stroe.user_base_info);
+    // 编辑器字号（px），个人数据里保存，所有 Ace 实例共用
+    const [font_size, set_font_size] = useAtom($stroe.ace_font_size);
     // 组件内部维护脏标记，保存成功后自行清掉，不再让调用方各自实现一遍
     const [have_update, set_have_update] = useState(false);
     const have_update_ref = useRef(have_update);
@@ -63,6 +71,8 @@ export default function Ace(props:{name: string,model?:string,on_change?:()=>voi
     useEffect(() => {
         register_ref.current?.({
             save: (silent?: boolean) => save_expose_ref.current(silent),
+            set_font_size: (size: number) => set_font_size(size),
+            get_font_size: () => ace_instance_ref.current?.getOption("fontSize"),
             get_view_state: () => {
                 const editor = editorRef.current;
                 if (!editor) {
@@ -80,6 +90,10 @@ export default function Ace(props:{name: string,model?:string,on_change?:()=>voi
     use_editor_auto_save(EditorAutoSaveEnum.ace,
         () => !!save_ref.current && have_update_ref.current,
         save);
+    // 字号变化时同步到已打开的编辑器（不用重建实例）
+    useEffect(() => {
+        ace_instance_ref.current?.setOptions({fontSize: font_size});
+    }, [font_size]);
     const theme = userInfo.user_data.theme?.includes("dark") ? "cloud_editor_dark" : "cloud9_day";
     useEffect(() => {
         const editor = ace.edit(editorRef.current, {
@@ -91,7 +105,7 @@ export default function Ace(props:{name: string,model?:string,on_change?:()=>voi
             mode: props.model || modest.getModeForPath(props.name ?? '').mode,
             wrap: false,
             highlightActiveLine:false, // 鼠标放在一行上的高亮
-            fontSize:14,
+            fontSize: font_size,
             // fontFamily:"JetBrains Mono"
             ...props.options,
         });
@@ -113,6 +127,7 @@ export default function Ace(props:{name: string,model?:string,on_change?:()=>voi
             }
         });
         editorRef.current = editor;
+        ace_instance_ref.current = editor;
         // 恢复上次的滚动位置和光标（切回该文件时）
         const view_state = props.view_state;
         if (view_state) {
@@ -156,6 +171,7 @@ export default function Ace(props:{name: string,model?:string,on_change?:()=>voi
         return () => {
             sync_view_state();
             editor_data.delete_editor_temp(props.editor_id);
+            ace_instance_ref.current = null;
             editor.destroy();
         };
     }, []);

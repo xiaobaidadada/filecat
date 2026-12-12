@@ -90,7 +90,7 @@ export function SearchExcludePanel(props: {
 
     const save_names = async () => {
         await userHttp.post(Http_controller_router.user_save_private_attr, {
-            is_search_exclude: true,
+            
             search_exclude_names: props.ignore_names,
         });
     };

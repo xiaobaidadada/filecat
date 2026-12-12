@@ -24,6 +24,7 @@ export const GlobalProvider = ({ children }) => {
     const [user_base_info,setUser_base_info] = useAtom($stroe.user_base_info);
     const [zoomPercent, setZoomPercent] = useAtom($stroe.zoom_style_by_percent);
     const [, set_ai_chat_zoom] = useAtom($stroe.ai_chat_zoom);
+    const [, set_ace_font_size] = useAtom($stroe.ace_font_size);
     const [, set_mount_enabled] = useAtom<boolean | null>($stroe.mount_enabled);
     const [, set_md_editor_setting] = useAtom($stroe.md_editor_setting);
     const [, set_md_theme_css] = useAtom($stroe.md_theme_css);
@@ -107,6 +108,11 @@ export const GlobalProvider = ({ children }) => {
                 set_ai_chat_zoom(p.user_data?.ai_chat_zoom);
             } else {
                 set_ai_chat_zoom(100)
+            }
+            if(p.user_data?.ace_font_size != null) {
+                set_ace_font_size(p.user_data.ace_font_size);
+            } else {
+                set_ace_font_size(14);
             }
         }
 

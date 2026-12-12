@@ -130,7 +130,7 @@ function MountColorPicker(props: { value: string; onChange: (color: string) => v
     const save_presets = async (list: MountColorItem[]) => {
         set_presets(list);
         await userHttp.post(Http_controller_router.user_save_private_attr, {
-            is_mount_color: true,
+            
             mount_color_list: list,
         });
         await initUserInfo();

@@ -271,6 +271,8 @@ export const $stroe = {
     zoom_style_by_percent: atom<number>(100),
     // ai 聊天记录内容缩放百分比
     ai_chat_zoom: atom<number>(100),
+    // Ace 编辑器字号（px）
+    ace_font_size: atom<number>(14),
     // ai 会话列表
     ai_session_collapsed: sync_atomWithStorage<boolean>("ai_session_collapsed", false),
     // ai 后台进程面板

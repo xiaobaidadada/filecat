@@ -47,7 +47,7 @@ export function use_ai_chat_zoom() {
                     value = v < AI_CHAT_ZOOM_MIN || v > AI_CHAT_ZOOM_MAX ? AI_CHAT_ZOOM_DEFAULT : v;
                     return value;
                 });
-                await userHttp.post(Http_controller_router.user_save_private_attr, {is_ai_chat_zoom: true, ai_chat_zoom: value});
+                await userHttp.post(Http_controller_router.user_save_private_attr, {ai_chat_zoom: value});
                 NotySuccess(t("缩放调整成功"));
                 initUserInfo();
                 close();

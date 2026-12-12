@@ -1,5 +1,13 @@
 import {Body, Get, JsonController, Post, Req} from "routing-controllers";
-import {UserAuth, UserBaseInfo, UserData, UserLogin, ComprehensiveSortRule} from "../../../common/req/user.req";
+import {
+    UserAuth,
+    UserBaseInfo,
+    UserData,
+    UserLogin,
+    ComprehensiveSortRule,
+    user_private_attr_req,
+    USER_PRIVATE_ATTR_FIELDS
+} from "../../../common/req/user.req";
 import {MountColorItem, SqlPresetItem} from "../../../common/req/setting.req";
 import {AuthFail, Fail, Sucess} from "../../other/Result";
 import {Cache} from "../../other/cache";
@@ -185,68 +193,26 @@ export class UserController {
 
     // 用户隐私保存接口
     @Post(`/${Http_controller_router.user_save_private_attr}`)
-    save_user_file_list_show_type(@Body() body: {
-        type: string,
-        is_file_list_type?: boolean,
-        is_dir_list_type?: boolean,
-        not_pre_show_image?: boolean,
-        is_pagination_mode?: boolean,
-        is_file_show_type?: boolean,
-        is_file_list_stat?: boolean, // 是否更新文件列表状态信息开关
-        is_file_list_zoom?: boolean,
-        is_sql_preset?: boolean,
-        sql_preset_list?: SqlPresetItem[],
-        is_mount_color?: boolean, // 是否更新挂载标识色预设
-        mount_color_list?: MountColorItem[],
-        is_search_exclude?: boolean, // 是否更新深度搜索的忽略名字
-        search_exclude_names?: string[],
-        is_md_theme?: boolean, // 是否更新 md 编辑器个人主题
-        md_editor_theme?: string,
-        is_ai_chat_zoom?: boolean, // 是否更新 ai 聊天记录缩放比例
-        ai_chat_zoom?: number,
-        is_editor_auto_save?: boolean, // 是否更新编辑器自动保存配置
-        editor_auto_save?: {enable: boolean, interval: number, editors: string[]},
-        is_comprehensive_sort?: boolean, // 是否更新综合排序的优先级配置
-        comprehensive_sort?: ComprehensiveSortRule[],
-        value?:any,
-    }, @Req() req: Request) {
+    save_user_file_list_show_type(@Body() body: user_private_attr_req, @Req() req: Request) {
         const user_data = userService.get_user_info_by_token(req.headers.authorization);
         const user_id = userService.get_user_id(user_data.username);
-        if (body.is_dir_list_type) {
-            userService.only_update_user_data(user_id, {dir_show_type: body.type} as UserData);
-        } else if (body.not_pre_show_image !== undefined) {
-            userService.only_update_user_data(user_id, {not_pre_show_image: body.not_pre_show_image} as UserData);
-        } else if (body.is_pagination_mode) {
-            userService.only_update_user_data(user_id, {file_list_pagination_mode: body.type} as UserData);
-        } else if(body.is_file_show_type) {
-            userService.only_update_user_data(user_id, {file_time_show_type: body.type} as UserData);
-        } else if(body.is_file_list_stat) {
-            userService.only_update_user_data(user_id, {file_list_stat: body.type !== "file_list_stat_off"} as UserData);
-        } else if(body.is_file_list_zoom) {
-            userService.only_update_user_data(user_id, {file_list_zoom: body.value} as UserData);
-        } else if(body.is_sql_preset) {
-            userService.only_update_user_data(user_id, {sql_preset_list: body.sql_preset_list} as UserData);
-        } else if(body.is_mount_color) {
-            userService.only_update_user_data(user_id, {mount_color_list: body.mount_color_list} as UserData);
-        } else if(body.is_search_exclude) {
-            userService.only_update_user_data(user_id, {search_exclude_names: body.search_exclude_names} as UserData);
-        } else if(body.is_md_theme) {
-            // 空串表示跟随系统设置里的主题；非空必须是真实存在的主题，
-            // 否则会存进一个不存在的主题名，之后切主题既没样式、菜单里也高亮不出来。
-            const theme = body.md_editor_theme ?? "";
-            if (theme && !mdThemeService.list().some(i => i.id === theme)) {
+        if (body.md_editor_theme !== undefined && body.md_editor_theme !== "") {
+            // 非空主题必须真实存在，否则会存进一个不存在的主题名
+            if (!mdThemeService.list().some(i => i.id === body.md_editor_theme)) {
                 return Fail("主题不存在");
             }
-            userService.only_update_user_data(user_id, {md_editor_theme: theme} as UserData);
-        } else if(body.is_ai_chat_zoom) {
-            userService.only_update_user_data(user_id, {ai_chat_zoom: body.ai_chat_zoom} as UserData);
-        } else if(body.is_editor_auto_save) {
-            userService.only_update_user_data(user_id, {editor_auto_save: body.editor_auto_save} as UserData);
-        } else if(body.is_comprehensive_sort) {
-            userService.only_update_user_data(user_id, {comprehensive_sort: body.comprehensive_sort} as UserData);
-        } else {
-            userService.only_update_user_data(user_id, {file_list_show_type: body.type} as UserData);
         }
+        const update: Partial<UserData> = {};
+        for (const [key, pick] of Object.entries(USER_PRIVATE_ATTR_FIELDS)) {
+            const value = pick(body);
+            if (value !== undefined) {
+                update[key] = value;
+            }
+        }
+        if (Object.keys(update).length === 0) {
+            return Fail("未知的保存字段");
+        }
+        userService.only_update_user_data(user_id, update as UserData);
         return Sucess("");
     }
 

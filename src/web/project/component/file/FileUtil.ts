@@ -477,7 +477,7 @@ export function unsing_switch_grid_view (is_local = false) {
             }));
             return;
         }
-        await userHttp.post(Http_controller_router.user_save_private_attr, {type});
+        await userHttp.post(Http_controller_router.user_save_private_attr, {file_list_show_type: type});
         initUserInfo();
     }
 }

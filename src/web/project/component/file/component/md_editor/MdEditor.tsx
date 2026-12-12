@@ -174,7 +174,7 @@ export default function MdEditor(props: {pane?: MdEditorPaneProps}) {
     const switch_theme = async (id: string) => {
 
         const rsp = await userHttp.post(Http_controller_router.user_save_private_attr, {
-            is_md_theme: true,
+            
             md_editor_theme: id,
         });
         if (rsp?.code !== RCode.Success) {

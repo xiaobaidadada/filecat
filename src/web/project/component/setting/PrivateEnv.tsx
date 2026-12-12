@@ -263,7 +263,7 @@ export function PrivateEnv() {
             return;
         }
         const result = await userHttp.post(Http_controller_router.user_save_private_attr, {
-            is_editor_auto_save: true,
+            
             editor_auto_save: {
                 enable: auto_save_enable,
                 interval,

@@ -573,7 +573,6 @@ export function use_handleContextMenu() {
         pojo.textClick = async (v) => {
             console.log(v)
             if (v === false) return;
-            const user_save_user_file_list_show_type_pojo:any = {}
             // 右键空白处创建文件：直接创建空文件，其余格式创建后写入初始内容
             if (typeof v === "string" && v.startsWith("new_file_")) {
                 const format = v.slice("new_file_".length);
@@ -645,11 +644,17 @@ export function use_handleContextMenu() {
                 setShowPrompt({data: undefined, overlay: false, type: "", show: false});
                 return;
             } else if(v=== FileListPaginationModeEmum.all || v===FileListPaginationModeEmum.pagination) {
-                user_save_user_file_list_show_type_pojo['is_pagination_mode'] = true
+                await userHttp.post(Http_controller_router.user_save_private_attr, {
+                    file_list_pagination_mode: v,
+                });
             } else if(v === user_file_time_show_type.current || v === user_file_time_show_type.time) {
-                user_save_user_file_list_show_type_pojo['is_file_show_type'] = true
+                await userHttp.post(Http_controller_router.user_save_private_attr, {
+                    file_time_show_type: v,
+                });
             } else if(v === "file_list_stat_on" || v === "file_list_stat_off") {
-                user_save_user_file_list_show_type_pojo['is_file_list_stat'] = true
+                await userHttp.post(Http_controller_router.user_save_private_attr, {
+                    file_list_stat: v !== "file_list_stat_off",
+                });
             } else if(v === DirListShowTypeEmum.defualt ||
                 v === DirListShowTypeEmum.name ||
                 v === DirListShowTypeEmum.comprehensive ||
@@ -657,15 +662,13 @@ export function use_handleContextMenu() {
                 v === DirListShowTypeEmum.size_min_max ||
                 v === DirListShowTypeEmum.time_max_min ||
                 v === DirListShowTypeEmum.time_minx_max) {
-                user_save_user_file_list_show_type_pojo['is_dir_list_type'] = true
+                await userHttp.post(Http_controller_router.user_save_private_attr, {
+                    dir_show_type: v,
+                });
             } else
             {
                 return
             }
-            await userHttp.post(Http_controller_router.user_save_private_attr, {
-                type: v,
-                ...user_save_user_file_list_show_type_pojo
-            });
             await initUserInfo();
             setShowPrompt({data: undefined, overlay: false, type: "", show: false});
             navigate(getRouterPath());

@@ -723,6 +723,7 @@ export function InputRadio(props: {
 }
 
 export function InputCheckbox(props: {
+    key?: React.Key,
     context?: any,
     onchange?: () => void,
     selected?: boolean,

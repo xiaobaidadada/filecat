@@ -245,7 +245,36 @@ export class UserData extends UserLogin {
         interval: number;
         editors: EditorAutoSaveEnum[]; // 选中的编辑器
     }
+
+    // 界面字号（个人保存），单位 px
+    ace_font_size?: number;
 }
+
+// 个人隐私保存接口的请求体：字段名 = UserData 上的字段名
+export type user_private_attr_req = Partial<Pick<UserData,
+    "file_list_show_type" | "dir_show_type" | "not_pre_show_image" | "file_list_pagination_mode" |
+    "file_time_show_type" | "file_list_stat" | "file_list_zoom" | "sql_preset_list" | "mount_color_list" |
+    "search_exclude_names" | "md_editor_theme" | "ai_chat_zoom" | "comprehensive_sort" | "editor_auto_save" |
+    "ace_font_size">>;
+
+// 请求字段 -> UserData 字段 的取值映射，取不到就是 undefined，表示本次不更新
+export const USER_PRIVATE_ATTR_FIELDS: Record<keyof user_private_attr_req, (body: user_private_attr_req) => any> = {
+    file_list_show_type: b => b.file_list_show_type,
+    dir_show_type: b => b.dir_show_type,
+    not_pre_show_image: b => b.not_pre_show_image,
+    file_list_pagination_mode: b => b.file_list_pagination_mode,
+    file_time_show_type: b => b.file_time_show_type,
+    file_list_stat: b => b.file_list_stat,
+    file_list_zoom: b => b.file_list_zoom,
+    sql_preset_list: b => b.sql_preset_list,
+    mount_color_list: b => b.mount_color_list,
+    search_exclude_names: b => b.search_exclude_names,
+    md_editor_theme: b => b.md_editor_theme,
+    ai_chat_zoom: b => b.ai_chat_zoom,
+    comprehensive_sort: b => b.comprehensive_sort,
+    editor_auto_save: b => b.editor_auto_save,
+    ace_font_size: b => b.ace_font_size,
+};
 
 // 综合排序的一条优先级规则
 export interface ComprehensiveSortRule {

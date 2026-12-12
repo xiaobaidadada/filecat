@@ -57,7 +57,7 @@ export default function SqlPresetSetting() {
     const savePresets = async () => {
         const withIndex = presets.map((item, i) => ({...item, index: i}));
         const rsp = await userHttp.post(Http_controller_router.user_save_private_attr, {
-            is_sql_preset: true,
+            
             sql_preset_list: withIndex,
         });
         if (rsp?.code !== RCode.Success) return;

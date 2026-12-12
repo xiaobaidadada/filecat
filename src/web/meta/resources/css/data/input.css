@@ -393,6 +393,21 @@ input[type="checkbox"] {
     display: none;
 }
 
+/* 界面字号调整：- / 当前字号 / + */
+.font-size-adjust {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2em;
+}
+
+.font-size-adjust__value {
+    font-size: 0.8rem;
+    color: var(--textSecondary);
+    cursor: pointer;
+    min-width: 2.4em;
+    text-align: center;
+}
+
 @media (max-width: 736px) {
     .mobile-context-btn {
         display: inline-block;
@@ -400,6 +415,10 @@ input[type="checkbox"] {
 
     .mobile-deep-search-btn {
         display: inline-block;
+    }
+
+    .font-size-adjust {
+        display: none;
     }
 }
 

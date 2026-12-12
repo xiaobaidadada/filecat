@@ -91,6 +91,11 @@ export function setTheme(theme: themes) {
     document.head.appendChild(link);
 }
 
+// Ace 编辑器字号的取值范围与默认值
+export const ACE_FONT_SIZE_MIN = 10;
+export const ACE_FONT_SIZE_MAX = 32;
+export const ACE_FONT_SIZE_DEFAULT = 14;
+
 
 export const get_select_style = (select:boolean)=> {
    return {

@@ -79,6 +79,7 @@ export class UserService {
             file_time_show_type: user.file_time_show_type,
             file_list_stat: user.file_list_stat,
             file_list_zoom: user.file_list_zoom,
+            ace_font_size: user.ace_font_size,
             ai_chat_zoom: user.ai_chat_zoom,
             sql_preset_list: user.sql_preset_list,
             mount_color_list: user.mount_color_list,

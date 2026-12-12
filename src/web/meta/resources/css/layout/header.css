@@ -100,6 +100,14 @@
   margin-right: 0.4em;
 }
 
+/* Ace 编辑器字号指示，夹在 + 和 − 两个按钮中间，和图标按钮一样高 */
+.header .ace-font-size__value {
+  color: var(--action);
+  white-space: nowrap;
+  font-size: 1em;
+  line-height: 1;
+}
+
 .header>div div {
   vertical-align: middle;
   /*position: relative;*/

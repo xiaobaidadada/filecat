@@ -91,7 +91,7 @@ export function ComprehensiveSort() {
 
     const handleConfirm = async () => {
         await userHttp.post(Http_controller_router.user_save_private_attr, {
-            is_comprehensive_sort: true,
+            
             comprehensive_sort: rules,
         });
         NotySuccess(t("保存成功"));

@@ -36,7 +36,7 @@ export function SearchIgnoreSetting(props: { on_back: () => void }) {
         if (saving) return;
         set_saving(true);
         const rsp = await userHttp.post(Http_controller_router.user_save_private_attr, {
-            is_search_exclude: true,
+            
             search_exclude_names: names,
         });
         set_saving(false);

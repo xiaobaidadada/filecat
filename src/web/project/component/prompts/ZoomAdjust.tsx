@@ -27,7 +27,7 @@ export function ZoomAdjust() {
             num = 100
             setZoomPercent(num);
         }
-        await userHttp.post(Http_controller_router.user_save_private_attr, {is_file_list_zoom:true,value:num});
+        await userHttp.post(Http_controller_router.user_save_private_attr, {file_list_zoom: num});
         NotySuccess(t("缩放调整成功"));
         initUserInfo();
         close();
