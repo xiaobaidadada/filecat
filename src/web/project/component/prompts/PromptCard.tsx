@@ -32,12 +32,9 @@ export function PromptCard() {
             {showPrompt.bottom_div
                 ? showPrompt.bottom_div
                 : <>
-                    {
-                        showPrompt.cancel &&
-                        <button className="button button--flat button--grey" onClick={cancel}>
-                            {"cancel"}
-                        </button>
-                    }
+                    <button className="button button--flat button--grey" onClick={cancel}>
+                        {"cancel"}
+                    </button>
                     {
                         showPrompt.confirm &&
                         <button className="button button--flat" onClick={showPrompt.confirm}>

@@ -1515,11 +1515,9 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const git_dir = (await this.execGit(cwd, "rev-parse --git-dir")).trim();
-            const fs = require("fs");
-            const path = require("path");
             const abs_git = path.isAbsolute(git_dir) ? git_dir : path.join(cwd, git_dir);
             const target = path.join(abs_git, "hooks", name);
-            if (fs.existsSync(target)) fs.unlinkSync(target);
+            await FileUtil.rm(target);
             return Sucess("ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));

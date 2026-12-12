@@ -46,6 +46,7 @@ const FileShell = React.lazy(() => import("./shell/FileShell"));
 const SqliteQuery = React.lazy(() => import("./file/component/./DbQuery"));
 const SqlPresetSetting = React.lazy(() => import("./file/component/./SqlPresetSetting"));
 const GitStudio = React.lazy(() => import("./file/component/git/GitStudio"));
+import {FileTaskProgress} from "./file/FileTaskProgress";
 const DockerSetting = React.lazy(() => import("./sys/DockerSetting"));
 const MdEditorSettingPage = React.lazy(() => import("./setting/MdEditorSettingPage"));
 const MdThemeEditorPage = React.lazy(() => import("./setting/MdThemeEditorPage"));
@@ -215,6 +216,8 @@ function Layout() {
                 页面内的 Header 不渲染 logo（它们改用 <HeaderPortal> 注入工具栏内容），
                 因此切换页面时 img 不会被重建 */}
             <Header permanent_logo={true}/>
+            {/* 批量文件操作进度浮层：复制/移动/删除，进度由 WS 推送 */}
+            <FileTaskProgress/>
             <CommonBody
                 navList={MainNavList}
                 hidden_navList={hidden_navList}

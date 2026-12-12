@@ -150,9 +150,9 @@ export class LocalDriver implements FileDriver {
         }
         const st = await FileUtil.lstatSync(real);
         if (st.isDirectory()) {
-            await FileUtil.remove_dir(real);
+            await FileUtil.rm(real);
         } else {
-            await FileUtil.unlinkSync(real);
+            await FileUtil.rm(real);
         }
     }
 
@@ -171,7 +171,7 @@ export class LocalDriver implements FileDriver {
         } catch (e) {
             if (e?.code === "EXDEV") {
                 await FileUtil.copy(real_from, real_to);
-                await FileUtil.remove_dir(real_from);
+                await FileUtil.rm(real_from);
             } else {
                 throw e;
             }

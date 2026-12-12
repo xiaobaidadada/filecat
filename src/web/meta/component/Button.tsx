@@ -49,6 +49,18 @@ export function ButtonText(props: { text: string, clickFun?: () => void }) {
     />)
 }
 
+/** 图标 + 文字，竖排列表里用的整行按钮 */
+export function ButtonIconText(props: {
+    icon: MaterialIcon | icon_mdi_key,
+    text: string,
+    clickFun?: () => void
+}) {
+    return (<button className="button-icon-text" type="button" onClick={props.clickFun}>
+        <Icon icon={props.icon}/>
+        <span>{props.text}</span>
+    </button>)
+}
+
 export function ActionButton(props: {
     icon?: MaterialIcon | icon_mdi_key,
     title: string,

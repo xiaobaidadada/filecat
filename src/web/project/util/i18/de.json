@@ -1457,5 +1457,7 @@
   "添加失败": "Hinzufügen fehlgeschlagen",
   "file_list_stat_info": "Lokale Listenstatusinfo",
   "prtftp": "Greift über FTP auf ein Verzeichnis eines entfernten Servers zu, optional mit explizitem FTPS. Ideal, um FTP-Speicher oder ältere Geräte einzuhängen.",
-  "prt_every": "Everything. Geben Sie die Adresse des Everything-HTTP-Servers (Standardport 80) und ein Konto ein, um den Index zu durchsuchen. Schreibgeschützt, unterstützt die Suche nach Dateinamen auf der gesamten Festplatte."
+  "prt_every": "Everything. Geben Sie die Adresse des Everything-HTTP-Servers (Standardport 80) und ein Konto ein, um den Index zu durchsuchen. Schreibgeschützt, unterstützt die Suche nach Dateinamen auf der gesamten Festplatte.",
+  "已取消": "Abgebrochen",
+  "冲突文件数": "Konfliktdateien: {{n}}"
 }

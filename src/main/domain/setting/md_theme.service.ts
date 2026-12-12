@@ -127,7 +127,7 @@ class MdThemeService {
                     throw "主题名称已存在";
                 }
                 // 改名等于换文件，旧 css 删掉
-                await FileUtil.unlinkSync(this.css_path(id));
+                await FileUtil.rm(this.css_path(id));
             }
         } else if (this.cache.some(i => i.id === theme_name)) {
             throw "主题名称已存在";
@@ -142,7 +142,7 @@ class MdThemeService {
         if (!this.cache.some(i => i.id === id)) {
             throw "主题不存在";
         }
-        await FileUtil.unlinkSync(this.css_path(id));
+        await FileUtil.rm(this.css_path(id));
         await this.reload();
     }
 }

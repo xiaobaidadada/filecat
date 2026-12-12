@@ -539,7 +539,7 @@ class SysDockerService {
 
         if (lines.length === 0) {
             // 全部清除：删除 override 文件
-            await FileUtil.remove_dir(this.proxyServicePath).catch(() => {});
+            await FileUtil.rm(this.proxyServicePath).catch(() => {});
             return;
         }
         const content = `[Service]\n${lines.join("\n")}\n`;

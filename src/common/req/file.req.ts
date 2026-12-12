@@ -28,6 +28,12 @@ export interface sqliteQueryResult {
 export interface cutCopyReq {
     files: string[],
     to: string
+    /** 冲突策略，不传按 skip 处理：目标已存在就不动它 */
+    conflict?: conflict_resolve
+    /** 逐文件的冲突策略，键是 files 里的那个相对路径；有则覆盖 conflict */
+    per_file_conflict?: Record<string, conflict_resolve>
+    /** 前端生成的任务 id，用于把进度和这次请求对应上 */
+    task_id?: string
 }
 
 export interface fileInfoReq {
@@ -270,3 +276,83 @@ export class file_share_item {
 export class share_file_setting {
     show_share_info?:boolean; // 文件列表是否补分享信息
 }
+
+/** 批量任务类型 */
+export enum file_task_type {
+    copy = "copy",
+    move = "move",
+    delete = "delete",
+}
+
+/** 批量任务状态 */
+export enum file_task_status {
+    running = "running",
+    done = "done",
+    cancel = "cancel",
+}
+
+/** 单个文件的处理结果 */
+export enum file_task_item_result {
+    ok = "ok",
+    skip = "skip",
+    fail = "fail",
+}
+
+/** 批量操作里一个冲突的解决办法 */
+export enum conflict_resolve {
+    overwrite = "overwrite", // 覆盖目标
+    rename = "rename",       // 保留两份，新文件加 (1) (2)
+    skip = "skip",           // 跳过，不动目标
+}
+
+/** 批量任务里单个文件的结果，前端进度浮层用 */
+export class file_task_item {
+    name: string;
+    result: file_task_item_result;
+    /** 失败原因，仅 result=fail 时有值 */
+    error?: string;
+}
+
+/** file_task_progress 推送的内容 */
+export class file_task_progress_pojo {
+    task_id: string;
+    type: file_task_type;
+    status: file_task_status;
+    /** 已处理数量，含跳过和失败 */
+    done: number;
+    /** 总数量，目录递归展开后会在运行中变大 */
+    total: number;
+    /** 正在处理的文件名 */
+    current: string;
+    /** 处理速度，字节/秒 */
+    speed: number;
+    /** 有失败时才下发，避免大目录把每个成功项都推一遍 */
+    failed: file_task_item[];
+    /** 跳过的文件名 */
+    skipped: string[];
+}
+
+/** 批量任务 ID 对应的一次冲突解决策略，前端在发起请求时一并传入 */
+export class file_task_options {
+    /** 冲突策略，默认 skip */
+    conflict?: conflict_resolve;
+}
+
+/** 一个冲突文件的信息，冲突弹窗逐文件展示用 */
+export class conflict_item {
+    /** 冲突文件的绝对路径，仅用于展示和唯一定位 */
+    path: string;
+    /** 回传给后端的策略键：顶层文件是相对路径，目录内的文件是源绝对路径 */
+    key: string;
+    name: string;
+    /** 源文件信息 */
+    origin_size?: number;
+    origin_mtime?: number;
+    /** 目标已存在的那个文件的信息 */
+    dest_size: number;
+    dest_mtime: number;
+    /** 默认给 overwrite，跟 filebrowser 的 checked: ["origin"] 一致 */
+    resolve: conflict_resolve;
+}
+
+

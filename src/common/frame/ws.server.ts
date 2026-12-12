@@ -13,6 +13,23 @@ const allWssSet = new Set<wss_interface>;
 
 export class WsUtil {
 
+    /** 新连接建立后要执行的回调，由业务层注册（用于推送正在运行的任务进度） */
+    private static connection_listeners: ((token: string) => void)[] = [];
+
+    public static on_connection(fn: (token: string) => void) {
+        WsUtil.connection_listeners.push(fn);
+    }
+
+    public static emit_connection(token: string) {
+        for (const fn of WsUtil.connection_listeners) {
+            try {
+                fn(token);
+            } catch (e) {
+                // 推送失败不影响连接本身
+            }
+        }
+    }
+
     public static get_wss_by_token(token: string) {
         for (const wss of allWssSet) {
             if (!wss.token) continue;
@@ -117,6 +134,8 @@ export class WsServer {
                     const wss:wss_interface = new Wss(ws);
                     allWssSet.add(wss);
                     wss.token = token;
+                    // 通知业务层：连接就绪，可以把正在跑的任务进度推过来
+                    WsUtil.emit_connection(token as string);
                     let closed = false;
                     const close = ()=>{
                         if(closed) return

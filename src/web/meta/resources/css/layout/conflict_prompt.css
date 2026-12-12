@@ -1,0 +1,102 @@
+/* 冲突处理弹窗，照 filebrowser 的 ResolveConflict.vue */
+
+.conflict-body {
+  min-width: 0;
+}
+
+.conflict-desc {
+  margin: 0 0 0.5em;
+  color: var(--textSecondary);
+}
+
+/* 快速模式：五个按钮竖排铺满 */
+.conflict-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 逐个决定模式：表头两个勾选，下面是文件列表 */
+.conflict-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 0.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--divider);
+}
+
+.conflict-head__col {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--textPrimary);
+}
+
+.conflict-list {
+  max-height: 300px;
+  overflow: auto;
+}
+
+.conflict-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--divider);
+  padding: 0.5rem 0;
+}
+
+.conflict-row:last-child {
+  border-bottom: 0;
+}
+
+.conflict-row__name {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--textPrimary);
+}
+
+.conflict-row__filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.conflict-row__side {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.conflict-row__value {
+  margin: 0;
+  color: var(--textSecondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 结果标签 */
+.conflict-tag {
+  flex: 0 0 auto;
+  font-size: 0.75em;
+  line-height: 1;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.75rem;
+}
+
+.conflict-tag--override {
+  background: var(--input-green);
+}
+
+.conflict-tag--rename {
+  background: var(--icon-orange);
+}
+
+.conflict-tag--skip {
+  background: var(--icon-blue);
+}

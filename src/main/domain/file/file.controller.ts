@@ -120,6 +120,20 @@ export class FileController {
         return await FileServiceImpl.deletes(ctx.headers.authorization, path);
     }
 
+    /** 批量删除：一次请求删多个，进度走 WS 推送 */
+    @Post('/delete/multi')
+    async deletes_multi(@Req() ctx, @Body() data?: { files: string[], task_id?: string }) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_delete_cut_rename);
+        await FileServiceImpl.deletes_multi(ctx.headers.authorization, data);
+        return Sucess("1");
+    }
+
+    /** 取消正在跑的批量任务，只能取消自己的 */
+    @Post('/task/cancel')
+    async task_cancel(@Req() ctx, @Body() data?: { task_id: string }) {
+        return await FileServiceImpl.task_cancel(ctx.headers.authorization, data?.task_id);
+    }
+
     @Post('/save/:path([^"]{0,})') // 保存的是文本 最大50MB
     async save(@Req() ctx, @Param("path") path?: string, @Body({options: {limit: 6250000}}) data?: saveTxtReq) {
         if (userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update, false) ||
@@ -165,6 +179,13 @@ export class FileController {
         userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
         await FileServiceImpl.copy(ctx.headers.authorization, data);
         return Sucess("1");
+    }
+
+    /** 粘贴前检查冲突，返回目标目录里已存在的同名文件名 */
+    @Post('/check/conflict')
+    async check_conflict(@Req() ctx, @Body() data?: cutCopyReq) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
+        return await FileServiceImpl.check_conflict(ctx.headers.authorization, data);
     }
 
     @Post('/new/file')

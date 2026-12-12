@@ -358,7 +358,7 @@ export class SftpServer {
             }
             void (async () => {
                 try {
-                    await FileUtil.remove_dir(this.resolve(root, dir_path));
+                    await FileUtil.rm(this.resolve(root, dir_path));
                     sftp.status(reqid, 0);
                 } catch (e) {
                     fail(reqid);
@@ -372,7 +372,7 @@ export class SftpServer {
             }
             void (async () => {
                 try {
-                    await FileUtil.unlinkSync(this.resolve(root, file_path));
+                    await FileUtil.rm(this.resolve(root, file_path));
                     sftp.status(reqid, 0);
                 } catch (e) {
                     fail(reqid);

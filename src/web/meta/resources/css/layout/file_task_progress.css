@@ -1,0 +1,160 @@
+/* 批量文件操作进度浮层：固定右下角，独立样式，不依赖 upload-files / card */
+
+.file-task-progress {
+  position: fixed;
+  right: 1em;
+  bottom: 1em;
+  z-index: 900;
+  width: 20em;
+  max-width: calc(100vw - 2em);
+  background: var(--surfacePrimary);
+  border-radius: 0.2em;
+  box-shadow: 0 0.1em 1em rgba(0, 0, 0, 0.15);
+  color: var(--textSecondary);
+  font-size: 0.8em;
+  overflow: hidden;
+}
+
+/* 标题栏 */
+.file-task-progress__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6em 0.8em;
+  border-bottom: 1px solid var(--divider);
+}
+
+.file-task-progress--closed .file-task-progress__head {
+  border-bottom: 0;
+}
+
+.file-task-progress__title {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 500;
+  color: var(--textPrimary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 任务列表 */
+.file-task-progress__body {
+  padding: 0.4em 0.8em 0.8em;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.file-task-item {
+  padding: 0.6em 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.file-task-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* 第一行：图标 + 类型 + 计数/速度 */
+.file-task-item__row {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+}
+
+.file-task-item__icon {
+  font-size: 1.1em;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.file-task-item__icon--running {
+  color: var(--blue);
+  animation: file-task-spin 1s linear infinite;
+}
+
+.file-task-item__icon--done {
+  color: var(--icon-green);
+}
+
+.file-task-item__icon--fail {
+  color: var(--red);
+}
+
+.file-task-item__icon--cancel {
+  color: var(--textSecondary);
+}
+
+@keyframes file-task-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.file-task-item__name {
+  color: var(--textPrimary);
+  flex: 0 0 auto;
+}
+
+.file-task-item__stat {
+  color: var(--textSecondary);
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 进度条 */
+.file-task-item__bar {
+  margin-top: 0.4em;
+  height: 0.25em;
+  border-radius: 0.2em;
+  background: var(--divider);
+  overflow: hidden;
+}
+
+.file-task-item__bar-inner {
+  height: 100%;
+  background: var(--blue);
+  border-radius: 0.2em;
+  transition: width 0.25s ease;
+}
+
+/* 当前处理的文件名 */
+.file-task-item__current {
+  margin-top: 0.3em;
+  color: var(--textSecondary);
+  font-size: 0.9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 失败明细 */
+.file-task-item__fails {
+  margin-top: 0.4em;
+  max-height: 6em;
+  overflow-y: auto;
+}
+
+.file-task-item__fail-row {
+  display: flex;
+  gap: 0.4em;
+  font-size: 0.9em;
+  min-width: 0;
+  line-height: 1.6;
+}
+
+.file-task-item__fail-name {
+  color: var(--textPrimary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+.file-task-item__fail-msg {
+  color: var(--red);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  text-align: right;
+}

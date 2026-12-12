@@ -117,6 +117,8 @@ export enum CmdType {
     http_download_cancel,
     folder_size_info,
     folder_size_info_close,
+    // 文件批量操作进度推送（复制/移动/删除），纯服务端推送，不需要客户端请求
+    file_task_progress,
 
     // rtsp
     rtsp_get,
@@ -258,6 +260,7 @@ export type ws_cmd_type_map = {
 
     [CmdType.folder_size_info]: [any, any]
     [CmdType.folder_size_info_close]: [any, any]
+    [CmdType.file_task_progress]: [any, any]
 
     [CmdType.rtsp_get]: [any, any]
     [CmdType.rtsp_cancel]: [any, any]

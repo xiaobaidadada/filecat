@@ -1457,5 +1457,7 @@
   "添加失败": "Échec de l'ajout",
   "file_list_stat_info": "Infos d'état de la liste locale",
   "prtftp": "Accédez à un dossier d'un serveur FTP distant, avec FTPS explicite optionnel. Utile pour monter un stockage FTP ou des appareils anciens.",
-  "prt_every": "Everything. Indiquez l'adresse du serveur HTTP d'Everything (port 80 par défaut) et un compte pour parcourir son index. Lecture seule, recherche par nom de fichier sur tout le disque."
+  "prt_every": "Everything. Indiquez l'adresse du serveur HTTP d'Everything (port 80 par défaut) et un compte pour parcourir son index. Lecture seule, recherche par nom de fichier sur tout le disque.",
+  "已取消": "Annulé",
+  "冲突文件数": "Fichiers en conflit : {{n}}"
 }

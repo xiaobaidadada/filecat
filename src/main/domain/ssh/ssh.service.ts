@@ -306,7 +306,7 @@ export class SshService extends SshSsh2 {
                 } else {
                     resolve(1);
                 }
-                await FileUtil.unlinkSync(localFilePath);
+                await FileUtil.rm(localFilePath);
             });
         });
         //

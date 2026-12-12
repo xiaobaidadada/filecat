@@ -473,7 +473,7 @@ export class AiAgentMemoryService {
         if (meta) {
             const filePath = this.sessionPath(userId, meta.file_name || this.sessionFileName(sessionId));
             if (await FileUtil.access(filePath)) {
-                await FileUtil.unlinkSync(filePath);
+                await FileUtil.rm(filePath);
             }
         }
         user.sessions = user.sessions.filter(it => it.id !== sessionId);
@@ -486,7 +486,7 @@ export class AiAgentMemoryService {
         for (const meta of user.sessions) {
             const filePath = this.sessionPath(userId, meta.file_name || this.sessionFileName(meta.id));
             if (await FileUtil.access(filePath)) {
-                await FileUtil.unlinkSync(filePath);
+                await FileUtil.rm(filePath);
             }
         }
         user.sessions = [];

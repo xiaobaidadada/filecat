@@ -52,7 +52,7 @@ export function SshPaste(props) {
     return <div className="card floating">
         <div className="card-content">
             <p>
-                {cutedFileList.length>0?t("cut_ovr"):t("cp_ovr")}
+                {cutedFileList.length>0?t("cut_cf"):t("cp_cf")}
             </p>
         </div>
         <div className="card-action">

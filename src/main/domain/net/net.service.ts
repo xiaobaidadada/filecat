@@ -252,7 +252,7 @@ export class NetService {
                                 if (pojo.form_data_list && pojo.form_data_list.length) {
                                     for (const item of pojo.form_data_list as HttpFormData[]) {
                                         if (item.is_file) {
-                                            await FileUtil.unlinkSync(path.join(sysPath, item.fullPath));
+                                            await FileUtil.rm(path.join(sysPath, item.fullPath));
                                         }
                                     }
                                     pojo.form_data_list = undefined;

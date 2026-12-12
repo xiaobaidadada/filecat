@@ -11,6 +11,7 @@ import {getFileNameByLocation, getFilesByIndexs} from "../file/FileUtil";
 import {useTranslation} from "react-i18next";
 import {RCode} from "../../../../common/Result.pojo";
 import {NotyFail} from "../../util/noty";
+import {new_task_id} from "../file/FileTaskProgress";
 
 export function FilesDelete(props) {
     const { t } = useTranslation();
@@ -35,12 +36,11 @@ export function FilesDelete(props) {
            }
         } else {
             const files = getFilesByIndexs(nowFileList, selectedFileList);
-            for (const file of files) {
-                const r = await fileHttp.delete(getFileNameByLocation(file.name))
-                if (r.code === RCode.PROTECT_FILE) {
-                    NotyFail(t("保护路径不能删除"));
-                }
-            }
+            // 一次请求删多个，进度走 WS 推送
+            await fileHttp.post('delete/multi', {
+                files: files.map(it => getFileNameByLocation(it.name)),
+                task_id: new_task_id(),
+            });
         }
         setShowPrompt({
             show:false,overlay: false,type: '',data: {}

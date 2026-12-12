@@ -88,7 +88,7 @@ export class BackgroundProcessManager {
         try {
             const files = await FileUtil.readdirSync(dir);
             for (const file of files) {
-                await FileUtil.remove(path.join(dir, file));
+                await FileUtil.rm(path.join(dir, file));
             }
         } catch {
             // 目录可能不存在，忽略
@@ -163,7 +163,7 @@ export class BackgroundProcessManager {
             record.exit_code = result.code;
             writeStream.end();
             this.processes.delete(record.pid);
-            FileUtil.remove(outputFile);
+            FileUtil.rm(outputFile);
             this.onCountChange?.(this.processes.size);
         });
 

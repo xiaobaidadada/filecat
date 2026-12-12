@@ -15,13 +15,22 @@ import {Readable} from "stream";
 import fse from 'fs-extra'
 import path from "path";
 import {Fail, Result, Sucess} from "../../other/Result";
-import {rimraf} from "rimraf";
-import {cutCopyReq, file_share_item, fileInfoReq, newFileReq, ws_file_upload_req} from "../../../common/req/file.req";
+import {
+    conflict_item,
+    conflict_resolve,
+    cutCopyReq,
+    file_share_item,
+    file_task_type,
+    fileInfoReq,
+    newFileReq,
+    ws_file_upload_req
+} from "../../../common/req/file.req";
+import {file_task_progress} from "./file_task_progress";
 import {new_file_content} from "./new_file_content";
 import {formatFileSize} from "../../../common/ValueUtil";
 import {settingService} from "../setting/setting.service";
 import {CmdType, WsData} from "../../../common/frame/WsData";
-import {Wss} from "../../../common/frame/ws.server";
+import {WsUtil, Wss} from "../../../common/frame/ws.server";
 import {SysPojo} from "../../../common/req/sys.pojo";
 import {RCode} from "../../../common/Result.pojo";
 import {fileCompress, FileCompress} from "./file.compress";
@@ -99,6 +108,7 @@ import {pipeline} from "stream/promises";
 import {MountDriverType, FileDriver} from "../mount/driver/file_driver";
 import {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
 import {mountService} from "../mount/mount.service";
+import {ServerEvent} from "../../other/config";
 
 const archiver = require('archiver');
 const mime = require('mime-types');
@@ -1447,7 +1457,7 @@ export class FileService  {
                     resolve(Fail(e?.message ?? "写入失败"));
                 } finally {
                     if (temp_path) {
-                        await FileUtil.unlinkSync(temp_path).catch(() => {
+                        await FileUtil.rm(temp_path).catch(() => {
                         });
                     }
                 }
@@ -1542,7 +1552,7 @@ export class FileService  {
             value.parallel_done_num = 0;
             if (param.lastModified !== value.lastModified) {
                 if (await FileUtil.access(sysPath)) {
-                    await FileUtil.unlinkSync(sysPath);  // 删除文件
+                    await FileUtil.rm(sysPath);  // 删除文件
                 }
             } else if (await FileUtil.access(sysPath)) {
                 // 文件存在 返回历史 文件
@@ -1732,10 +1742,66 @@ export class FileService  {
         if (!filePath) {
             return Sucess("1");
         }
+        try {
+            await this.delete_one(token, filePath);
+        } catch (e) {
+            if (e === "保护路径不能删除") {
+                return Fail("1", RCode.PROTECT_FILE);
+            }
+            throw e;
+        }
+        return Sucess("1");
+    }
+
+    /**
+     * 取消一个正在跑的批量任务。
+     * 只是打标记，真正的停止由处理循环在下一个文件前检查 is_cancelled 完成，
+     * 所以已经处理完的文件不会回滚。
+     */
+    public async task_cancel(token, task_id?: string) {
+        if (!task_id) {
+            return Fail("task_id is required");
+        }
+        const user_id = userService.get_user_info_by_token(token).id;
+        if (!file_task_progress.cancel(task_id, user_id)) {
+            return Fail("task not found or already finished");
+        }
+        return Sucess("1");
+    }
+
+    /** 批量删除：逐个处理并推送进度，单个失败不影响其余文件 */
+    public async deletes_multi(token, data?: { files: string[], task_id?: string }) {
+        if (!data) {
+            return;
+        }
+        const progress = new file_task_progress(token, userService.get_user_info_by_token(token).id,
+            file_task_type.delete, data.files.length, data.task_id);
+        try {
+            for (const file of data.files) {
+                // 用户点了取消就停手，已处理的保持原样
+                if (progress.is_cancelled) {
+                    break;
+                }
+                progress.start(file);
+                try {
+                    await this.delete_one(token, file);
+                    progress.ok();
+                } catch (e) {
+                    const msg = e === "cyc dir not to del" ? "回收站目录不能删除" : String(e?.message ?? e);
+                    progress.fail(file, msg);
+                }
+            }
+        } finally {
+            progress.finish();
+        }
+    }
+
+    /** 删除单个文件/目录，含挂载接管与回收站逻辑 */
+    private async delete_one(token, filePath: string) {
         let sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(filePath));
         userService.check_user_path(token, sysPath)
         if (userService.protectionCheck(sysPath, token) || settingService.protectionCheck(sysPath)) {
-            return Fail("1", RCode.PROTECT_FILE);
+            throw "保护路径不能删除";
         }
 
         // 挂载接管：网盘没有回收站概念，直接调驱动的删除
@@ -1746,7 +1812,7 @@ export class FileService  {
             const r = require_driver(mount_res.real_path);
             assert_cap(r.driver, "remove", "删除", mount_res.match);
             await r.driver.remove(r.inner_path);
-            return Sucess("1");
+            return;
         }
 
         // 回收站判断
@@ -1779,38 +1845,11 @@ export class FileService  {
                     p = await FileUtil.getUniqueFileName(p);
                 }
                 await this.cut_exec(sysPath, p);
-                return Sucess("1");
+                return;
             }
-            // 如果不是回收站内的文件 不做真的删除 而是剪切
-
-            // let cyc_path = settingService.get_recycle_dir_str();
-            // cyc_path = removeTrailingPath(cyc_path);
-            // if(cyc_path === sysPath) {
-            //     throw "cyc dir not to del"; // 回收站不能被删除
-            // }
-            // if(!userService.isSubPath(cyc_path,sysPath) && !!cyc_path) {
-            //     // 如果不是回收站内的文件 不做真的删除 而是剪切 且回收站路径存在
-            //     const ext_name = path.extname(sysPath);
-            //     const fileName = path.basename(filePath, ext_name);
-            //     let p = path.join(cyc_path,`${fileName}${ext_name}`);
-            //     if(fs.existsSync(p)) {
-            //         p = path.join(cyc_path,`${fileName}_${Date.now()}${ext_name}`);
-            //         if(fs.existsSync(p)) {
-            //             throw "try again";
-            //         }
-            //     }
-            //     this.cut_exec(sysPath,p);
-            //     return Sucess("1");
-            // }
         }
-        // 真的删除
-        const stats = await FileUtil.statSync(sysPath);
-        if (stats.isFile()) {
-            await FileUtil.unlinkSync(sysPath)
-        } else {
-            await rimraf(sysPath);
-        }
-        return Sucess("1");
+        // 真的删除：rm 本身递归，文件和目录都能处理
+        await FileUtil.rm(sysPath);
     }
 
     public async save(token, context?: string, filePath?: string) {
@@ -1889,17 +1928,44 @@ export class FileService  {
         const toSysPath = path.join(root_path, data.to ? decodeURIComponent(data.to) : "");
         userService.check_user_path(token, sysPath)
         userService.check_user_path(token, toSysPath)
-        for (const file of data.files) {
-            const src = decodeURIComponent(path.join(sysPath, file));
-            const dst = decodeURIComponent(path.join(toSysPath, path.basename(file)));
-            // 挂载接管：源在挂载内，或目标在挂载内，都用驱动处理
-            const src_mount = resolve_local_path(src);
-            const dst_mount = resolve_local_path(dst);
-            if (src_mount.match || dst_mount.match) {
-                await this.mount_move_copy(src, dst, "move");
-                continue;
+        const conflict = data.conflict ?? conflict_resolve.skip;
+        const progress = new file_task_progress(token, userService.get_user_info_by_token(token).id,
+            file_task_type.move, data.files.length, data.task_id);
+        try {
+            for (const file of data.files) {
+                // 用户点了取消就停手，已处理的保持原样
+                if (progress.is_cancelled) {
+                    break;
+                }
+                progress.start(file);
+                try {
+                    const src = decodeURIComponent(path.join(sysPath, file));
+                    let dst = decodeURIComponent(path.join(toSysPath, path.basename(file)));
+                    // 源和目标同一个文件时不动，避免 rename 空操作后  把文件删掉
+                    if (path.resolve(src) !== path.resolve(dst)) {
+                        const item_conflict = data.per_file_conflict?.[file] ?? conflict;
+                        const resolved = await this.resolve_conflict_target(dst, item_conflict);
+                        if (resolved === null) {
+                            progress.skip(file);
+                            continue;
+                        }
+                        dst = resolved;
+                        // 挂载接管：源在挂载内，或目标在挂载内，都用驱动处理
+                        const src_mount = resolve_local_path(src);
+                        const dst_mount = resolve_local_path(dst);
+                        if (src_mount.match || dst_mount.match) {
+                            await this.mount_move_copy(src, dst, "move");
+                        } else {
+                            await this.cut_exec(src, dst)
+                        }
+                    }
+                    progress.ok();
+                } catch (e) {
+                    progress.fail(file, String(e?.message ?? e));
+                }
             }
-            await this.cut_exec(src, dst)
+        } finally {
+            progress.finish();
         }
     }
 
@@ -2002,7 +2068,7 @@ export class FileService  {
             if (src_mount.match) {
                 await require_driver(src).driver.remove(src_mount.inner_path);
             } else {
-                await rimraf(src);
+                await FileUtil.rm(src);
             }
         }
     }
@@ -2025,7 +2091,7 @@ export class FileService  {
     }
 
     public async cut_exec(source_path: string, to_file: string) {
-        // 源和目标指向同一个路径时 rename 是空操作，再 rimraf 就会把文件删掉，必须提前拦截
+        // 源和目标指向同一个路径时 rename 是空操作，再删源就会把文件删掉，必须提前拦截
         if (path.resolve(source_path) === path.resolve(to_file)) {
             return;
         }
@@ -2036,8 +2102,349 @@ export class FileService  {
         } else {
             // 跨盘移动：复制到目标后删除源
             await fse.copy(source_path, to_file, {overwrite: true});
-            await rimraf(source_path);
+            await FileUtil.rm(source_path);
         }
+    }
+
+    /**
+     * 递归列出目录下所有文件与目标的冲突。
+     *
+     * 用 FileUtil.deep_list 一次遍历拿到源目录下所有文件，
+     * 再对目标做存在性检查，比逐层 readdir + stat 快很多。
+     */
+    private async collect_dir_conflict(src: string, dst: string,
+                                       conflict_list: conflict_item[]) {
+        const {files} = await FileUtil.deep_list(src);
+        // 分批并发检查目标是否存在并取大小
+        const BATCH = 128;
+        for (let i = 0; i < files.length; i += BATCH) {
+            const batch = files.slice(i, i + BATCH);
+            const rows = await Promise.all(batch.map(async s => {
+                const rel = path.relative(src, s);
+                const d = path.join(dst, rel);
+                try {
+                    const ds = await FileUtil.statSync(d);
+                    const ss = await FileUtil.statSync(s);
+                    return {
+                        path: s,
+                        key: s,
+                        name: path.basename(s),
+                        origin_size: ss.size,
+                        origin_mtime: ss.mtimeMs,
+                        dest_size: ds.size,
+                        dest_mtime: ds.mtimeMs,
+                        resolve: conflict_resolve.overwrite,
+                    } as conflict_item;
+                } catch (e) {
+                    return null;
+                }
+            }));
+            for (const row of rows) {
+                if (row) {
+                    conflict_list.push(row);
+                }
+            }
+        }
+    }
+
+    /**
+     * 粘贴前检查目标目录里已存在哪些同名文件。
+     * 跟 filebrowser 的 checkConflict 一样，逐个文件返回源和目标的完整信息，
+     * 前端冲突弹窗要展示两边的大小和时间让人逐个决定。
+     *
+     * 目录会被递归展开：报告的是里面真正撞上的每一层同名文件，
+     * 而不是"这个目录撞了"这种笼统结果。
+     */
+    public async check_conflict(token, data?: cutCopyReq) {
+        if (!data) {
+            return Sucess([]);
+        }
+        const root_path = settingService.getFileRootPath(token);
+        const sysPath = path.join(root_path);
+        const toSysPath = path.join(root_path, data.to ? decodeURIComponent(data.to) : "");
+        userService.check_user_path(token, sysPath)
+        userService.check_user_path(token, toSysPath)
+        const conflict_list: conflict_item[] = [];
+        for (const file of data.files) {
+            const src = decodeURIComponent(path.join(sysPath, file));
+            const name = path.basename(file);
+            const dst = decodeURIComponent(path.join(toSysPath, name));
+            // 移动到自己所在目录不算冲突
+            if (path.resolve(src) === path.resolve(dst)) {
+                continue;
+            }
+
+            // 挂载目录在本机是空壳，必须问驱动
+            if (is_mounted(src)) {
+                const info = await require_driver(src).driver.stat(resolve_local_path(src).inner_path);
+                if (!info) {
+                    continue;
+                }
+                if (info.type === FileTypeEnum.folder) {
+                    await this.collect_mount_conflict(src, dst, conflict_list);
+                } else {
+                    const dest = await this.mount_stat(dst);
+                    if (dest !== null) {
+                        conflict_list.push({
+                            path: file,
+                            key: file,
+                            name,
+                            origin_size: Number(info.size ?? 0),
+                            origin_mtime: Number(info.mtime ?? 0),
+                            dest_size: dest.size,
+                            dest_mtime: dest.mtime,
+                            resolve: conflict_resolve.overwrite,
+                        });
+                    }
+                }
+                continue;
+            }
+
+            let src_stat;
+            try {
+                src_stat = await FileUtil.statSync(src);
+            } catch (e) {
+                continue;
+            }
+
+            if (src_stat.isDirectory()) {
+                // 目录：递归找里面真正撞上的文件
+                await this.collect_dir_conflict(src, dst, conflict_list);
+                continue;
+            }
+
+            // 文件：目标存在才算冲突
+            const dest = await this.mount_stat(dst);
+            if (dest === null) {
+                continue;
+            }
+            conflict_list.push({
+                path: file,
+                key: file,
+                name,
+                origin_size: src_stat.size,
+                origin_mtime: src_stat.mtimeMs,
+                dest_size: dest.size,
+                dest_mtime: dest.mtime,
+                resolve: conflict_resolve.overwrite,
+            });
+        }
+        return Sucess(conflict_list);
+    }
+
+    /**
+     * 取目标文件的大小和修改时间，不存在返回 null。
+     * 挂载和本地两条路径统一在这里处理，调用方不用关心目标在哪儿。
+     */
+    private async mount_stat(abs_path: string): Promise<{ size: number, mtime: number } | null> {
+        if (is_mounted(abs_path)) {
+            try {
+                const info = await require_driver(abs_path).driver.stat(resolve_local_path(abs_path).inner_path);
+                if (!info) {
+                    return null;
+                }
+                const mtime = Number(info.mtime ?? 0);
+                return {size: Number(info.size ?? 0), mtime: Number.isNaN(mtime) ? 0 : mtime};
+            } catch (e) {
+                return null;
+            }
+        }
+        try {
+            const st = await FileUtil.statSync(abs_path);
+            return {size: st.size, mtime: st.mtimeMs};
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /**
+     * 递归找挂载目录里与目标同名的文件。
+     * 用驱动的 list 逐层下钻，本机磁盘上没有这些文件。
+     */
+    private async collect_mount_conflict(src: string, dst: string, conflict_list: conflict_item[]) {
+        const driver = require_driver(src).driver;
+        const children = await driver.list(resolve_local_path(src).inner_path);
+        for (const c of children) {
+            const s = path.join(src, c.name);
+            const d = path.join(dst, c.name);
+            if (c.type === FileTypeEnum.folder) {
+                await this.collect_mount_conflict(s, d, conflict_list);
+                continue;
+            }
+            const dest = await this.mount_stat(d);
+            if (dest === null) {
+                continue;
+            }
+            conflict_list.push({
+                path: s,
+                key: s,
+                name: c.name,
+                origin_size: Number(c.size ?? 0),
+                origin_mtime: Number(c.mtime ?? 0),
+                dest_size: dest.size,
+                dest_mtime: dest.mtime,
+                resolve: conflict_resolve.overwrite,
+            });
+        }
+    }
+
+    /**
+     * 目标已存在时，按冲突策略算出真正要写入的路径。
+     * 返回 null 表示跳过这个文件。
+     * rename 策略照搬 filebrowser：a.txt -> a(1).txt -> a(2).txt，直到不冲突。
+     */
+    private async resolve_conflict_target(target: string, conflict: conflict_resolve) {
+        if ((await this.mount_stat(target)) === null) {
+            return target;
+        }
+        if (conflict === conflict_resolve.overwrite) {
+            return target;
+        }
+        if (conflict === conflict_resolve.rename) {
+            const dir = path.dirname(target);
+            const ext = path.extname(target);
+            const base = path.basename(target, ext);
+            for (let i = 1; i < 10000; i++) {
+                const next = path.join(dir, `${base}(${i})${ext}`);
+                if ((await this.mount_stat(next)) === null) {
+                    return next;
+                }
+            }
+            return null;
+        }
+        // skip
+        return null;
+    }
+
+    /**
+     * 复制一个文件或目录。
+     *
+     * 目录会先用 deep_list 一次性扫出所有文件和子目录，总量直接确定，
+     * 进度条从第一个文件就是 "x/真实总数"，不会先显示 0/1 再往上跳。
+     *
+     * 挂载目录在本机只是空壳，不能用 FileUtil 扫盘，必须走驱动的 list 递归。
+     *
+     * per_file 是冲突弹窗逐文件决定的策略，键是源的绝对路径。
+     */
+    private async copy_recursive(src: string, dst: string, conflict: conflict_resolve,
+                                 progress: file_task_progress,
+                                 per_file?: Record<string, conflict_resolve>) {
+        // 挂载目录：走驱动递归，不能读本机磁盘
+        if (is_mounted(src)) {
+            await this.copy_mount_recursive(src, dst, conflict, progress, per_file);
+            return;
+        }
+
+        const stat = await FileUtil.statSync(src);
+        if (!stat.isDirectory()) {
+            await this.copy_one_file(src, dst, progress, per_file?.[src] ?? conflict);
+            return;
+        }
+
+        // 先扫一遍拿到全集，进度总数一开始就准
+        const {files, dirs} = await FileUtil.deep_list(src);
+        progress.set_total(files.length);
+
+        // 先把目录骨架建好，再复制文件，避免每复制一个文件都要 mkdir
+        await FileUtil.mkdirSync(dst, {recursive: true});
+        for (const dir of dirs) {
+            await FileUtil.mkdirSync(path.join(dst, path.relative(src, dir)), {recursive: true});
+        }
+        // 空目录没有任何文件会产生进度，这里补一个已完成项
+        if (files.length === 0) {
+            progress.ok(0);
+        }
+        for (const file of files) {
+            // 目录内部也要响应取消，否则大目录取消后还要跑很久
+            if (progress.is_cancelled) {
+                return;
+            }
+            const target = path.join(dst, path.relative(src, file));
+            await this.copy_one_file(file, target, progress, per_file?.[file] ?? conflict);
+        }
+    }
+
+    /**
+     * 递归复制挂载目录。
+     *
+     * 挂载目录在本机只是空壳，不能扫本机磁盘，必须用驱动 list 递归。
+     * 先扫出全部文件确定总数，再逐个走 mount_move_copy 读写流转，
+     * 这样进度和冲突策略与本地目录完全一致。
+     *
+     * 路径拼接统一用本地绝对路径（path.join），由 mount_move_copy 内部
+     * 通过 resolve_local_path 转成驱动的 inner_path，与已有的挂载递归保持一致。
+     */
+    private async copy_mount_recursive(src: string, dst: string, conflict: conflict_resolve,
+                                       progress: file_task_progress,
+                                       per_file?: Record<string, conflict_resolve>) {
+        const src_mount = resolve_local_path(src);
+        const driver = require_driver(src).driver;
+        const info = await driver.stat(src_mount.inner_path);
+        if (!info) {
+            throw new Error("源路径不存在");
+        }
+
+        if (info.type !== FileTypeEnum.folder) {
+            await this.copy_one_file(src, dst, progress, per_file?.[src] ?? conflict);
+            return;
+        }
+
+        // 递归收集所有文件，先确定总数
+        const all_files: string[] = [];
+        const collect = async (local: string) => {
+            const inner = resolve_local_path(local).inner_path;
+            const children = await driver.list(inner);
+            for (const c of children) {
+                const child = path.join(local, c.name);
+                if (c.type === FileTypeEnum.folder) {
+                    await collect(child);
+                } else {
+                    all_files.push(child);
+                }
+            }
+        };
+        await collect(src);
+        progress.set_total(all_files.length);
+
+        for (const file of all_files) {
+            // 挂载递归同样响应取消
+            if (progress.is_cancelled) {
+                return;
+            }
+            const rel = path.relative(src, file);
+            const target = path.join(dst, rel);
+            await this.copy_one_file(file, target, progress, per_file?.[file] ?? conflict);
+        }
+        if (all_files.length === 0) {
+            progress.ok(0);
+        }
+    }
+
+    /** 复制单个文件，按冲突策略决定目标，并推进进度 */
+    private async copy_one_file(src: string, dst: string, progress: file_task_progress,
+                                conflict: conflict_resolve) {
+        const target = await this.resolve_conflict_target(dst, conflict);
+        if (target === null) {
+            progress.skip(path.basename(src));
+            return;
+        }
+        progress.start(path.basename(src));
+        // 挂载接管：源或目标在挂载里就走驱动读写，本机没有真实文件
+        if (is_mounted(src) || is_mounted(target)) {
+            let size = 0;
+            if (is_mounted(src)) {
+                const info = await require_driver(src).driver.stat(resolve_local_path(src).inner_path);
+                size = Number(info?.size ?? 0);
+            } else {
+                size = (await FileUtil.statSync(src)).size;
+            }
+            await this.mount_move_copy(src, target, "copy");
+            progress.ok(size);
+            return;
+        }
+        const stat = await FileUtil.statSync(src);
+        await FileUtil.copy(src, target);
+        progress.ok(stat.size ?? 0);
     }
 
     public async copy(token, data?: cutCopyReq) {
@@ -2051,19 +2458,31 @@ export class FileService  {
         userService.check_user_only_path(token, sysPath);
         userService.check_user_path(token, toSysPath)
         userService.check_user_only_path(token, toSysPath);
-        for (const file of data.files) {
-            const filePath = decodeURIComponent(path.join(sysPath, file));
-            const target = decodeURIComponent(path.join(toSysPath, path.basename(file)));
-            // 挂载接管
-            if (resolve_local_path(filePath).match || resolve_local_path(target).match) {
-                await this.mount_move_copy(filePath, target, "copy");
-                continue;
+        const conflict = data.conflict ?? conflict_resolve.skip;
+        const progress = new file_task_progress(token, userService.get_user_info_by_token(token).id,
+            file_task_type.copy, data.files.length, data.task_id);
+        try {
+            for (const file of data.files) {
+                // 用户点了取消就停手，已处理的保持原样
+                if (progress.is_cancelled) {
+                    break;
+                }
+                progress.start(file);
+                try {
+                    const filePath = decodeURIComponent(path.join(sysPath, file));
+                    const target = decodeURIComponent(path.join(toSysPath, path.basename(file)));
+                    const item_conflict = data.per_file_conflict?.[file] ?? conflict;
+                    // 目录始终合并进去：冲突策略只决定里面的文件怎么处理，
+                    // 不能因为"目标目录已存在"就把整个目录跳过
+                    await this.copy_recursive(filePath, target, item_conflict, progress,
+                        data.per_file_conflict);
+                } catch (e) {
+                    progress.fail(file, String(e?.message ?? e));
+                }
             }
-            // 覆盖
-            await fse.copy(filePath, target, {overwrite: true});
+        } finally {
+            progress.finish();
         }
-
-
     }
 
     public async newFile(token, data?: fileInfoReq) {
@@ -3304,3 +3723,19 @@ async function append_mount_dir_to_archive(
         }
     }
 }
+
+
+ServerEvent.on("start", (data) => {
+    // 新 WS 连接建立后，把这个用户还在跑的任务进度补推一遍，
+// 这样用户刷新页面也能立刻看到任务浮层，不用等下一次进度推送。
+    WsUtil.on_connection((token: string) => {
+        try {
+            const user_id = userService.get_user_info_by_token(token).id;
+            file_task_progress.push_all_for(user_id);
+        } catch (e) {
+            // token 失效等情况忽略，不影响连接
+        }
+    });
+})
+
+

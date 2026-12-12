@@ -20,6 +20,8 @@
 @import "./layout/flex.css";
 @import "./layout/grid.css";
 @import "./layout/panel.css";
+@import "./layout/file_task_progress.css";
+@import "./layout/conflict_prompt.css";
 @import "browser.css";
 @import "./navlist.css";
 @import "./cart.css";

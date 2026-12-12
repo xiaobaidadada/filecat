@@ -111,7 +111,7 @@ export class TcpSyncClientService {
         // 删除缓存文件
         this.sync_task_clear(task_id);
         const cache_path = DataUtil.get_file_path(data_dir_tem_name.tempfile, `tcp_proxy_file_sync_${task_id}.json`);
-        FileUtil.unlinkSync(cache_path).catch(console.error);
+        FileUtil.rm(cache_path).catch(console.error);
     }
 
     async send_data(current_client_id:number,buffer:any) {

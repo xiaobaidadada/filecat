@@ -57,3 +57,25 @@
   opacity: .5;
   cursor: not-allowed;
 }
+
+/* 图标 + 文字，竖排列表里用的整行按钮 */
+.button-icon-text {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0.25rem 0;
+  padding: 0.6rem 0.8rem;
+  color: var(--textPrimary);
+  background: var(--surfacePrimary);
+  border: 1px solid var(--divider);
+  border-radius: 0.1em;
+  box-shadow: none;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.button-icon-text:hover {
+  background: var(--surfaceSecondary);
+}

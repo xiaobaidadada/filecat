@@ -279,7 +279,7 @@ export class HttpRequest {
       return filePath;
     } catch (e) {
       ws.destroy();
-      try { if (await FileUtil.access(filePath)) await FileUtil.remove(filePath); } catch {}
+      try { await FileUtil.rm(filePath); } catch {}
       throw e;
     }
   }
@@ -318,7 +318,7 @@ export class HttpRequest {
 
     response.data.on('error', async (e: Error) => {
       fileStream.destroy();
-      if (await FileUtil.access(filePath)) await FileUtil.remove(filePath);
+      await FileUtil.rm(filePath).catch(() => {});
       console.error(`[HttpRequest] download_stream 流错误: ${url}`, e?.message??e);
     });
 
@@ -330,9 +330,7 @@ export class HttpRequest {
         resolve(filePath);
       });
       fileStream.on('error', async (e) => {
-        try {
-          if (await FileUtil.access(filePath)) await FileUtil.remove(filePath);
-        } catch {}
+        await FileUtil.rm(filePath).catch(() => {});
         reject(e);
       });
     });

@@ -1,6 +1,7 @@
 import fs, {Dirent, PathLike} from "fs";
 import path from "path";
 import {Mode} from "node:fs";
+import {fdir} from "fdir";
 
 export class FileUtil {
 
@@ -24,6 +25,64 @@ export class FileUtil {
 
     static async readFileSync (path: string) {
         return fs.promises.readFile(path);
+    }
+
+    /**
+     * 用 fdir 一次性拿到目录下所有层级的文件和目录。
+     *
+     * 比递归 readdir + statSync 快得多：fdir 用 readdir 返回的 Dirent
+     * 直接判断类型，不需要对每个条目再 stat 一次。
+     *
+     * 返回的路径都是绝对路径，dirs 不含根目录自己。
+     */
+    static async deep_list(root: string): Promise<{ files: string[], dirs: string[] }> {
+        const entries = await new fdir()
+            .withFullPaths()
+            .withDirs()
+            .withErrors()
+            .crawl(root)
+            .withPromise();
+        const files: string[] = [];
+        const dirs: string[] = [];
+        for (const entry of entries) {
+            // fdir 的目录一律带尾部分隔符
+            if (entry.endsWith("/") || entry.endsWith("\\")) {
+                const dir = entry.slice(0, -1);
+                if (dir !== root) {
+                    dirs.push(dir);
+                }
+            } else {
+                files.push(entry);
+            }
+        }
+        return {files, dirs};
+    }
+
+    /**
+     * 只拿文件，并带上大小。
+     * 用 fdir 遍历一次路径，再并发 stat 拿 size，
+     * 比递归里逐个 stat 判断类型 + 再 stat 拿大小少一半系统调用。
+     */
+    static async deep_files_with_size(root: string): Promise<{ path: string, size: number }[]> {
+        const {files} = await this.deep_list(root);
+        const result = new Array(files.length);
+        // 分批并发，避免几千个文件同时打开 fd
+        const BATCH = 128;
+        for (let i = 0; i < files.length; i += BATCH) {
+            const batch = files.slice(i, i + BATCH);
+            const sizes = await Promise.all(batch.map(async f => {
+                try {
+                    const stat = await fs.promises.stat(f);
+                    return stat.size;
+                } catch (e) {
+                    return 0;
+                }
+            }));
+            for (let j = 0; j < batch.length; j++) {
+                result[i + j] = {path: batch[j], size: sizes[j]};
+            }
+        }
+        return result;
     }
 
     static async open(path:string,flags?: string | number, mode?: Mode) {
@@ -78,15 +137,15 @@ export class FileUtil {
         return fs.promises.truncate(path);
     }
 
-    static async unlinkSync(path: string) {
-        return fs.promises.unlink(path);
-    }
-
-    static async remove(path: string) {
-        if(!await this.access(path)) {
-            return;
-        }
-        await fs.promises.unlink(path);
+    /**
+     * 删除文件或目录（递归）。
+     *
+     * 只保留这一个删除入口：原来的 unlinkSync / remove / remove_dir 行为不一致
+     * （unlink 删不了目录、remove_dir 目录得逐层 readdir+stat、remove 遇到不存在会直接返回），
+     * 现在统一走 fs.rm，文件和目录都能删，不存在也不报错。
+     */
+    static async rm(path: string, options?: { force?: boolean }) {
+        return fs.promises.rm(path, {recursive: true, force: true, ...options});
     }
 
     static async mkdirSync(path: string,param?:any) {
@@ -144,7 +203,7 @@ export class FileUtil {
 
         const stat = await fs.promises.stat(src);
 
-        // ✅ 如果是文件
+        //  如果是文件
         if (stat.isFile()) {
             // 确保目标目录存在
             await this.ensure_dir(path.dirname(dest));
@@ -166,7 +225,7 @@ export class FileUtil {
             const srcPath = path.join(src, entry.name);
             const destPath = path.join(dest, entry.name);
 
-            // 👉 忽略规则（支持文件/文件夹）
+            //  忽略规则（支持文件/文件夹）
             if (ignore.includes(entry.name)) {
                 continue;
             }
@@ -179,32 +238,9 @@ export class FileUtil {
         }
     }
 
-    // 递归删除目录
+    // 递归删除目录（保留兼容，内部直接走 rm）
     static async remove_dir(targetPath: string) {
-
-        if (!(await this.access(targetPath))) return;
-
-        const stats = await fs.promises.stat(targetPath);
-
-        if (stats.isFile()) {
-            await fs.promises.unlink(targetPath);
-            return;
-        }
-
-        const entries = await fs.promises.readdir(targetPath);
-
-        for (const entry of entries) {
-            const fullPath = path.join(targetPath, entry);
-            const entryStats = await fs.promises.stat(fullPath);
-
-            if (entryStats.isDirectory()) {
-                await this.remove_dir(fullPath);
-            } else {
-                await fs.promises.unlink(fullPath);
-            }
-        }
-
-        await fs.promises.rmdir(targetPath);
+        await this.rm(targetPath);
     }
 
     // 文件不存在的时候不返回
