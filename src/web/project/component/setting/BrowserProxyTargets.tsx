@@ -56,7 +56,14 @@ export default function BrowserProxyTargets() {
     const [address, set_address] = useState("");
     const [note, set_note] = useState("");
 
-    const headers = [t("状态"), t("备注"), t("目标"), t("端口"), t("访问地址"), t("操作")];
+    const headers = [
+        {title: t("状态"), },
+        {title: t("备注"), },
+        {title: t("目标"), maxWidth: "10rem"},
+        {title: t("端口"), maxWidth: "4rem"},
+        {title: t("访问地址"), maxWidth: "6rem"},
+        {title: t("操作"), },
+    ];
 
     const get_items = async () => {
         try {
@@ -211,7 +218,6 @@ export default function BrowserProxyTargets() {
                               {can_edit && !is_edit && <ActionButton icon={"add"} title={t("添加")} onClick={create_target}/>}
                           </div>}>
                     <Table headers={headers}
-                           cell_max_width_list={["5rem","5rem","8rem","5rem","8rem","13rem"]}
                            rows={rows.map((item) => {
                         const new_list = [
                             <Switch checked={item.enabled !== false} disabled={!can_edit}
@@ -230,7 +236,7 @@ export default function BrowserProxyTargets() {
                             </div>,
                         ];
                         return new_list;
-                    })} width={"10rem"}/>
+                    })} />
                 </CardFull>
             </Dashboard>
         </Column>

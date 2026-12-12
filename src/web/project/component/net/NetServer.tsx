@@ -22,7 +22,13 @@ export function NetServer(props) {
     const [isOpen, setIsOpen] = useState(false);
 
     const [key, setKey] = useState("");
-    const [headers, setHeaders] = useState([t(`${t("名称")}`), t(`${t("虚拟")}ip`), `${t("物理")}`, t("在线状态"), t("选择")]);
+    const [headers, setHeaders] = useState([
+        {title: t(`${t("名称")}`), maxWidth: "8rem"},
+        {title: t(`${t("虚拟")}ip`), maxWidth: "8rem"},
+        {title: `${t("物理")}`, maxWidth: "8rem"},
+        {title: t("在线状态"), maxWidth: "6rem"},
+        {title: t("选择"), maxWidth: "4rem"},
+    ]);
     const [rows, setRows] = useState([]);
     const [opt_row, set_opt_row] = useState({});
     const [opt_server_async, set_opt_server_async] = useState(false);

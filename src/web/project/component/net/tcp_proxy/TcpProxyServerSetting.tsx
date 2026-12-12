@@ -159,9 +159,9 @@ export function TcpProxyServerSetting() {
             </Dashboard>
 
         </Column>
-        <Column widthPer={50}>
+        <Column widthPer={63}>
             <Dashboard>
-                <CardFull self_title={<span className={" div-row "}><h2>{t("服务器")+t("端口映射")}</h2>
+                <CardFull self_title={<span className={" div-row "}><h2>{t("端口映射")}</h2>
                     {/*<ActionButton icon={"info"} onClick={()=>{soft_ware_info_click()}} title={"信息"}/>*/}
                         </span>}
               rightTopCom={<InputText placeholder={t("过滤")} value={client_filter_Key} handleInputChange={(value) => {
@@ -171,15 +171,15 @@ export function TcpProxyServerSetting() {
               }}/>}
                 >
                     <Table headers={[
-                        t("序号"),
-                        <ActionButton  title={t("服务端口")} onClick={() => {
+                        {title: t("序号"), maxWidth: "4rem"},
+                        {title: <ActionButton title={t("服务端口")} onClick={() => {
                             setSortServerPortAsc(v => !v);
-                        }}/>,
-                        t("转发ip"),
-                        t("转发端口"),
-                        "client "+t("名称"),
-                        t("开启"),
-                        t("备注")
+                        }}/>, maxWidth: "5rem"},
+                        {title: t("转发ip"), },
+                        {title: t("转发端口"), maxWidth: "4.5rem"},
+                        {title: "client " + t("名称"), maxWidth: "7rem"},
+                        {title: t("开启"), maxWidth: "4rem"},
+                        {title: t("备注")},
                     ]} rows={sortedOnlineServer.map((item:server_client_proxy, index) => {
                         const new_list = [
                             <p>{index}</p>,

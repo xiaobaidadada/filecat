@@ -32,14 +32,31 @@ export function NetProxy(props) {
     const [user_base_info, setUser_base_info] = useAtom($stroe.user_base_info);
 
     // tcp代理
-    const tcp_proxy_list_header = [t("端口"), t("目标地址"), t("目标端口"), t("开启"), t("备注"), t("删除")];
+    const tcp_proxy_list_header = [
+        {title: t("端口"), maxWidth: "5rem"},
+        {title: t("目标地址"), maxWidth: "8rem"},
+        {title: t("目标端口"), maxWidth: "5rem"},
+        {title: t("开启"), maxWidth: "4rem"},
+        {title: t("备注"), maxWidth: "6rem"},
+        {title: t("删除"), maxWidth: "4rem"},
+    ];
     const [tcp_proxy_list, set_tcp_proxy_list] = useState([] as TcpProxyITem[]);
     // const [tcp_proxy_status, set_tcp_proxy_status] = useState({});
 
-    const mac_proxy_list_header = [t("port"), t("ip"), t("type"), t("开启")];
+    const mac_proxy_list_header = [
+        {title: t("port"), maxWidth: "5rem"},
+        {title: t("ip"), maxWidth: "8rem"},
+        {title: t("type"), maxWidth: "5rem"},
+        {title: t("开启"), maxWidth: "4rem"},
+    ];
     const [mac_proxies, setMacProxies] = useState<MacProxy[]>([]);
 
-    const http_proxy_list_header = [t("编辑"), t("开启"), t("备注"), t("删除")];
+    const http_proxy_list_header = [
+        {title: t("编辑"), maxWidth: "4rem"},
+        {title: t("开启"), maxWidth: "4rem"},
+        {title: t("备注"), maxWidth: "8rem"},
+        {title: t("删除"), maxWidth: "4rem"},
+    ];
     const select_list = use_select_config()
 
 

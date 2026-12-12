@@ -86,15 +86,26 @@ export function Table(props: TableProps & {
         props.onRowDrag?.(from, to);
     }
 
-    // 单元格内容层：承载该列的宽度上限，超长时缩略
+    // 全部列都配置了 maxWidth 时按配置锁宽，否则由内容决定各列宽度
+    const lock_width = columns.length > 0 && columns.every(c => c.maxWidth !== undefined);
+
+    // 单元格内容层：锁宽时撑满列宽并缩略，否则按 maxWidth 限制
     const render_cell = (content: ReactNode, col_index: number) => {
         const max_width = columns[col_index]?.maxWidth;
-        return <div className="table-cell"
-                    style={max_width === undefined ? undefined : {maxWidth: max_width}}>{content}</div>;
+        let style: React.CSSProperties | undefined;
+        if (lock_width) {
+            style = {width: "100%"};
+        } else if (max_width !== undefined) {
+            style = {maxWidth: max_width};
+        }
+        return <div className="table-cell" style={style}>{content}</div>;
     };
 
     return <div className="table-scroll">
-        <table ref={table_ref}>
+        <table ref={table_ref} style={lock_width ? {tableLayout: "fixed", width: "100%"} : undefined}>
+            {lock_width && <colgroup>
+                {columns.map((column, index) => <col key={index} style={{width: column.maxWidth}}/>)}
+            </colgroup>}
             <thead>
             <tr>
                 {columns.map((column, index) => {
@@ -164,7 +175,8 @@ export function Table(props: TableProps & {
                                 }}
                                 onDragEnd={clear_drag}>
                         {row.map((cell, col_index) => {
-                            return (<td key={col_index}>
+                            const max_width = columns[col_index]?.maxWidth;
+                            return (<td key={col_index} style={max_width === undefined ? undefined : {maxWidth: max_width}}>
                                 {render_cell(cell, col_index)}
                             </td>);
                         })}

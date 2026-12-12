@@ -258,7 +258,7 @@ export function DdnsSetting() {
     const cred_values = edit ? split_account_fields(edit.account, edit_meta?.fields.length ?? 1) : [];
 
     return (<Row>
-        <Column widthPer={50} maxWidth={"60rem"}>
+        <Column widthPer={62} maxWidth={"60rem"}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}>
                     <h2>{t("动态域名解析")}</h2>
@@ -285,13 +285,13 @@ export function DdnsSetting() {
                         <ActionButton icon={"save"} title={t("保存")} onClick={() => save_interval(interval)}/>
                     </InputRow>
                     <Table headers={[
-                        t("编号"),
-                        t("平台"),
-                        t("开启"),
-                        t("账号状态"),
-                        t("上次同步"),
-                        t("备注"),
-                        t("操作"),
+                        {title: t("编号"), maxWidth: "4rem"},
+                        {title: t("平台"), maxWidth: "6rem"},
+                        {title: t("开启"), maxWidth: "4rem"},
+                        {title: t("账号状态"), maxWidth: "6rem"},
+                        {title: t("上次同步"), maxWidth: "8rem"},
+                        {title: t("备注"), maxWidth: "6rem"},
+                        {title: t("操作"), maxWidth: "8rem"},
                     ]} rows={list.map((item, index) => {
                         return [
                             <p>{index}</p>,
@@ -312,7 +312,7 @@ export function DdnsSetting() {
                 </CardFull>
             </Dashboard>
         </Column>
-        <Column widthPer={50}>
+        <Column widthPer={38}>
             {edit &&
                 <Dashboard>
                     <Card

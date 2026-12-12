@@ -40,7 +40,13 @@ export function TcpProxyServerClientSetting() {
     const [all_client_options, set_all_client_options] = useState<{ label: string, value: string }[]>([])
 
     // 左侧列表只展示这几个字段
-    const list_headers = [t("编号"), t("原客户端"), t("开启"), t("备注"), t("操作")];
+    const list_headers = [
+        {title: t("编号"), maxWidth: "4rem"},
+        {title: t("原客户端"), maxWidth: "8rem"},
+        {title: t("开启"), maxWidth: "4rem"},
+        {title: t("备注"), maxWidth: "8rem"},
+        {title: t("操作"), maxWidth: "8rem"},
+    ];
 
     // 右侧详情：当前编辑的任务（未保存的草稿也放这里）
     const [edit_task, set_edit_task] = useState<(tcp_proxy_sync_task_item & { is_new?: boolean }) | null>(null)

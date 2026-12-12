@@ -79,9 +79,30 @@ export function TcpProxyServerClient() {
 
     const [edit_client_bridge_fig,set_edit_client_bridge_fig] = useState<tcp_proxy_bridge_fig_item[]>([])
 
-    const headers = [t("序号"),t("名称"),t("在线状态"),t("时间"), t("备注") ];
-    const client_headers = [t("序号"),t("服务端口"),t("转发ip"),t("转发端口"),t("开启"), t("备注") ];
-    const client_bridge_headers = [t("序号"),t("服务端口"),t("fwd_nm"),t("转发ip"),t("转发端口"),t("开启"), t("备注") ];
+    const headers = [
+        {title: t("序号"), maxWidth: "4rem"},
+        {title: t("名称"), maxWidth: "6rem"},
+        {title: t("在线状态"), maxWidth: "5rem"},
+        {title: t("时间"), maxWidth: "6rem"},
+        {title: t("备注"), },
+    ];
+    const client_headers = [
+        {title: t("序号"), maxWidth: "4rem"},
+        {title: t("服务端口"), maxWidth: "4.5rem"},
+        {title: t("转发ip"), maxWidth: "7rem"},
+        {title: t("转发端口"), maxWidth: "4.5rem"},
+        {title: t("开启"), maxWidth: "3.5rem"},
+        {title: t("备注"), maxWidth: "5.5rem"},
+    ];
+    const client_bridge_headers = [
+        {title: t("序号"), maxWidth: "4rem"},
+        {title: t("服务端口"),},
+        {title: t("fwd_nm"), maxWidth: "10rem"},
+        {title: t("转发ip"),},
+        {title: t("转发端口"),},
+        {title: t("开启"), maxWidth: "3.5rem"},
+        {title: t("备注"), },
+    ];
 
     const getRelativeTimeText = (stamp?: number) => {
         if (stamp == null) {

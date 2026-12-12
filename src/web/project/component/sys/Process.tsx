@@ -112,10 +112,14 @@ export function Process(props) {
         setRows(displayRows);
     }, [rawRows, sortVersion]);
 
-    const headers = ["pid", t("名字"), t("创建用户"),
-        (<span>{t("内存")}{sortBtn("mem")}</span>),
-        (<span>cpu%{sortBtn("cpu")}</span>),
-        t("选择")];
+    const headers = [
+        {title: "pid", maxWidth: "5rem"},
+        {title: t("名字"), maxWidth: "9rem"},
+        {title: t("创建用户"), maxWidth: "6rem"},
+        {title: (<span>{t("内存")}{sortBtn("mem")}</span>), maxWidth: "5.5rem"},
+        {title: (<span>cpu%{sortBtn("cpu")}</span>), maxWidth: "5.5rem"},
+        {title: t("选择"), maxWidth: "4rem"},
+    ];
 
     const close = () => {
         const obj = new WsData(CmdType.process_close);

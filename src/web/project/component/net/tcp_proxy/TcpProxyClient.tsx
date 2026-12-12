@@ -41,10 +41,28 @@ export function TcpProxyClient(props) {
     const [client_sync_task_list, set_client_sync_task_list] = useState<tcp_proxy_sync_task_item[]>([]);
 
     // const client_headers = ["index","host","port"]
-    const client_bridge_headers = [t("序号"), t("服务端口"), t("转发客户端名称")];
-    const client_sync_task_headers = [t("序号"), t("原客户端"), t("目标客户端"), t("待同步文件数量")];
+    const client_bridge_headers = [
+        {title: t("序号"), maxWidth: "4rem"},
+        {title: t("服务端口"), maxWidth: "6rem"},
+        {title: t("转发客户端名称"), maxWidth: "10rem"},
+    ];
+    const client_sync_task_headers = [
+        {title: t("序号"), maxWidth: "4rem"},
+        {title: t("原客户端"), maxWidth: "10rem"},
+        {title: t("目标客户端"), maxWidth: "10rem"},
+        {title: t("待同步文件数量"), maxWidth: "8rem"},
+    ];
 
-    const all_client_headers = [t("序号"), t("port"), t("host"), t("名称"), t("key"), t("在线"), t("开启"), t("备注")];
+    const all_client_headers = [
+        {title: t("序号"), maxWidth: "4rem"},
+        {title: t("port"), maxWidth: "5rem"},
+        {title: t("host"),},
+        {title: t("名称"), },
+        {title: t("key"), maxWidth: "7rem"},
+        {title: t("在线"), maxWidth: "3.5rem"},
+        {title: t("开启"), maxWidth: "4.5rem"},
+        {title: t("备注"), },
+    ];
     const select_list = use_select_config()
 
     const init = async () => {
@@ -182,7 +200,7 @@ export function TcpProxyClient(props) {
 
             </Column>
 
-            <Column widthPer={60} maxWidth={"90rem"}>
+            <Column widthPer={67} maxWidth={"90rem"}>
                 <Card self_title={<span
                     className={" div-row "}><h2>{t(`更多服务器`)}</h2> </span>}>
 

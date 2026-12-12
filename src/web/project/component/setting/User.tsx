@@ -60,9 +60,9 @@ export function User() {
     const [user_filter_key,set_user_filter_key] = useState<string>(undefined)
 
     const headers = [
-        {title: t("用户id"), maxWidth: "5rem"},
+        {title: t("ID"), maxWidth: "3rem"},
         {title: t("用户名"), maxWidth: "7rem"},
-        {title: t("目录范围"), maxWidth: "10rem"},
+        {title: t("目录范围"), maxWidth: "8rem"},
         {title: t("备注"), maxWidth: "8rem"},
         {title: "", maxWidth: "6rem"},
     ];

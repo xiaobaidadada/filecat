@@ -41,7 +41,16 @@ export function Docker(props) {
     const [showPrompt, setShowPrompt] = useAtom($stroe.showPrompt);
     const [show_confirm, set_show_confirm] = useAtom($stroe.confirm);
     const [filterKey,setFilterKey] = useState(filter);
-    const [headers, setHeaders] = useState(["id", t("名字"), t("镜像"), t("命令"), t("状态"),t("内存"),"cpu%", t("选择")]);
+    const [headers, setHeaders] = useState([
+        {title: "id", maxWidth: "5rem"},
+        {title: t("名字"), maxWidth: "6rem"},
+        {title: t("镜像"), maxWidth: "7rem"},
+        {title: t("命令"), maxWidth: "7rem"},
+        {title: t("状态"), maxWidth: "6rem"},
+        {title: t("内存"), maxWidth: "5rem"},
+        {title: "cpu%", maxWidth: "4.5rem"},
+        {title: t("选择"), maxWidth: "4rem"},
+    ]);
 
 
     const [optRow, setOptRow] = useState([]);
@@ -62,8 +71,12 @@ export function Docker(props) {
         set_images_selected(set);
     }
     // useState 内部的函数不能访问其它state
-    const headers_images = ["id", t("name"), t("create时间"), t("大小"),
-        <span>选中<ActionButton icon={"check_box"} title={"全选"} onClick={() => {
+    const headers_images = [
+        {title: "id", maxWidth: "5rem"},
+        {title: t("name"), maxWidth: "7rem"},
+        {title: t("create时间"), maxWidth: "7rem"},
+        {title: t("大小"), maxWidth: "5rem"},
+        {title: <span>选中<ActionButton icon={"check_box"} title={"全选"} onClick={() => {
             all_selected = !all_selected;
             const set = {}
             for (let i = 0; i < rows_images.length; i++) {
@@ -74,7 +87,8 @@ export function Docker(props) {
                 }
             }
             set_images_selected(set);
-        }}/></span>];
+        }}/></span>, maxWidth: "6rem"},
+    ];
 
     // 统一把后端推送的容器数组转成表格行
     const build_rows = (context: any[]) => {

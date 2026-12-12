@@ -25,7 +25,16 @@ export default function ShareListSetting() {
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
 
-    const headers = [t("编号"),t("路径"),t("过期小时"),t("token"),t("备注"),t("剩余时间(h)"),t("下载次数")];
+    const headers = [
+        {title: t("编号"), maxWidth: "3.5rem"},
+        {title: t("路径"), maxWidth: "12rem"},
+        {title: t("过期小时"), maxWidth: "5rem"},
+        {title: t("token"), maxWidth: "6rem"},
+        {title: t("备注"), maxWidth: "6rem"},
+        {title: t("剩余时间(h)"), maxWidth: "5rem"},
+        {title: t("下载次数"), maxWidth: "5rem"},
+        {title: "", maxWidth: "7rem"},
+    ];
     const [rows,set_rows] = useState<file_share_item>([]);
     const [show_share_info, set_show_share_info] = useState(false);
     const [prompt_card, set_prompt_card] = useAtom($stroe.prompt_card);
@@ -130,7 +139,7 @@ export default function ShareListSetting() {
                         <p>
                             {item.download_num}
                         </p>,
-                        <div>
+                        <div className={"div-row"}>
                             <ActionButton icon={"delete"} title={t("删除")} onClick={() => del(index)}/>
                             {
                                 item.id &&

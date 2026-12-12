@@ -43,7 +43,7 @@ export function Role() {
     const themes_list = use_themes_list()
 
     const headers = [
-        {title: t("角色id"), maxWidth: "4rem"},
+        {title: t("ID"), maxWidth: "2rem"},
         {title: t("角色名"), maxWidth: "6rem"},
         {title: t("备注"), maxWidth: "10rem"},
         {title: "", maxWidth: "6rem"},
