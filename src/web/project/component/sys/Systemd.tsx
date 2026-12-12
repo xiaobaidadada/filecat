@@ -310,7 +310,7 @@ export function Systemd(props) {
                                   rightTopCom={<InputText placeholder={"过滤单元"} value={systemd_filterkey} handleInputChange={(value) => {
                                       set_systemd_filterkey(value);
                                   }} handlerEnter={searchSystemd}/>}>
-                            <Table headers={systemd_headers} rows={systemd_rows} width={"10rem"}/>
+                            <Table headers={systemd_headers} rows={systemd_rows}/>
                         </CardFull>
                     </Column>
                 </Row>
@@ -323,7 +323,7 @@ export function Systemd(props) {
                                   rightTopCom={<InputText placeholder={"过滤单元"} value={filterKey} handleInputChange={(value) => {
                                       setFilterKey(value)
                                   }}/>}>
-                            <Table headers={headers} rows={rows} width={"10rem"}/>
+                            <Table headers={headers} rows={rows}/>
                         </CardFull>
                     </Column>
                 </Row>

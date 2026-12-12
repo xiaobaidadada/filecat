@@ -231,7 +231,7 @@ export function TcpProxyServerClientSetting() {
                                 }}/>
                             </div>
                         ]
-                    })} width={"10rem"}/>
+                    })}/>
                 </CardFull>
             </Dashboard>
         </Column>

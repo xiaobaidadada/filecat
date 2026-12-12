@@ -59,7 +59,13 @@ export function User() {
     // 用户列表过滤关键字（参照内网穿透客户端搜索：输入后回车触发前端过滤）
     const [user_filter_key,set_user_filter_key] = useState<string>(undefined)
 
-    const headers = [t("用户id"),t("用户名"),t("目录范围"), t("备注"), "" ];
+    const headers = [
+        {title: t("用户id"), maxWidth: "5rem"},
+        {title: t("用户名"), maxWidth: "7rem"},
+        {title: t("目录范围"), maxWidth: "10rem"},
+        {title: t("备注"), maxWidth: "8rem"},
+        {title: "", maxWidth: "6rem"},
+    ];
 
 
     const getItems = async () => {
@@ -315,7 +321,6 @@ export function User() {
                               <ActionButton icon={"add"} title={t("添加")} onClick={create_user}/>
                           </div>}>
                     <Table headers={headers}
-                           cell_max_width_list={["", "5em", "8em", "10em", ""]}
                            rows={rows.map((item, index) => {
                         const new_list = [
                             <p>{item.id}</p>,

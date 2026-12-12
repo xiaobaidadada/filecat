@@ -351,7 +351,7 @@ export function Env() {
                                              onClick={() => dir_upload_rows_del(index)}/>,
                            ];
                            return new_list;
-                       })} width={"10rem"} onRowDrag={dir_upload_row_drag}/>
+                       })} onRowDrag={dir_upload_row_drag}/>
             </CardFull>
         </RowColumn>
 
@@ -404,7 +404,7 @@ export function Env() {
                                       onClick={() => workflow_setting_row_del(index)}/>,
                     ];
                     return new_list;
-                })} width={"10rem"} onRowDrag={workflow_setting_row_drag}/>
+                })} onRowDrag={workflow_setting_row_drag}/>
             </CardFull>
         </RowColumn>
 
@@ -442,7 +442,7 @@ export function Env() {
                                               onClick={() => env_path_dir_del(index)}/>,
                             ];
                             return new_list;
-                        })} width={"10rem"} onRowDrag={env_path_row_drag}/>
+                        })} onRowDrag={env_path_row_drag}/>
                     </CardFull>
 
                     <Card self_title={<span className={" div-row "}><h2>{t("PTY CMD")}</h2>
@@ -490,7 +490,7 @@ export function Env() {
                                               onClick={() => plugin_rows_del(index)}/>,
                             ];
                             return new_list;
-                        })} width={"10rem"} onRowDrag={plugin_row_drag}/>
+                        })} onRowDrag={plugin_row_drag}/>
                     </CardFull>
 
                 </Dashboard>
@@ -518,7 +518,7 @@ export function Env() {
                                               onClick={() => protection_sys_dir_del(index)}/>,
                             ];
                             return new_list;
-                        })} width={"10rem"} onRowDrag={protection_sys_dir_row_drag}/>
+                        })} onRowDrag={protection_sys_dir_row_drag}/>
                     </CardFull>
 
 
@@ -536,7 +536,7 @@ export function Env() {
                                 }} title={t("信息")}/>
                             ];
                             return new_list;
-                        })} width={"10rem"}/>
+                        })}/>
                     </CardFull>
                 </Dashboard>
             </Column>

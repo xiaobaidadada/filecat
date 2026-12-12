@@ -271,7 +271,7 @@ export function Docker(props) {
         <Dashboard>
             {show_iamges &&
                 <Row>
-                    <Column widthPer={80}>
+                    <Column widthPer={80} maxWidth={"20rem"}>
                         <CardFull title={`${t('镜像')} (${rows_images.length})`}
                                   rightTopCom={<InputText placeholder={t('过滤镜像')} value={images_filterkey}
                                                           handleInputChange={(value) => {
@@ -284,7 +284,7 @@ export function Docker(props) {
                                                        select(value[0].props.context)
                                                    }}/>; // 只有这样才会生效，如果在前面的http请求函数后是不会生效的，因为任何state修改过后，整个组件的所有元素都会被重新渲染，而在前面函数中填充的组件不在这个显示的组件(指的是这个组件返回的jfx html组件代码)运行内，就不会再次渲染了
                                 return value;
-                            })} width={"10rem"}/>
+                            })}/>
                         </CardFull>
                     </Column>
                 </Row>
@@ -298,7 +298,7 @@ export function Docker(props) {
                                                           handleInputChange={(value) => {
                                                            setFilterKey(value)
                                                        }}/>}>
-                            <Table headers={headers} rows={rows} width={"10rem"}/>
+                            <Table headers={headers} rows={rows}/>
                         </CardFull>
                     </Column>
                 </Row>

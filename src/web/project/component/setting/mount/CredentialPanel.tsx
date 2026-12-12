@@ -762,7 +762,12 @@ export default function CredentialPanel() {
                           rightTopCom={<div className={"div-row"}>
                               <ActionButton icon={"add"} title={t("添加")} onClick={start_add}/>
                           </div>}>
-                    <Table headers={[t("编号"), t("备注"), t("类型"), t("操作")]}
+                    <Table headers={[
+                        {title: t("编号"), maxWidth: "3rem"},
+                        {title: t("备注"), maxWidth: "8rem"},
+                        {title: t("类型"), maxWidth: "7rem"},
+                        {title: t("操作"), maxWidth: "5rem"},
+                    ]}
                            rows={list.map((item, index) => [
                                <>{index}</>,
                                <TextTip context={item.note || "-"}/>,

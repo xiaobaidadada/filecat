@@ -682,7 +682,7 @@ export default function AIAgentChatSetting() {
                                         </div>,
                                     ];
                                     return new_list;
-                                })} width={"10rem"}/>
+                                })}/>
                             </CardFull>
                         </Column>
                     </Row>
@@ -759,7 +759,7 @@ export default function AIAgentChatSetting() {
                                         </div>,
                                     ];
                                     return new_list;
-                                })} width={"10rem"}/>
+                                })}/>
                             </CardFull>
                         </Column>
                     </Row>
@@ -826,7 +826,7 @@ export default function AIAgentChatSetting() {
                                         </div>,
                                     ];
                                     return new_list;
-                                })} width={"10rem"}/>
+                                })}/>
                             </CardFull>
 
                             <CardFull self_title={<span className={" div-row "}><h2>{t("系统会话提示词")}</h2> <ActionButton icon={"info"} onClick={()=>{tip(sys_prompt_tip)}} title={"信息"}/></span>}
@@ -902,7 +902,7 @@ export default function AIAgentChatSetting() {
                                         </div>,
                                     ];
                                     return new_list;
-                                })} width={"10rem"}/>
+                                })}/>
                             </CardFull>
 
                             {/* ============ 长期记忆 ============ */}
@@ -1043,7 +1043,7 @@ export default function AIAgentChatSetting() {
                                             </div>,
                                         ];
                                         return new_list;
-                                    })} width={"10rem"}/>
+                                    })}/>
                                 </CardFull>
                         </Column>
                         {

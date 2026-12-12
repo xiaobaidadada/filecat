@@ -214,7 +214,7 @@ export function DiskMount() {
                                 }
                             }}/>
                         </div>}>
-                            <Table headers={diskheaders} rows={info_list} width={"10rem"}/>
+                            <Table headers={diskheaders} rows={info_list}/>
                             <TreeView list={list} render={node_render_pd} onContextMenu={handleContextMenu}
                                       click={(item) => {
                                           let mountpoint = "";

@@ -226,8 +226,7 @@ export function Firewall() {
                                         r.description || "",
                                         <ActionButton icon={"delete"} title={t("删除规则")}
                                                       onClick={() => delUfwRule(r.number,r.to,r.from)}/>,
-                                    ])}
-                                    width={"8rem"}/>
+                                    ])}/>
                         )}
 
                         {/* 文本视图：原始 ufw status numbered 输出 */}

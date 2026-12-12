@@ -252,12 +252,12 @@ export function Sys(props) {
                 </Column>}
                 {disk && <Column maxWidth={"40rem"}>
                     <CardFull title={t(`物理硬盘`)}>
-                        <Table headers={diskheaders} rows={diskList} width={"10rem"}/>
+                        <Table headers={diskheaders} rows={diskList}/>
                     </CardFull>
                 </Column>}
                 {fileDisk && <Column maxWidth={"60rem"}>
                     <CardFull title={t(`文件硬盘`)}>
-                        <Table headers={filediskheaders} rows={fileDiskList} width={"10rem"}/>
+                        <Table headers={filediskheaders} rows={fileDiskList}/>
                     </CardFull>
                 </Column>}
             </Row>

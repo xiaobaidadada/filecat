@@ -206,8 +206,14 @@ export default function MountPanel() {
                               <ActionButton icon={"add"} title={t("添加")} onClick={start_add}/>
 
                           </div>}>
-                    <Table headers={[t("编号"),t("备注"), t("挂载类型"), t("凭据"), t("账号"), t("操作")]}
-                           cell_max_width_list={["", "5em", "5em", "5em", "5em", ""]}
+                    <Table headers={[
+                        {title: t("编号"), maxWidth: "2.5rem"},
+                        {title: t("备注"), maxWidth: "6rem"},
+                        {title: t("挂载类型"), maxWidth: "7rem"},
+                        {title: t("凭据"), maxWidth: "6.5rem"},
+                        {title: t("账号"), maxWidth: "6rem"},
+                        {title: t("操作"), maxWidth: "5rem"},
+                    ]}
                            rows={list.map((item,index) => {
                                const cred = creds.find(c => c.id === item.credential_id);
                                const acc = (cred?.accounts ?? []).find(a => a.id === item.account_id);

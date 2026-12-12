@@ -120,7 +120,7 @@ export default function SqlPresetSetting() {
                                             <ActionButton icon={"delete"} title={t("删除")}
                                                           onClick={() => { presets.splice(index, 1); setPresets([...presets]); }} />
                                         </div>,
-                                    ])} width={"8rem"} />
+                                    ])} />
                                 </CardFull>
                             </Column>
                         </Row>

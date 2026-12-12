@@ -226,7 +226,8 @@ export function TcpProxyServerClient() {
                   getItems()
               }}/>}
                           >
-                    <Table headers={headers} filter={{
+                    <Table headers={headers}
+                           filter={{
                         title: t("在线状态"),
                         column: 2,
                         value: client_status_filter,
@@ -271,7 +272,8 @@ export function TcpProxyServerClient() {
                             </div>,
                         ];
                         return new_list;
-                    })} width={"10rem"} onRowDrag={client_row_drag}/>
+                    })}
+                           onRowDrag={client_row_drag}/>
                 </CardFull>
             </Dashboard>
 
@@ -351,7 +353,8 @@ export function TcpProxyServerClient() {
                             set_edit_client({...edit_client})
                         }} title={t("添加")}/>
                         {t("代理")}
-                        <Table headers={client_headers} rows={edit_client.proxy_fig_list.map((item:tcp_proxy_client_item, index) => {
+                        <Table headers={client_headers}
+                               rows={edit_client.proxy_fig_list.map((item:tcp_proxy_client_item, index) => {
                             const new_list = [
                                 <p>{index}</p>,
                                 <InputText value={item.server_port} handleInputChange={(value) => {
@@ -385,7 +388,7 @@ export function TcpProxyServerClient() {
                                 </div>,
                             ];
                             return new_list;
-                        })} width={"10rem"}/>
+                        })}/>
                     </Card>
 
                     <Card self_title={<span
@@ -416,7 +419,8 @@ export function TcpProxyServerClient() {
                         }} title={t("添加")}/>
                         {t("代理")}
 
-                        <Table headers={client_bridge_headers} rows={edit_client_bridge_fig.map((item:tcp_proxy_bridge_fig_item, index) => {
+                        <Table headers={client_bridge_headers}
+                               rows={edit_client_bridge_fig.map((item:tcp_proxy_bridge_fig_item, index) => {
                             const new_list = [
                                 <p>{index}</p>,
 
@@ -471,7 +475,7 @@ export function TcpProxyServerClient() {
                                 </div>,
                             ];
                             return new_list;
-                        })} width={"10rem"}/>
+                        })}/>
                     </Card>
 
                 </Dashboard> :

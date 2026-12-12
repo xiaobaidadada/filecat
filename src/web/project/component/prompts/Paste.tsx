@@ -32,7 +32,7 @@ export function Paste(props) {
 
     function cancel() {
         close();
-        // 取消粘贴即放弃本次复制，清空前后端剪贴板
+        // 取消粘贴 = 用户主动放弃剪贴板，属于显式操作，需要通知后端清空
         setCopyedFileList([]);
         setCutedFileList([]);
         fileHttp.post('clipboard/set', {path_list: [], is_cut: false});
@@ -54,19 +54,18 @@ export function Paste(props) {
             task_id: new_task_id(),
         };
         // 进度通过 WS 推送，这里只等 HTTP 完成
+        close();
         if (is_cut) {
             await fileHttp.post('cut', body);
         } else {
             await fileHttp.post('copy', body);
         }
-        // 只有真正粘贴完成才清空剪贴板，取消或切根目录不能清
+        // 后端粘贴完成后会自己清空剪贴板，前端只同步本地状态
         if (is_cut) {
             setCutedFileList([])
         } else {
             setCopyedFileList([])
         }
-        fileHttp.post('clipboard/set', {path_list: [], is_cut: false});
-        close();
         navigate(getRouterPath())
     }
 

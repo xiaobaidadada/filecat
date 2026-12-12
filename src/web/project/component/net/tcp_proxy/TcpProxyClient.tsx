@@ -253,7 +253,7 @@ export function TcpProxyClient(props) {
                                    </div>,
                                ];
                                return new_list;
-                           })} width={"10rem"}/>
+                           })}/>
                 </Card>
             </Column>
         </Row>
@@ -263,14 +263,15 @@ export function TcpProxyClient(props) {
                 !!bridge_list?.length &&
                 <Column widthPer={40} maxWidth={"40rem"}>
                     <Card title={t("br_port")}>
-                        <Table headers={client_bridge_headers} rows={bridge_list.map((item, index) => {
+                        <Table headers={client_bridge_headers}
+                               rows={bridge_list.map((item, index) => {
                             const new_list = [
                                 <p>{index}</p>,
                                 <TextTip>{item.server_port}</TextTip>,
                                 <TextTip>{item.client_name}</TextTip>,
                             ];
                             return new_list;
-                        })} width={"10rem"}/>
+                        })}/>
                     </Card>
                 </Column>
             }
@@ -279,7 +280,8 @@ export function TcpProxyClient(props) {
                 !!client_sync_task_list?.length &&
                 <Column widthPer={40} maxWidth={"40rem"}>
                     <Card title={t("文件同步列表")}>
-                        <Table headers={client_sync_task_headers} rows={client_sync_task_list.map((item, index) => {
+                        <Table headers={client_sync_task_headers}
+                               rows={client_sync_task_list.map((item, index) => {
                             const new_list = [
                                 <p>{index}</p>,
                                 <TextTip>{item.source_client_name}</TextTip>,
@@ -287,7 +289,7 @@ export function TcpProxyClient(props) {
                                 <TextTip>{item.running_num}</TextTip>,
                             ];
                             return new_list;
-                        })} width={"10rem"}/>
+                        })}/>
                     </Card>
                 </Column>
             }

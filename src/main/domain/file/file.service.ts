@@ -108,6 +108,7 @@ import {pipeline} from "stream/promises";
 import {MountDriverType, FileDriver} from "../mount/driver/file_driver";
 import {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
 import {mountService} from "../mount/mount.service";
+import {file_clipboard_service} from "./file_clipboard.service";
 import {ServerEvent} from "../../other/config";
 
 const archiver = require('archiver');
@@ -1929,7 +1930,8 @@ export class FileService  {
         userService.check_user_path(token, sysPath)
         userService.check_user_path(token, toSysPath)
         const conflict = data.conflict ?? conflict_resolve.skip;
-        const progress = new file_task_progress(token, userService.get_user_info_by_token(token).id,
+        const user_id = userService.get_user_info_by_token(token).id;
+        const progress = new file_task_progress(token, user_id,
             file_task_type.move, data.files.length, data.task_id);
         try {
             for (const file of data.files) {
@@ -1968,6 +1970,9 @@ export class FileService  {
             }
         } finally {
             progress.finish();
+            // 剪贴板本次已消费完，无论全部成功、部分失败还是中途取消都由后端清空，
+            // 前端不负责维护这个状态
+            file_clipboard_service.del(user_id);
         }
     }
 
@@ -2463,7 +2468,8 @@ export class FileService  {
         userService.check_user_path(token, toSysPath)
         userService.check_user_only_path(token, toSysPath);
         const conflict = data.conflict ?? conflict_resolve.skip;
-        const progress = new file_task_progress(token, userService.get_user_info_by_token(token).id,
+        const user_id = userService.get_user_info_by_token(token).id;
+        const progress = new file_task_progress(token, user_id,
             file_task_type.copy, data.files.length, data.task_id);
         try {
             for (const file of data.files) {
@@ -2488,6 +2494,9 @@ export class FileService  {
             }
         } finally {
             progress.finish();
+            // 剪贴板本次已消费完，无论全部成功、部分失败还是中途取消都由后端清空，
+            // 前端不负责维护这个状态
+            file_clipboard_service.del(user_id);
         }
     }
 

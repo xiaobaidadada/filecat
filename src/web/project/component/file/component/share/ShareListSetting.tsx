@@ -150,7 +150,7 @@ export default function ShareListSetting() {
                         </div>
                     ];
                     return new_list;
-                })} width={"10rem"}/>
+                })}/>
             </CardFull>
         </RowColumn>
     </div>

@@ -90,7 +90,7 @@ export function TableListRender(props: {
                         }
                     </div>)
                     return list;
-                })} width={"10rem"} onRowDrag={row_drag}/>
+                })} onRowDrag={row_drag}/>
             </CardFull>
         </Dashboard>
 

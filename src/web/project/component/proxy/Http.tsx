@@ -424,7 +424,7 @@ export function Http() {
                                                     <ActionButton icon={"file_upload"} title={t("上传文件")} onClick={() => uploadFile(index)} />
                                                     <ActionButton icon={"delete"} title={t("删除")} onClick={() => del(index)} />
                                                 </div>
-                                            ])} width={"10rem"} />
+                                            ])} />
                                         </div>
                                     )}
 

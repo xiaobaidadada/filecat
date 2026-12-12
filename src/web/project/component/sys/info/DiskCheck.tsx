@@ -91,7 +91,7 @@ export function DiskCheck(props: DiskDevicePojo) {
                             {
                                 list?.length ?
                                 <CardFull title={t("ATA/SATA详细信息")} >
-                                    <Table headers={diskheaders} rows={list} width={"10rem"}/>
+                                    <Table headers={diskheaders} rows={list}/>
                                 </CardFull>
                                     : <></>
                             }

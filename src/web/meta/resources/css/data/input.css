@@ -267,15 +267,20 @@ input[type="checkbox"] {
     color: inherit;
 }
 
-/* 表头文字（如「在线状态 (在线)」）可能比列宽长（列宽随内容浮动，不能为它单独加宽），
-   此时折行显示保证完整可见，而不是被省略号截断；
-   行高收紧，尽量减少对表头高度的抬升 */
+/* 表头筛选的触发框里始终单行：项目约定表头绝不换行，
+   文字超出列宽时由 label 自己省略，箭头图标永远保留（不能被挤掉） */
 .select_trigger--bare .select_trigger__label {
-    white-space: normal;
-    word-break: break-word;
-    text-overflow: clip;
-    overflow: visible;
-    line-height: 1.1;
+    white-space: nowrap;
+    word-break: normal;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* 箭头固定尺寸，不参与收缩，窄列时优先保留 */
+.select_trigger--bare .select_trigger__icon {
+    flex: 0 0 auto;
 }
 
 /* 表头里的触发框在 hover / 聚焦时也不要出现输入框式的边框与光晕

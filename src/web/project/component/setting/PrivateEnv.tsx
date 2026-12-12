@@ -353,7 +353,7 @@ export function PrivateEnv() {
 
             </Column>
 
-            <Column maxWidth={"100rem"}>
+            <Column widthPer={65} maxWidth={"100rem"}>
                 <Dashboard>
                     <CardFull
                         self_title={<span className={" div-row "}><h2>{t("文件夹路径")}</h2> <ActionButton icon={"info"}
@@ -388,7 +388,8 @@ export function PrivateEnv() {
                                 </div>,
                             ];
                             return new_list;
-                        })} width={"10rem"} onRowDrag={dir_row_drag}/>
+                        })}
+                               onRowDrag={dir_row_drag}/>
                     </CardFull>
                     <CardFull self_title={<span className={" div-row "}><h2>{t("个人保护路径")}</h2> <ActionButton
                         icon={"info"} onClick={() => {
@@ -409,7 +410,8 @@ export function PrivateEnv() {
                                               onClick={() => protection_dir_del(index)}/>,
                             ];
                             return new_list;
-                        })} width={"10rem"} onRowDrag={protection_dir_row_drag}/>
+                        })}
+                               onRowDrag={protection_dir_row_drag}/>
                     </CardFull>
                 </Dashboard>
 
@@ -439,7 +441,7 @@ export function PrivateEnv() {
                                 <ActionButton icon={"delete"} title={t("删除")} onClick={() => quick_cmd_del(index)}/>,
                             ];
                             return new_list;
-                        })} width={"10rem"} onRowDrag={quick_cmd_row_drag}/>
+                        })} onRowDrag={quick_cmd_row_drag}/>
                     </CardFull>
 
                     <CardFull self_title={<span className={" div-row "}><h2>{t("文件快捷命令")}</h2>
@@ -468,7 +470,7 @@ export function PrivateEnv() {
                                               onClick={() => file_quick_cmd_del(index)}/>,
                             ];
                             return new_list;
-                        })} width={"10rem"} onRowDrag={file_quick_cmd_row_drag}/>
+                        })} onRowDrag={file_quick_cmd_row_drag}/>
                     </CardFull>
                 </Dashboard>
 

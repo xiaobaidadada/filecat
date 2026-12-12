@@ -51,6 +51,6 @@ export function DirChildrenEditor(props: {
                     set_children(children.filter((_, i) => i !== ci));
                 }}/>
             </div>,
-        ])} width={"10rem"}/>
+        ])}/>
     </CardFull>);
 }

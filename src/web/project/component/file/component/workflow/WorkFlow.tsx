@@ -286,7 +286,7 @@ export default function WorkFlow(props) {
                                         </div>,
                                     ];
                                     return new_list;
-                                })} width={"10rem"}/>
+                                })}/>
                             </CardFull>
                     </Column>
                     <Column >
@@ -305,7 +305,7 @@ export default function WorkFlow(props) {
                                     </div>,
                                 ];
                                 return new_list;
-                            })} width={"10rem"}/>
+                            })}/>
                         </Card>
 
                         <Card title={"Step"}>

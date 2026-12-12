@@ -468,9 +468,15 @@ body.rtl .card .card-action {
 }
 
 .card-content table {
+    margin: 0;
+    width: 100%;
+}
+
+/* 表格滚动容器负责外扩到卡片边缘，行分割线才能顶到边、同时不产生多余滚动 */
+.card-content .table-scroll {
     margin: 0 -1em;
-    /* 抵消负边距，让表格撑满卡片内容区，行分割线才能顶到卡片边缘 */
     width: calc(100% + 2em);
+    overflow-x: auto;
 }
 
 /* 表格按内容自然撑开；装不下时由卡片滚动，不压缩任何一列 */

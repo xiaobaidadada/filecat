@@ -293,7 +293,7 @@ export function NetProxy(props) {
                                         no_border={true}/>
                             ];
                             return new_list;
-                        })} width={"10rem"}/>
+                        })}/>
                         ignore ips
                         <InputText value={proxy.bypass} handleInputChange={(value) => {
                             mac_proxies[index1].bypass = value;
@@ -330,7 +330,7 @@ export function NetProxy(props) {
                             </div>,
                         ];
                         return new_list;
-                    })} width={"10rem"} onRowDrag={tcp_row_drag}/>
+                    })} onRowDrag={tcp_row_drag}/>
                 </CardFull>
 
 
@@ -402,7 +402,7 @@ export function NetProxy(props) {
                                     </div>,
                                 ];
                                 return new_list;
-                            })} width={"10rem"}/>
+                            })}/>
                         </InstanceItem>
                     ))}
                 </CardFull>

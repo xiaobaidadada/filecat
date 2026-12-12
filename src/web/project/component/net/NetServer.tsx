@@ -136,7 +136,7 @@ export function NetServer(props) {
                                                            }
                                                            set_opt_row(set);
                                                        }}/>]
-                    })} width={"10rem"}/>
+                    })}/>
                 </Card>
             </Column>
         </Row>

@@ -191,7 +191,7 @@ export function TcpProxyServerSetting() {
                             <TextTip>{item.server_port_note}</TextTip>,
                         ];
                         return new_list;
-                    })} width={"10rem"}/>
+                    })}/>
                 </CardFull>
             </Dashboard>
 
