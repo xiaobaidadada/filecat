@@ -45,6 +45,18 @@ export class Client {
 		this.install();
 	}
 
+	// 把屏幕坐标换算成画布真实像素坐标（canvas 被 CSS 等比缩放时必需）
+	pos(e) {
+		var offset = Mstsc.elementOffset(this.canvas);
+		var rect = this.canvas.getBoundingClientRect();
+		var sx = rect.width ? this.canvas.width / rect.width : 1;
+		var sy = rect.height ? this.canvas.height / rect.height : 1;
+		return {
+			x: Math.round((e.clientX - offset.left) * sx),
+			y: Math.round((e.clientY - offset.top) * sy)
+		};
+	}
+
 	close(){
 		this.activeSession = false;
 	}
@@ -54,10 +66,10 @@ export class Client {
 		// bind mouse move event
 		this.canvas.addEventListener('mousemove', function (e) {
 
-			var offset = Mstsc.elementOffset(self.canvas);
+			var p = self.pos(e);
 			ws.sendData(CmdType.mouse,{
-				x:e.clientX - offset.left,
-				y:e.clientY - offset.top,
+				x:p.x,
+				y:p.y,
 				button:0,
 				isPressed:false
 			})
@@ -66,10 +78,10 @@ export class Client {
 		});
 		this.canvas.addEventListener('mousedown', function (e) {
 
-			var offset = Mstsc.elementOffset(self.canvas);
+			var p = self.pos(e);
 			ws.sendData(CmdType.mouse,{
-				x:e.clientX - offset.left,
-				y:e.clientY - offset.top,
+				x:p.x,
+				y:p.y,
 				button:mouseButtonMap(e.button),
 				isPressed:true
 			})
@@ -78,10 +90,10 @@ export class Client {
 		});
 		this.canvas.addEventListener('mouseup', function (e) {
 			if ( !self.activeSession) return;
-			var offset = Mstsc.elementOffset(self.canvas);
+			var p = self.pos(e);
 			ws.sendData(CmdType.mouse,{
-				x:e.clientX - offset.left,
-				y:e.clientY - offset.top,
+				x:p.x,
+				y:p.y,
 				button:mouseButtonMap(e.button),
 				isPressed:false
 			})
@@ -91,10 +103,10 @@ export class Client {
 		this.canvas.addEventListener('contextmenu', function (e) {
 			if (  !self.activeSession) return;
 
-			var offset = Mstsc.elementOffset(self.canvas);
+			var p = self.pos(e);
 			ws.sendData(CmdType.mouse,{
-				x:e.clientX - offset.left,
-				y:e.clientY - offset.top,
+				x:p.x,
+				y:p.y,
 				button:mouseButtonMap(e.button),
 				isPressed:false
 			})
@@ -108,10 +120,10 @@ export class Client {
 			var delta = e.detail;
 			var step = Math.round(Math.abs(delta) * 15 / 8);
 
-			var offset = Mstsc.elementOffset(self.canvas);
+			var p = self.pos(e);
 			ws.sendData(CmdType.wheel,{
-				x:e.clientX - offset.left,
-				y:e.clientY - offset.top,
+				x:p.x,
+				y:p.y,
 				step,
 				isNegative:delta > 0,
 				isHorizontal
@@ -126,10 +138,10 @@ export class Client {
 			var delta = isHorizontal?e.deltaX:e.deltaY;
 			var step = Math.round(Math.abs(delta) * 15 / 8);
 
-			var offset = Mstsc.elementOffset(self.canvas);
+			var p = self.pos(e);
 			ws.sendData(CmdType.wheel,{
-				x:e.clientX - offset.left,
-				y:e.clientY - offset.top,
+				x:p.x,
+				y:p.y,
 				step,
 				isNegative:delta > 0,
 				isHorizontal
@@ -169,7 +181,7 @@ export class Client {
 	 * @param password {string} session password
 	 * @param next {function} asynchrone end callback
 	 */
-	connect  (ip, domain,port, username, password, next) {
+	connect  (ip, domain,port, username, password, next, show_wallpaper) {
 
 		// start connection
 		var self = this;
@@ -201,6 +213,8 @@ export class Client {
 				width : this.canvas.width,
 				height : this.canvas.height
 			},
+			// 壁纸关闭时只传优化标志，开启时不传交给后端默认值
+			perfFlags : show_wallpaper ? (0x00000002 | 0x00000004 | 0x00000008 | 0x00000020) : (0x00000001 | 0x00000002 | 0x00000004 | 0x00000008 | 0x00000020),
 			domain : domain,
 			username : username,
 			password : password,

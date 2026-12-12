@@ -1,0 +1,48 @@
+/* RDP 连接面板：全屏覆盖，顶部固定操作栏，画布区自适应 */
+.rdp-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+}
+
+.rdp-panel__bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    height: 3em;
+    padding: 0 .8em;
+    background: var(--surfacePrimary);
+    border-bottom: 1px solid var(--divider);
+}
+
+.rdp-panel__title {
+    color: var(--textPrimary);
+    font-size: .9em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rdp-panel__ops {
+    display: flex;
+    align-items: center;
+    gap: .2em;
+}
+
+.rdp-panel__host {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* canvas 由脚本按宿主尺寸等比缩放并居中 */
+.rdp-panel__host canvas {
+    position: absolute;
+    display: block;
+}

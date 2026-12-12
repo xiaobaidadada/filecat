@@ -1,11 +1,11 @@
-import React, {useEffect, useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import {InputTextIcon} from "../../../../meta/component/Input";
 import {ActionButton} from "../../../../meta/component/Button";
 import {HeaderPortal} from "../../../../meta/component/HeaderPortal";
 
 
 import {Mstsc} from './client/js/mstsc.js';
-import {FullScreenDiv} from "../../../../meta/component/Dashboard";
+import {RdpPanel} from './RdpPanel';
 import {CmdType} from "../../../../../common/frame/WsData";
 import {ws} from '../../../util/ws';
 import {NavIndexContainer} from "../../navindex/component/NavIndexContainer";
@@ -13,8 +13,6 @@ import {rdpHttp} from "../../../util/config";
 import {RCode} from "../../../../../common/Result.pojo";
 import {useTranslation} from "react-i18next";
 import {NotyFail} from "../../../util/noty";
-import { useAtom } from 'jotai'; 
-import {$stroe} from "../../../util/store";
 import {loadJsFileOnce} from "../../../util/file";
 import {use_auth_check} from "../../../util/store.util";
 import {UserAuth} from "../../../../../common/req/user.req";
@@ -22,17 +20,20 @@ import {UserAuth} from "../../../../../common/req/user.req";
 
 // require('./client/js/rle');
 let load;
+// 远端渲染分辨率默认值，实际值由面板选择后覆盖
+const RDP_DEFAULT_SIZE = {width: 1280, height: 720};
 export function Rdp() {
     const { t } = useTranslation();
-    const [headerMin, setHeaderMin] = useAtom($stroe.header_min);
     const {check_user_auth} = use_auth_check();
 
     const [address, setAddress] = useState(undefined);
     const [port, set_port] = useState(3389);
     const [username, setUsername] = useState(undefined);
     const [password, setPassword] = useState(undefined);
-    const [fullScreen, setFullScreen] = useState(false);
     const [status, setStatus] = useState<boolean>(false);
+    const [screen, setScreen] = useState(RDP_DEFAULT_SIZE);
+    // 壁纸默认关闭以减少传输量
+    const [show_wallpaper, set_show_wallpaper] = useState(false);
     const loadfile = async ()=> {
         try {
             await loadJsFileOnce("rle.js");
@@ -43,66 +44,129 @@ export function Rdp() {
         }
 
     }
-    var client = null;
+    // 连接实例与连接参数跨渲染保持，避免每次渲染被重置
+    const client_ref = useRef<any>(null);
+    const last_conn = useRef<any>(null);
     useEffect(() => {
         if(!load)
         loadfile();
         return ()=>{
-            if (client) {
-                client.close();
-                client = null;
+            if (client_ref.current) {
+                client_ref.current.close();
+                client_ref.current = null;
             }
         }
     }, []);
+    // 连接成功后切换到面板，canvas 要先挂载再建立连接
     const go = (item?: any) => {
-        setStatus(true)
-
-
-        function load(canvas) {
-            if(!client)
-            client = Mstsc.client.create(Mstsc.$(canvas));
+        const ip = address ? address : item?.address;
+        const name = username ? username : item?.username;
+        const pass = password ? password : item?.password;
+        const p = port ? port : item?.port;
+        if (!ip || !name) {
+            NotyFail(t("ip或者账号不允许为空"));
+            return;
         }
-
-
-        function connect(ip,port, username, password) {
-            ip = ip?ip :item.address,username=username?username : item.username,password =password ? password : item.password;
-            if (!ip || !username ) {
-                NotyFail(t("ip或者账号不允许为空"));
-                setStatus(false)
-                return;
-            }
-            load("rdpwebview");
-            // Mstsc.$("main").style.display = 'none';
-            var canvas:any = Mstsc.$("rdpwebview");
-            canvas.style.display = 'inline';
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            // canvas.width = "100%";
-            // canvas.height = "100%";
-
-            setFullScreen(true);
-            setHeaderMin(true);
-            client.connect(ip, "",port, username, password, function (err) {
-                Mstsc.$("rdpwebview").style.display = 'none';
-                setHeaderMin(false);
-                setStatus(false);
-                setFullScreen(false);
-                // Mstsc.$("main").style.display = 'inline';
-            });
-        }
-
-        connect(address,port, username, password);
+        last_conn.current = {address: ip, port: p, username: name, password: pass};
+        setStatus(true);
     }
-    const close = async () => {
-        setFullScreen(false);
 
-        await ws.sendData(CmdType.rdp_disconnect, "")
+    // status 生效后 canvas 已挂载，此时建立连接
+    useEffect(() => {
+        if (!status) return;
+        const cfg = last_conn.current;
+        if (!cfg) return;
+        // 分辨率变化会重建会话，先释放旧连接避免叠加
+        if (client_ref.current) {
+            client_ref.current.close();
+            client_ref.current = null;
+        }
+        client_ref.current = Mstsc.client.create(Mstsc.$("rdpwebview"));
+        const canvas: any = Mstsc.$("rdpwebview");
+        canvas.style.display = 'block';
+        canvas.width = screen.width;
+        canvas.height = screen.height;
+        client_ref.current.connect(cfg.address, "", cfg.port, cfg.username, cfg.password, function (err) {
+            setStatus(false);
+        }, show_wallpaper);
+        requestAnimationFrame(() => requestAnimationFrame(fit_canvas));
+    }, [status, screen, show_wallpaper]);
+
+    // 画布等比缩放到面板可用区域
+    const fit_canvas = () => {
+        const canvas: any = Mstsc.$("rdpwebview");
+        if (!canvas) return;
+        const host = canvas.parentElement;
+        if (!host) return;
+        const box_w = host.clientWidth;
+        const box_h = host.clientHeight;
+        if (!box_w || !box_h) return;
+        const scale = Math.min(box_w / canvas.width, box_h / canvas.height);
+        const draw_w = canvas.width * scale;
+        const draw_h = canvas.height * scale;
+        canvas.style.width = draw_w + "px";
+        canvas.style.height = draw_h + "px";
+        canvas.style.left = ((box_w - draw_w) / 2) + "px";
+        canvas.style.top = ((box_h - draw_h) / 2) + "px";
+    }
+
+    // Ctrl+Alt+Del 会被浏览器截获，只能由按钮发送扫描码
+    // 按顺序按下再逆序抬起，组成一次组合键
+    const send_keys = (codes: number[]) => {
+        if (!client_ref.current) return;
+        codes.forEach((code) => {
+            ws.sendData(CmdType.scancode, {code: code, isPressed: true}).catch(() => {
+            })
+        });
+        codes.slice().reverse().forEach((code) => {
+            ws.sendData(CmdType.scancode, {code: code, isPressed: false}).catch(() => {
+            })
+        });
+    }
+
+    const close = async () => {
+        await ws.sendData(CmdType.rdp_disconnect, "").catch(() => {
+        })
         var canvas:any = Mstsc.$("rdpwebview");
-        const context = canvas.getContext('2d');
-        context.clearRect(0, 0, canvas.width, canvas.height);
-        Mstsc.$("rdpwebview").style.display = 'none';
+        if (canvas) {
+            const context = canvas.getContext('2d');
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            canvas.style.display = 'none';
+        }
         setStatus(false);
-        setHeaderMin(false);
+    }
+    // 性能标志与分辨率都在连接时协商，改动后需重连才能生效
+    const reconnect_with = async (patch: {size?: {width: number, height: number}, wallpaper?: boolean}) => {
+        setStatus(false);
+        await ws.sendData(CmdType.rdp_disconnect, "").catch(() => {
+        })
+        if (client_ref.current) {
+            client_ref.current.close();
+            client_ref.current = null;
+        }
+        // 尺寸不变时 canvas 不会重置，需手动清掉旧画面避免残留
+        const canvas: any = Mstsc.$("rdpwebview");
+        if (canvas) {
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        }
+        if (patch.size) setScreen(patch.size);
+        if (patch.wallpaper !== undefined) set_show_wallpaper(patch.wallpaper);
+        // 等 canvas 重新挂载后再连
+        setTimeout(() => setStatus(true), 100);
+    }
+
+    const change_resolution = (size: {width: number, height: number}) => reconnect_with({size});
+    const change_wallpaper = (wallpaper: boolean) => reconnect_with({wallpaper});
+
+    // 断开旧会话后按当前参数重连
+    const reconnect = async () => {
+        await ws.sendData(CmdType.rdp_disconnect, "").catch(() => {
+        })
+        if (client_ref.current) {
+            client_ref.current.close();
+            client_ref.current = null;
+        }
+        go();
     }
     const getItems = async () => {
         const result = await rdpHttp.get("tag");
@@ -125,33 +189,32 @@ export function Rdp() {
         go(item);
     }
     return <div>
-        <HeaderPortal position={"right"}>
-                                <InputTextIcon placeholder={t("地址")} icon={"network_ping"} value={address} max_width={"15rem"}
-                                           handleInputChange={(v) => setAddress(v)}/>
-                            <InputTextIcon placeholder={t("端口")} icon={"outlet"} value={port} max_width={"10rem"}
-                                           handleInputChange={(v) => {
-                                               if(v) {
-                                                   set_port(parseInt(v));
-                                               }
-                                           }}/>
-                            <InputTextIcon placeholder={t("账号")} icon={"manage_accounts"} value={username} max_width={"15rem"}
-                                           handleInputChange={(v) => setUsername(v)}/>
-                            <InputTextIcon placeholder={t("密码")} icon={"password"} value={password} max_width={"15rem"}
-                                           handleInputChange={(v) => setPassword(v)}/>
-                            {!status && <ActionButton icon={"play_arrow"} title={t("连接")} onClick={go}/>}
-                            {/*<ActionButton icon={"fullscreen"} title={t("全屏")} onClick={() => setFullScreen(!fullScreen)}/>*/}
-                            {status && <ActionButton icon={"close"} title={t("关闭")} onClick={close}/>}
+        {status && <RdpPanel title={`${address}:${port}`} on_fit={fit_canvas}
+                             on_key={send_keys} on_resolution={change_resolution} on_wallpaper={change_wallpaper}
+                             show_wallpaper={show_wallpaper}
+                             on_reconnect={reconnect} on_close={close}>
+            <canvas id="rdpwebview" style={{"display": "none"}}/>
+        </RdpPanel>}
+        {!status && <div>
+            <HeaderPortal position={"right"}>
+                <InputTextIcon placeholder={t("地址")} icon={"network_ping"} value={address} max_width={"15rem"}
+                               handleInputChange={(v) => setAddress(v)}/>
+                <InputTextIcon placeholder={t("端口")} icon={"outlet"} value={port} max_width={"10rem"}
+                               handleInputChange={(v) => set_port(v ? parseInt(v) : undefined)}/>
+                <InputTextIcon placeholder={t("账号")} icon={"manage_accounts"} value={username} max_width={"15rem"}
+                               handleInputChange={(v) => setUsername(v)}/>
+                <InputTextIcon placeholder={t("密码")} icon={"password"} value={password} max_width={"15rem"}
+                               handleInputChange={(v) => setPassword(v)}/>
+                <ActionButton icon={"play_arrow"} title={t("连接")} onClick={() => go()}/>
             </HeaderPortal>
-        <FullScreenDiv isFull={fullScreen}>
-            {!status && <NavIndexContainer have_auth_edit={check_user_auth(UserAuth.rdp_proxy_tag_update)} getItems={getItems} save={saveItems} clickItem={clickItem} items={[
+            <NavIndexContainer have_auth_edit={check_user_auth(UserAuth.rdp_proxy_tag_update)} getItems={getItems}
+                               save={saveItems} clickItem={clickItem} items={[
                 {key: "name", preName: t("名字")},
                 {key: "address", preName: t("地址")},
                 {key: "port", preName: t("端口")},
                 {key: "username", preName: t("账号")},
                 {key: "password", preName: t("密码")},
-                {key:"color",preName:"color"}]}/>}
-            <canvas id="rdpwebview" style={{"display": "none"}}/>
-        </FullScreenDiv>
-
+                {key: "color", preName: "color"}]}/>
+        </div>}
     </div>
 }

@@ -28,7 +28,8 @@ export class RdpService {
             domain : context.domain, // widnwos 账号属于这个电脑的一个域 不是域名
             userName : context.username,
             password : context.password,
-            enablePerf : true,
+            // 前端可指定性能标志；不指定时默认关闭壁纸换速度
+            perfFlags : context.perfFlags ?? (0x00000001 | 0x00000002 | 0x00000004 | 0x00000008 | 0x00000020),
             autoLogin : true,
             screen : context.screen,
             locale : context.locale,
@@ -97,7 +98,14 @@ export class RdpService {
         if (!rdpClient) {
             return;
         }
-        rdpClient.sendKeyEventScancode(context.code, context.isPressed);
+        // 扩展键在 KeyMap 中以 0xE0xx 形式编码，需拆出低字节并置 extended 标志
+        let code = context.code;
+        let extended = false;
+        if (code > 0xFF) {
+            extended = true;
+            code = code & 0xFF;
+        }
+        rdpClient.sendKeyEventScancode(code, context.isPressed, extended);
     }
 
     @msg(CmdType.rdp_disconnect)
