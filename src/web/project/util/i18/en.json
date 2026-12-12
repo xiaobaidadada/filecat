@@ -1460,5 +1460,6 @@
   "添加为定时任务": "Add as cron job",
   "添加失败": "Add failed",
   "file_list_stat_info": "Local list status info",
-  "prtftp": "Access a directory on a remote FTP server, with optional explicit FTPS encryption. Useful for mounting FTP storage or legacy devices."
+  "prtftp": "Access a directory on a remote FTP server, with optional explicit FTPS encryption. Useful for mounting FTP storage or legacy devices.",
+  "prt_every": "Everything. Enter the Everything HTTP server address (default port 80) and an account to browse its index. Read-only, supports full-disk search by file name. Install Everything from the official site and enable its HTTP server first."
 }

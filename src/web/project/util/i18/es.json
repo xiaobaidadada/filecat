@@ -1456,5 +1456,6 @@
   "添加为定时任务": "Como tarea cron",
   "添加失败": "Error al añadir",
   "file_list_stat_info": "Info de estado de la lista local",
-  "prtftp": "Accede a un directorio de un servidor FTP remoto, con FTPS explícito opcional. Útil para montar almacenamiento FTP o dispositivos antiguos."
+  "prtftp": "Accede a un directorio de un servidor FTP remoto, con FTPS explícito opcional. Útil para montar almacenamiento FTP o dispositivos antiguos.",
+  "prt_every": "Everything. Indica la dirección del servidor HTTP de Everything (puerto 80 por defecto) y una cuenta para acceder a su índice. Solo lectura, permite buscar por nombre de archivo en todo el disco."
 }

@@ -83,6 +83,10 @@ export default function CredentialPanel() {
                         <li><b>百度网盘</b>：{t("prt_bd")}</li>
                         <li><b>{t("内网穿透 FileCat")}</b>：{t("prt_tcp")}</li>
                         <li><b>{t("本地目录")}</b>：{t("prt_local")}</li>
+                        <li>
+                            <b>Everything</b>：{t("prt_every")}
+                            <a href="https://www.voidtools.com/" target="_blank" rel="noreferrer">voidtools.com</a>
+                        </li>
                     </ul>
                 </div>
             ),
