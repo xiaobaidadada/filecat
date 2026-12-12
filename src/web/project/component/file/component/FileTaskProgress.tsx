@@ -1,15 +1,15 @@
 import React, {useEffect, useState} from 'react';
-import {CmdType, WsData} from "../../../../common/frame/WsData";
+import {CmdType, WsData} from "../../../../../common/frame/WsData";
 import {
     file_task_progress_pojo,
     file_task_status,
     file_task_type
-} from "../../../../common/req/file.req";
-import {ws} from "../../util/ws";
-import {fileHttp} from "../../util/config";
-import {ActionButton} from "../../../meta/component/Button";
+} from "../../../../../common/req/file.req";
+import {ws} from "../../../util/ws";
+import {fileHttp} from "../../../util/config";
+import {ActionButton} from "../../../../meta/component/Button";
 import {useTranslation} from "react-i18next";
-import {formatFileSize} from "../../../../common/ValueUtil";
+import {formatFileSize} from "../../../../../common/ValueUtil";
 
 /**
  * 批量文件操作（复制/移动/删除）的进度浮层。
@@ -47,7 +47,7 @@ export function FileTaskProgress() {
         }
         const timers = done_list.map(it => setTimeout(() => {
             set_tasks(prev => prev.filter(t => t.task_id !== it.task_id));
-        }, it.failed.length > 0 ? 5000 : 1500));
+        }, it.failed.length > 0 ? 2000 : 1000));
         return () => timers.forEach(clearTimeout);
     }, [tasks]);
 

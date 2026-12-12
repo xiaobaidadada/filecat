@@ -207,7 +207,7 @@ export default function MountPanel() {
 
                           </div>}>
                     <Table headers={[
-                        {title: t("编号"), maxWidth: "2.5rem"},
+                        {title: t("编号"), maxWidth: "3rem"},
                         {title: t("备注"), maxWidth: "6rem"},
                         {title: t("挂载类型"), maxWidth: "7rem"},
                         {title: t("凭据"), maxWidth: "6.5rem"},

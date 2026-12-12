@@ -105,7 +105,7 @@ export default function DockerSetting() {
                 <FullScreenContext>
                     <Dashboard>
                         <Row>
-                            <Column widthPer={35}>
+                            <Column widthPer={40}>
                                 <CardFull
                                     self_title={<span className={"div-row"}>
                                         <h2>{t("doc_pxy")}</h2>

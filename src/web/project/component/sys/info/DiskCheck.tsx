@@ -24,7 +24,12 @@ export function DiskCheck(props: DiskDevicePojo) {
     const [info, set_info] = useState({} as DiskCheckInfo);
     const [list,set_list] = useState([]);
 
-    const diskheaders = [t("名字"), t("当前值"), t("历史最低"), t("临界值"),];
+    const diskheaders = [
+        {title: t("名字"), maxWidth: "7rem"},
+        {title: t("当前值"), maxWidth: "6rem"},
+        {title: t("历史最低"), maxWidth: "6rem"},
+        {title: t("临界值"), maxWidth: "6rem"},
+    ];
 
 
     const init = async () => {

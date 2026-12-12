@@ -285,7 +285,7 @@ export function Docker(props) {
         <Dashboard>
             {show_iamges &&
                 <Row>
-                    <Column widthPer={80} maxWidth={"20rem"}>
+                    <Column widthPer={80} >
                         <CardFull title={`${t('镜像')} (${rows_images.length})`}
                                   rightTopCom={<InputText placeholder={t('过滤镜像')} value={images_filterkey}
                                                           handleInputChange={(value) => {

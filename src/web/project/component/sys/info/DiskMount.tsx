@@ -77,7 +77,16 @@ export function DiskMount() {
     const {click_file} = user_click_file();
     const [prompt_card, set_prompt_card] = useAtom($stroe.prompt_card);
 
-    const diskheaders = [t("挂载点"), "uuid", t("类型"), t("文件系统类型"), t("文件系统容量"), t("卷容量"), t("设备路径"), t("分区表类型")];
+    const diskheaders = [
+        {title: t("挂载点"), maxWidth: "7rem"},
+        {title: "uuid", maxWidth: "7rem"},
+        {title: t("类型"), maxWidth: "5rem"},
+        {title: t("文件系统类型"), maxWidth: "6rem"},
+        {title: t("文件系统容量"), maxWidth: "7rem"},
+        {title: t("卷容量"), maxWidth: "6rem"},
+        {title: t("设备路径"), maxWidth: "8rem"},
+        {title: t("分区表类型"), maxWidth: "6rem"},
+    ];
 
     const get_blk = async () => {
         const rsq2 = await sysHttp.get("disk/blk");

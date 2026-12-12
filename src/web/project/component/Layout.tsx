@@ -46,7 +46,7 @@ const FileShell = React.lazy(() => import("./shell/FileShell"));
 const SqliteQuery = React.lazy(() => import("./file/component/./DbQuery"));
 const SqlPresetSetting = React.lazy(() => import("./file/component/./SqlPresetSetting"));
 const GitStudio = React.lazy(() => import("./file/component/git/GitStudio"));
-import {FileTaskProgress} from "./file/FileTaskProgress";
+import {FileTaskProgress} from "./file/component/FileTaskProgress";
 const DockerSetting = React.lazy(() => import("./sys/DockerSetting"));
 const MdEditorSettingPage = React.lazy(() => import("./setting/MdEditorSettingPage"));
 const MdThemeEditorPage = React.lazy(() => import("./setting/MdThemeEditorPage"));

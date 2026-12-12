@@ -31,8 +31,23 @@ export function Systemd(props) {
     const [shellShow, setShellShow] = useAtom($stroe.systemd_shell_show);
     const [showPrompt, setShowPrompt] = useAtom($stroe.confirm);
 
-    const [headers, setHeaders] = useState(["pid","name","process", t("创建用户"),t("内存"), t("cpu%"),t("active状态"), t("选择")]);
-    const [systemd_headers, set_systemd_headers] = useState(["单元名字","加载状态", t("active(sub)状态"),t("描述"), t("选择")]);
+    const [headers, setHeaders] = useState([
+        {title: "pid", maxWidth: "4rem"},
+        {title: "name", maxWidth: "7rem"},
+        {title: "process", maxWidth: "7rem"},
+        {title: t("创建用户"), maxWidth: "5.5rem"},
+        {title: t("内存"), maxWidth: "5rem"},
+        {title: t("cpu%"), maxWidth: "4.5rem"},
+        {title: t("active状态"), maxWidth: "6rem"},
+        {title: t("选择"), maxWidth: "4rem"},
+    ]);
+    const [systemd_headers, set_systemd_headers] = useState([
+        {title: "单元名字", maxWidth: "14rem"},
+        {title: "加载状态", maxWidth: "5rem"},
+        {title: t("active(sub)状态"), maxWidth: "7rem"},
+        {title: t("描述"), maxWidth: "12rem"},
+        {title: t("选择"), maxWidth: "4rem"},
+    ]);
     const [rows, setRows] = useState([]);
     const [systemd_rows, set_systemd_rows] = useState([]);
     const [optRow, setOptRow] = useState([]);

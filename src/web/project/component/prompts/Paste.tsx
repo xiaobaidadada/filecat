@@ -7,7 +7,7 @@ import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {conflict_item, conflict_resolve} from "../../../../common/req/file.req";
 import {RCode} from "../../../../common/Result.pojo";
-import {new_task_id} from "../file/FileTaskProgress";
+import {new_task_id} from "../file/component/FileTaskProgress";
 import {ConflictPrompt} from "./ConflictPrompt";
 import {CardPrompt} from "../../../meta/component/Card";
 

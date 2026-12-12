@@ -11,7 +11,7 @@ import {getFileNameByLocation, getFilesByIndexs} from "../file/FileUtil";
 import {useTranslation} from "react-i18next";
 import {RCode} from "../../../../common/Result.pojo";
 import {NotyFail} from "../../util/noty";
-import {new_task_id} from "../file/FileTaskProgress";
+import {new_task_id} from "../file/component/FileTaskProgress";
 
 export function FilesDelete(props) {
     const { t } = useTranslation();

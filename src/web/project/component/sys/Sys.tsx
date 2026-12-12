@@ -24,8 +24,20 @@ let real_time_p = true;
 export function Sys(props) {
     const {t} = useTranslation();
 
-    const diskheaders = [t("名字"), t("厂商名称"), t("类型"), t("容量"),];
-    const filediskheaders = [t("名字"), t("物理硬盘"), t("文件系统类型"), t("挂载位置"), t("总容量"), t("剩余容量")];
+    const diskheaders = [
+        {title: t("名字"), maxWidth: "7rem"},
+        {title: t("厂商名称"), maxWidth: "7rem"},
+        {title: t("类型"), maxWidth: "6rem"},
+        {title: t("容量"), maxWidth: "6rem"},
+    ];
+    const filediskheaders = [
+        {title: t("名字"), maxWidth: "8rem"},
+        {title: t("物理硬盘"), maxWidth: "6rem"},
+        {title: t("system"), maxWidth: "4rem"},
+        {title: t("挂载位置"), maxWidth: "8rem"},
+        {title: t("总容量"), maxWidth: "5.5rem"},
+        {title: t("剩余容量"), maxWidth: "5.5rem"},
+    ];
     const [userInfo, setUserInfo] = useAtom($stroe.user_base_info);
 
     const [memPercentage, setmemPercentage] = useState(0);
@@ -250,12 +262,12 @@ export function Sys(props) {
                         <TextLine left={t('运行用户')} right={sys.user}/>
                     </Card>
                 </Column>}
-                {disk && <Column maxWidth={"40rem"}>
+                {disk && <Column maxWidth={"50rem"}>
                     <CardFull title={t(`物理硬盘`)}>
                         <Table headers={diskheaders} rows={diskList}/>
                     </CardFull>
                 </Column>}
-                {fileDisk && <Column maxWidth={"60rem"}>
+                {fileDisk && <Column widthPer={60} maxWidth={"60rem"}>
                     <CardFull title={t(`文件硬盘`)}>
                         <Table headers={filediskheaders} rows={fileDiskList}/>
                     </CardFull>
