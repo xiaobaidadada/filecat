@@ -22,10 +22,12 @@ export const GlobalProvider = ({ children }) => {
     const [file_paths, setFile_paths] = useAtom($stroe.file_root_list);
     const [file_root_path,setFile_root_path] = useAtom($stroe.file_root_index);
     const [user_base_info,setUser_base_info] = useAtom($stroe.user_base_info);
+    const [, setCopyed_file_list] = useAtom($stroe.copyedFileList);
+    const [, setCuted_file_list] = useAtom($stroe.cutedFileList);
     const [zoomPercent, setZoomPercent] = useAtom($stroe.zoom_style_by_percent);
     const [, set_ai_chat_zoom] = useAtom($stroe.ai_chat_zoom);
     const [, set_ace_font_size] = useAtom($stroe.ace_font_size);
-    const [, set_mount_enabled] = useAtom<boolean | null>($stroe.mount_enabled);
+    // const [, set_mount_enabled] = useAtom<boolean | null>($stroe.mount_enabled);
     const [, set_md_editor_setting] = useAtom($stroe.md_editor_setting);
     const [, set_md_theme_css] = useAtom($stroe.md_theme_css);
     const { t } = useTranslation();
@@ -72,13 +74,7 @@ export const GlobalProvider = ({ children }) => {
     const initUserInfo = async ()=> {
         if(is_share()) return
         await reloadFileRoot();
-        // 网盘挂载总开关：全站感知用（关闭时不再请求挂载相关信息）；读取失败按关闭处理
-        try {
-            const mnt = await mountHttp.post("enabled/get", {});
-            set_mount_enabled(mnt?.data === true);
-        } catch (e) {
-            set_mount_enabled(false);
-        }
+
 
        const result = await userHttp.get("userInfo/get");
         if (result.code === RCode.Success) {
@@ -93,6 +89,16 @@ export const GlobalProvider = ({ children }) => {
                 p.user_data.upload_file_ignore_list = []
             }
             setUser_base_info(p)
+            // 后端下发的剪贴板（绝对路径），刷新或切根目录后恢复复制/剪切状态
+            if (p.file_clipboard) {
+                if (p.file_clipboard.is_cut) {
+                    setCuted_file_list(p.file_clipboard.path_list);
+                    setCopyed_file_list([]);
+                } else {
+                    setCopyed_file_list(p.file_clipboard.path_list);
+                    setCuted_file_list([]);
+                }
+            }
             let language = p?.user_data?.language
             if(language === 'sys' || !language) {
                 language = navigator.language

@@ -24,6 +24,7 @@ import {ai_agentService} from "../ai_agent/ai_agent.service";
 import {CommonUtil} from "../../../common/common.util";
 import {mdThemeService} from "../setting/md_theme.service";
 import {withLock} from "../../../common/lock";
+import {file_clipboard_service} from "../file/file_clipboard.service";
 
 interface UserLoginData {
     username: string;
@@ -108,6 +109,8 @@ export class UserController {
         pojo.sysSoftWare = map;
         pojo.runing_time_length = this.start_server_time;
         pojo.user_data = userService.get_safe_user_data(userService.get_user_info_by_username(Cache.getValue(req.headers.authorization).username));
+        // 复制/剪切的剪贴板存内存，随用户信息下发，切根目录或刷新都能继续粘贴
+        pojo.file_clipboard = file_clipboard_service.get(pojo.user_data.id);
         pojo.dir_user_upload_max_num = settingService.get_dir_upload_max_num();
         // pojo.watch = Env.watch
         pojo.sys_ai_is_open = ai_agentService.have_ai_open()
@@ -169,6 +172,7 @@ export class UserController {
         if (!user.cwd) throw "cwd not found";
         userService.check_same_user(user.username,user.id)
         await userService.save_user_info(user.id, user)
+        file_clipboard_service.del(user.id)
         return Sucess("");
     }
 

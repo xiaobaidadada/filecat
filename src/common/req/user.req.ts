@@ -37,6 +37,9 @@ export class UserBaseInfo {
     // 解析后的网站 logo 可访问地址（http 远程地址或后端 logo 接口地址），为空表示使用内置默认 logo
     logo_url?: string
 
+    // 复制/剪切剪贴板，内存态不落盘，存文件系统绝对路径
+    file_clipboard?: file_clipboard_pojo
+
     public static get_now_dir(user_base_info:UserBaseInfo) {
         let path = user_base_info.user_data.cwd
         if(user_base_info.user_data.folder_item_now && user_base_info.user_data.folder_items?.length) {
@@ -305,3 +308,11 @@ export const COMPREHENSIVE_SORT_DEFAULT: ComprehensiveSortRule[] = [
 // 返回给前端的用户数据（不含密码等敏感字段）
 // 用 Omit 从 UserData 里排除密码字段，任何试图把密码塞进去的代码都会在类型检查阶段报错
 export type SafeUserData = Omit<UserData, "password" | "hash_password" | "confirm_password">;
+
+/** 复制/剪切剪贴板，存文件系统绝对路径 */
+export interface file_clipboard_pojo {
+    /** 文件系统绝对路径 */
+    path_list: string[];
+    /** true=剪切，false=复制 */
+    is_cut: boolean;
+}

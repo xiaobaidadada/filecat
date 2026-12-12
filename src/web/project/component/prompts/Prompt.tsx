@@ -13,7 +13,6 @@ import {DockerDel} from "./DockerDel";
 import {SshDelete} from "./ssh/SshDelete";
 import {SshNewDir} from "./ssh/SshNewDir";
 import {SshNewFile} from "./ssh/SshNewFile";
-import {SshPaste} from "./ssh/SshPaste";
 import {SshReName} from "./ssh/SshReName";
 import {SshUpload} from "./ssh/SshUpload";
 import {FileMenu} from "./FileMenu/FileMenu";
@@ -38,7 +37,6 @@ export enum PromptEnum {
     SshDelete = "SshDelete",
     SshNewDir = "SshNewDir",
     SshNewFile = "SshNewFile",
-    SshPaste = "SshPaste",
     SshReName = "SshReName",
     SshUpload = "SshUpload",
     FileMenu = "FileMenu",
@@ -99,9 +97,6 @@ export default function Prompt() {
             break;
         case PromptEnum.SshNewFile:
             div = <SshNewFile/>
-            break;
-        case PromptEnum.SshPaste:
-            div = <SshPaste/>
             break;
         case PromptEnum.SshReName:
             div = <SshReName/>

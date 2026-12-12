@@ -189,7 +189,7 @@ export class MountController {
 
     // ==================== 挂载 ====================
 
-    /** 取挂载功能总开关状态（Header 开关用，登录即可读） */
+    /** 取挂载功能总开关状态（Header 开关用） */
     @Post("/enabled/get")
     async enabled_get(@Req() r) {
         return Sucess(mountService.is_enabled());

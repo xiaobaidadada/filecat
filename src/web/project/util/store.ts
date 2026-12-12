@@ -77,7 +77,7 @@ export const $stroe = {
     enterKey: atom<string>(""),
     // 选中的文件 下标
     selectedFileList: atom<number[]>([]),
-    // 选中要被复制的文件名列表 不是下标
+    // 选中要被复制的文件名列表 不是下标，存后端下发的绝对路径数字代号
     copyedFileList: atom<string[]>([]),
     // 剪切
     cutedFileList: atom<string[]>([]),

@@ -9,6 +9,7 @@ import fs from "fs";
 import {Cache} from "../../other/cache";
 import {deleteList} from "../../../common/ListUtil";
 import {FileUtil} from "../file/FileUtil";
+import {file_clipboard_service} from "../file/file_clipboard.service";
 
 const root_id = "1";
 

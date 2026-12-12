@@ -1939,8 +1939,10 @@ export class FileService  {
                 }
                 progress.start(file);
                 try {
-                    const src = decodeURIComponent(path.join(sysPath, file));
-                    let dst = decodeURIComponent(path.join(toSysPath, path.basename(file)));
+                    // 剪贴板存的是绝对路径，此时不能再拼根目录
+                    const src = path.resolve(decodeURIComponent(isAbsolutePath(file) ? file : path.join(sysPath, file)));
+                    userService.check_user_path(token, src);
+                    let dst = decodeURIComponent(path.join(toSysPath, path.basename(src)));
                     // 源和目标同一个文件时不动，避免 rename 空操作后  把文件删掉
                     if (path.resolve(src) !== path.resolve(dst)) {
                         const item_conflict = data.per_file_conflict?.[file] ?? conflict;
@@ -2166,8 +2168,10 @@ export class FileService  {
         userService.check_user_path(token, toSysPath)
         const conflict_list: conflict_item[] = [];
         for (const file of data.files) {
-            const src = decodeURIComponent(path.join(sysPath, file));
-            const name = path.basename(file);
+            // 剪贴板存的是绝对路径，此时不能再拼根目录
+            const src = path.resolve(decodeURIComponent(isAbsolutePath(file) ? file : path.join(sysPath, file)));
+            userService.check_user_path(token, src);
+            const name = path.basename(src);
             const dst = decodeURIComponent(path.join(toSysPath, name));
             // 移动到自己所在目录不算冲突
             if (path.resolve(src) === path.resolve(dst)) {
@@ -2469,8 +2473,10 @@ export class FileService  {
                 }
                 progress.start(file);
                 try {
-                    const filePath = decodeURIComponent(path.join(sysPath, file));
-                    const target = decodeURIComponent(path.join(toSysPath, path.basename(file)));
+                    // 剪贴板存的是绝对路径，此时不能再拼根目录
+                    const filePath = path.resolve(decodeURIComponent(isAbsolutePath(file) ? file : path.join(sysPath, file)));
+                    userService.check_user_path(token, filePath);
+                    const target = decodeURIComponent(path.join(toSysPath, path.basename(filePath)));
                     const item_conflict = data.per_file_conflict?.[file] ?? conflict;
                     // 目录始终合并进去：冲突策略只决定里面的文件怎么处理，
                     // 不能因为"目标目录已存在"就把整个目录跳过

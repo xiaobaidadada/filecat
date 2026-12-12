@@ -21,22 +21,21 @@ export function Paste(props) {
     // 冲突列表，null 表示还没检查过，空数组表示没有冲突
     const [conflict_list, set_conflict_list] = useState<conflict_item[] | null>(null);
 
-    const files = cutedFileList.length > 0 ? cutedFileList : copyedFileList;
+    // 要粘贴的文件由后端从剪贴板取，前端只关心目标目录
     const is_cut = cutedFileList.length > 0;
 
     function close() {
         setShowPrompt({
             show: false, overlay: false, type: '', data: {}
         })
-        if (is_cut) {
-            setCutedFileList([])
-        } else {
-            setCopyedFileList([])
-        }
     }
 
     function cancel() {
         close();
+        // 取消粘贴即放弃本次复制，清空前后端剪贴板
+        setCopyedFileList([]);
+        setCutedFileList([]);
+        fileHttp.post('clipboard/set', {path_list: [], is_cut: false});
     }
 
     /** 每个文件带自己的策略发出去 */
@@ -50,7 +49,6 @@ export function Paste(props) {
 
     async function do_paste(per_file_conflict: Record<string, conflict_resolve>) {
         const body = {
-            files,
             to: getRouterAfter('file', getRouterPath()),
             per_file_conflict,
             task_id: new_task_id(),
@@ -61,6 +59,13 @@ export function Paste(props) {
         } else {
             await fileHttp.post('copy', body);
         }
+        // 只有真正粘贴完成才清空剪贴板，取消或切根目录不能清
+        if (is_cut) {
+            setCutedFileList([])
+        } else {
+            setCopyedFileList([])
+        }
+        fileHttp.post('clipboard/set', {path_list: [], is_cut: false});
         close();
         navigate(getRouterPath())
     }
@@ -68,7 +73,6 @@ export function Paste(props) {
     /** 先查冲突，有冲突就弹选择，没有就直接粘 */
     async function ok() {
         const rsp = await fileHttp.post('check/conflict', {
-            files,
             to: getRouterAfter('file', getRouterPath()),
         });
         if (rsp.code === RCode.Success && Array.isArray(rsp.data) && rsp.data.length > 0) {

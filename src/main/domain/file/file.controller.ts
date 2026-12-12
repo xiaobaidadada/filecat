@@ -8,6 +8,7 @@ import {
     LogViewerPojo
 } from "../../../common/file.pojo";
 import {FileServiceImpl} from "./file.service";
+import {file_clipboard_service} from "./file_clipboard.service";
 import {Fail, Result, Sucess} from "../../other/Result";
 import {
     cutCopyReq,
@@ -15,6 +16,7 @@ import {
     file_share_item,
     fileInfoReq,
     newFileReq,
+    pasteReq,
     saveTxtReq,
     saveBinReq,
     WorkflowGetReq,
@@ -36,11 +38,12 @@ import path from "path";
 import {FileUtil} from "./FileUtil";
 import {RCode} from "../../../common/Result.pojo";
 import {list_paginate} from "../../../common/ListUtil";
-import {Stats} from "fs";
+import fs,{Stats} from "fs";
 import {getFileFormat} from "../../../common/FileMenuType";
 import {Public} from "../../other/middleware/decorator";
 import {sqliteQueryReq} from "../../../common/req/file.req";
 import {require_driver, resolve_local_path} from "./mount_adapter";
+
 
 
 @JsonController("/file")
@@ -168,24 +171,54 @@ export class FileController {
 
 
     @Post('/cut')
-    async cut(@Req() ctx, @Body() data?: cutCopyReq) {
+    async cut(@Req() ctx, @Body() data?: pasteReq) {
         userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_delete_cut_rename);
-        await FileServiceImpl.cut(ctx.headers.authorization, data);
+        await FileServiceImpl.cut(ctx.headers.authorization, this.to_cut_copy_req(ctx.headers.authorization, data));
         return Sucess("1");
     }
 
     @Post('/copy')
-    async copy(@Req() ctx, @Body() data?: cutCopyReq) {
+    async copy(@Req() ctx, @Body() data?: pasteReq) {
         userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
-        await FileServiceImpl.copy(ctx.headers.authorization, data);
+        await FileServiceImpl.copy(ctx.headers.authorization, this.to_cut_copy_req(ctx.headers.authorization, data));
         return Sucess("1");
+    }
+
+    /** 剪贴板里存的是绝对路径，拿出来转成 copy/cut 的入参 */
+    private to_cut_copy_req(token: string, data?: pasteReq): cutCopyReq {
+        const user = userService.get_user_info_by_token(token);
+        return {
+            files: file_clipboard_service.get(user.id).path_list,
+            to: data.to,
+            conflict: data.conflict,
+            per_file_conflict: data.per_file_conflict,
+            task_id: data.task_id,
+        };
+    }
+
+    /** 设置剪贴板（复制/剪切），入参是绝对路径，保存前校验路径合法且属于当前用户 */
+    @Post('/clipboard/set')
+    async clipboard_set(@Req() ctx, @Body() data?: { path_list: string[], is_cut: boolean }) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
+        const token = ctx.headers.authorization;
+        const user = userService.get_user_info_by_token(token);
+        const path_list: string[] = [];
+        for (const item of data.path_list) {
+            if (!path.isAbsolute(item)) throw "path must be absolute";
+            // 规范化后再存，避免 .. 之类的写法在后续拼接时产生歧义
+            const abs = path.resolve(item);
+            userService.check_user_path(token, abs);
+            path_list.push(abs);
+        }
+        file_clipboard_service.set(user.id, path_list, data.is_cut);
+        return Sucess(file_clipboard_service.get(user.id));
     }
 
     /** 粘贴前检查冲突，返回目标目录里已存在的同名文件名 */
     @Post('/check/conflict')
-    async check_conflict(@Req() ctx, @Body() data?: cutCopyReq) {
+    async check_conflict(@Req() ctx, @Body() data?: pasteReq) {
         userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
-        return await FileServiceImpl.check_conflict(ctx.headers.authorization, data);
+        return await FileServiceImpl.check_conflict(ctx.headers.authorization, this.to_cut_copy_req(ctx.headers.authorization, data));
     }
 
     @Post('/new/file')

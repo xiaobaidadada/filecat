@@ -36,6 +36,14 @@ export interface cutCopyReq {
     task_id?: string
 }
 
+/** 剪贴板粘贴，要复制的文件由后端按当前用户的剪贴板取，前端不用传 */
+export interface pasteReq {
+    to: string
+    conflict?: conflict_resolve
+    per_file_conflict?: Record<string, conflict_resolve>
+    task_id?: string
+}
+
 export interface fileInfoReq {
     name: string,
     newName: string;

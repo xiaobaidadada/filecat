@@ -14,6 +14,7 @@ import {NotyFail, NotySuccess, NotyWaring} from "../../util/noty";
 import {
     create_quick_cmd_items,
     getFileNameByLocation,
+    get_abs_path_by_location,
     getFilesByIndexs,
     unsing_switch_grid_view,
     user_click_file,
@@ -134,19 +135,21 @@ export function FileMenu() {
 
 
     // 文件复制 移动 剪辑 创建  下载 压缩
-    function copy() {
+    async function copy() {
         const files = getFilesByIndexs(nowFileList, selectedFile);
-        // @ts-ignore
-        setCopyedFileList(files.map(file => getFileNameByLocation(file.name)));
+        const abs_list = files.map((file: any) => get_abs_path_by_location(file.name));
+        await fileHttp.post('clipboard/set', {path_list: abs_list, is_cut: false});
+        setCopyedFileList(abs_list);
         setCutedFileList([]);
         ok('已复制')
     }
 
-    function cut() {
+    async function cut() {
         const files = getFilesByIndexs(nowFileList, selectedFile);
-        // @ts-ignore
-        setCutedFileList(files.map(file => getFileNameByLocation(file.name)));
-        setCopyedFileList([])
+        const abs_list = files.map((file: any) => get_abs_path_by_location(file.name));
+        await fileHttp.post('clipboard/set', {path_list: abs_list, is_cut: true});
+        setCutedFileList(abs_list);
+        setCopyedFileList([]);
         ok('已剪切')
     }
 

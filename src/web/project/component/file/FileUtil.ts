@@ -17,6 +17,7 @@ import {useNavigate, useSearchParams} from "react-router-dom";
 import {getFileFormat} from "../../../../common/FileMenuType";
 import {browser_file_pojo} from "../../../../common/req/common.pojo";
 import {useAtom} from "jotai/index";
+import {getDefaultStore} from "jotai";
 import {useTranslation} from "react-i18next";
 import {MAX_SIZE_TXT} from "../../../../common/ValueUtil";
 import {path_join} from "pty-shell/dist/path_util";
@@ -43,6 +44,17 @@ export function getFilesByIndexs(nowFileList, selectedFileList: number[]) {
 
 export function getFileNameByLocation(fileName) {
     return `${getRouterAfter('file', getRouterPath())}${fileName}`;
+}
+
+/**
+ * 当前目录下某个文件在文件系统里的绝对路径。
+ * 剪贴板存这个，切根目录或刷新页面后依然能粘贴。
+ */
+export function get_abs_path_by_location(fileName) {
+    const user_info = getDefaultStore().get($stroe.user_base_info);
+    const root = get_user_now_pwd(user_info.user_data);
+    const dir = decodeURIComponent(getRouterAfter('file', getRouterPath()));
+    return path_join(root, `${dir}${fileName}`);
 }
 
 /** 常见工程/配置文件名，综合排序时优先展示 */

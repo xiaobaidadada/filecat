@@ -203,14 +203,16 @@ export default function BrowserProxyTargets() {
     };
 
     return (<Row>
-        <Column widthPer={can_edit ? 55 : 100} maxWidth={can_edit ? "90rem" : undefined}>
+        <Column widthPer={can_edit ? 65 : 100} maxWidth={can_edit ? "90rem" : undefined}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("网页代理目标")}</h2>
                     <ActionButton icon={"info"} title={t("信息")} onClick={info_click}/></span>}
                           rightTopCom={<div>
                               {can_edit && !is_edit && <ActionButton icon={"add"} title={t("添加")} onClick={create_target}/>}
                           </div>}>
-                    <Table headers={headers} rows={rows.map((item) => {
+                    <Table headers={headers}
+                           cell_max_width_list={["5rem","5rem","8rem","5rem","8rem","13rem"]}
+                           rows={rows.map((item) => {
                         const new_list = [
                             <Switch checked={item.enabled !== false} disabled={!can_edit}
                                     title={t("启用")}
@@ -232,7 +234,7 @@ export default function BrowserProxyTargets() {
                 </CardFull>
             </Dashboard>
         </Column>
-        {can_edit && is_edit && <Column widthPer={45} maxWidth={"40rem"}>
+        {can_edit && is_edit && <Column widthPer={30} maxWidth={"40rem"}>
             <Dashboard>
                 <Card self_title={<span className={" div-row "}><h2>{t(`${is_create ? "添加" : "编辑"}`)}</h2></span>}
                       rightBottomCom={<div>

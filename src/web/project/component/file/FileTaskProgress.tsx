@@ -47,7 +47,7 @@ export function FileTaskProgress() {
         }
         const timers = done_list.map(it => setTimeout(() => {
             set_tasks(prev => prev.filter(t => t.task_id !== it.task_id));
-        }, it.failed.length > 0 ? 15000 : 4000));
+        }, it.failed.length > 0 ? 5000 : 1500));
         return () => timers.forEach(clearTimeout);
     }, [tasks]);
 
