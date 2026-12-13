@@ -38,7 +38,7 @@ export enum data_common_key {
     password = "password", // 作废
     password_hash = "password_hash", // 作废
 
-    navindex_remote_ssh_key = "navindex_remote_ssh_key",
+    // navindex_remote_ssh_key = "navindex_remote_ssh_key", 已废弃：ssh 代理功能移除
     user_id_name_mapping = "user_id_name_mapping", // 每个用户都有一个唯一 递增数字 id 与 username 做对应关系 name 是key id 是值
     user_id_info_data_mapping = "user_id_info_data_mapping", // 用户基本信息 id _mapping
     user_unique_id_num = "user_unique_id_num", // 全局用户递增用户 id 用数字表示

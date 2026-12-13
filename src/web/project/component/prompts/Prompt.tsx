@@ -10,11 +10,6 @@ import {FileNew} from "./FileNew";
 import {FileRename} from "./FileRename";
 import {DockerDel} from "./DockerDel";
 // import {NavIndexAdd} from "./NavIndexAdd";
-import {SshDelete} from "./ssh/SshDelete";
-import {SshNewDir} from "./ssh/SshNewDir";
-import {SshNewFile} from "./ssh/SshNewFile";
-import {SshReName} from "./ssh/SshReName";
-import {SshUpload} from "./ssh/SshUpload";
 import {FileMenu} from "./FileMenu/FileMenu";
 import {Compress} from "./FileMenu/Compress";
 import {Confirm} from "./Confirm";
@@ -34,11 +29,6 @@ export enum PromptEnum {
     FileRename = "FileRename",
     DockerDel = "DockerDel",
     // NavIndexAdd = "NavIndexAdd",
-    SshDelete = "SshDelete",
-    SshNewDir = "SshNewDir",
-    SshNewFile = "SshNewFile",
-    SshReName = "SshReName",
-    SshUpload = "SshUpload",
     FileMenu = "FileMenu",
     Compress = "Compress",
     UploadFile = "UploadFile",
@@ -89,21 +79,6 @@ export default function Prompt() {
         // case PromptEnum.NavIndexAdd:
         //     div = <NavIndexAdd/>
         //     break;
-        case PromptEnum.SshDelete:
-            div = <SshDelete/>
-            break;
-        case PromptEnum.SshNewDir:
-            div = <SshNewDir/>
-            break;
-        case PromptEnum.SshNewFile:
-            div = <SshNewFile/>
-            break;
-        case PromptEnum.SshReName:
-            div = <SshReName/>
-            break;
-        case PromptEnum.SshUpload:
-            div = <SshUpload/>
-            break;
         case PromptEnum.FileMenu:
             div = <FileMenu/>
             break;

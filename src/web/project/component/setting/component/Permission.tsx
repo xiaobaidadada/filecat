@@ -105,7 +105,6 @@ export function Permission(props:{
             title: t("标签编辑权限"),
             list: [
                 // { title: t("网址导航"), permission: UserAuth.net_site_tag_update },
-                { title: t("ssh代理"), permission: UserAuth.ssh_proxy_tag_update },
                 { title: t("http代理"), permission: UserAuth.http_proxy_tag_update },
                 { title: t("浏览器代理"), permission: UserAuth.browser_proxy_tag_update },
                 { title: t("rdp代理"), permission: UserAuth.rdp_proxy_tag_update },
@@ -116,7 +115,7 @@ export function Permission(props:{
         {
             title: t("代理功能"),
             list: [
-                { title: t("ssh代理"), permission: UserAuth.ssh_proxy },
+                // { title: t("ssh代理"), permission: UserAuth.ssh_proxy },
                 { title: t("http代理"), permission: UserAuth.http_proxy },
                 { title: t("pxy_off"), permission: UserAuth.http_proxy_download_cancel },
                 { title: t("浏览器代理"), permission: UserAuth.browser_proxy },

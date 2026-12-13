@@ -64,7 +64,7 @@ export enum UserAuth {
     code_api = 9, // 已废弃：自定义 api 路由移除
     update_password = 10, // 修改密码
     net_site_tag_update = 11, // 网址收藏修改 废弃
-    ssh_proxy_tag_update = 12, // ssh 代理标签修改
+    // ssh_proxy_tag_update = 12, 已废弃：ssh 代理功能移除，值保留不复用
     http_proxy_tag_update = 13, // http 代理标签修改
     browser_proxy_tag_update = 14, // 浏览器代理标签修改
     rdp_proxy_tag_update = 15, // rdp 代理标签修改
@@ -86,13 +86,13 @@ export enum UserAuth {
     pty_cmd_update = 31, // pty cmd 环境更新
     sys_protection_dir = 32,// 系统保护路径  所有用户都有的
     recycle_file_save = 33, // 文件垃圾回收
-    ssh_proxy, // ssh 代理功能
-    http_proxy, // http 代理功能
-    browser_proxy, // 浏览器代理功能
-    rdp_proxy, // rdp 代理功能
-    wol_proxy, // 网络唤醒功能
-    rtsp_proxy, // rtsp 功能
-    workflow_exe, // workflow 执行 功能
+    // ssh_proxy = 34, // ssh 代理功能
+    http_proxy = 35, // http 代理功能
+    browser_proxy = 36, // 浏览器代理功能
+    rdp_proxy = 37, // rdp 代理功能
+    wol_proxy = 38, // 网络唤醒功能
+    rtsp_proxy = 39, // rtsp 功能
+    workflow_exe = 40, // workflow 执行 功能
     workflow_exe_user= 41, // 能被设置执行的 workflow
     // workflow_job,// low 用户
     // workflow_api, // 已废弃：workflow 触发路由移除

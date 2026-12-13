@@ -20,7 +20,6 @@ import {NetController} from "./domain/net/net.controller";
 // import {NavindexController} from "./domain/navindex/navindex.controller";
 import {Env} from "../common/node/Env";
 import {SettingController} from "./domain/setting/setting.controller";
-import {SSHController} from "./domain/ssh/ssh.controller";
 import {RdpController} from "./domain/rdp/rdp.controller";
 import {ServerEvent} from "./other/config";
 import {VideoController} from "./domain/video/video.controller";
@@ -248,7 +247,7 @@ export async function start_main() {
             UserController, SysController, ShellController,
             FileController, DdnsController, NetController,
             VirtualController, SettingController,
-            SSHController, RdpController, VideoController,
+            RdpController, VideoController,
             CryptoController, Ai_AgentController, TcpForwardController, GitController, FirewallController, MountController,
             FileServerController,
             BrowserProxyPortController

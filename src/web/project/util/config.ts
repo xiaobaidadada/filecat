@@ -23,7 +23,6 @@ export const navHttp = new Http(`${front_config.baseUrl}navindex/`);
 
 export const settingHttp = new Http(`${front_config.baseUrl}setting/`);
 
-export const sshHttp = new Http(`${front_config.baseUrl}ssh/`);
 
 export const rdpHttp = new Http(`${front_config.baseUrl}rdp/`);
 

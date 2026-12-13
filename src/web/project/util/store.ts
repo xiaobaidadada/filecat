@@ -147,7 +147,6 @@ export const $stroe = {
         show: false
     }),
     // ssh工具连接信息
-    sshInfo: sync_atomWithStorage("linux_key", {} as any),
     // 文件根路径主
     file_root_index: sync_atomWithStorage<number | null>("file_root_index", default_v),
     // root根路径

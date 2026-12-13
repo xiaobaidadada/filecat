@@ -116,9 +116,6 @@ export function get_proxy_menuRots() {
     if (check_user_auth(UserAuth.http_proxy)) {
         return true
     }
-    if (check_user_auth(UserAuth.ssh_proxy)) {
-        return true
-    }
     if (check_user_auth(UserAuth.browser_proxy)) {
        return true
     }

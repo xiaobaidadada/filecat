@@ -2,7 +2,6 @@ import {ExpressMiddlewareInterface, Middleware} from 'routing-controllers';
 import {AuthFail} from "../Result";
 import {FileServiceImpl} from "../../domain/file/file.service";
 import {settingService} from "../../domain/setting/setting.service";
-import {sshService} from "../../domain/ssh/ssh.service";
 import {Request, Response} from 'express';
 import {get_sys_base_url_pre} from "../../domain/bin/bin";
 import {public_list} from "./decorator";
@@ -14,14 +13,12 @@ import {public_list} from "./decorator";
 
 let download_start_pre:string
 let share_download_start_pre:string
-let ssh_download_start_pre:string
 let login_start_pre:string
 
 export async function  init_pre() {
     if(!download_start_pre) {
         download_start_pre = await get_sys_base_url_pre()+"/download";
         share_download_start_pre = await get_sys_base_url_pre()+"/share_download";
-        ssh_download_start_pre = await get_sys_base_url_pre()+"/ssh/download";
         login_start_pre = await get_sys_base_url_pre()+"/user/login";
     }
 }
@@ -101,16 +98,6 @@ export class AuthMiddleware implements ExpressMiddlewareInterface {
                 if (!res.headersSent) res.status(500).send("download error");
                 console.error("download_for_private error:", e);
             });
-            return ;
-        }
-        // 校验可以用params
-        if (req.originalUrl.startsWith(ssh_download_start_pre)) {
-            const token:string = req.query['token'] as string;
-            if (!await settingService.check(token)) {
-                res.send(JSON.stringify(AuthFail('失败')));
-                return
-            }
-            sshService.download(req);
             return ;
         }
         if (req.originalUrl.indexOf(login_start_pre) !==-1

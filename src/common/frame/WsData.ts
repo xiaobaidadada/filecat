@@ -63,12 +63,12 @@ export enum CmdType {
     systemd_logs_getting,
 
 
-    // 远程shell
-    remote_shell_open,
-    remote_shell_send,
-    remote_shell_getting,
-    remote_shell_cancel,
-    remote_shell_cd,
+    // 远程shell（SSH 代理功能已移除，指令保留占位以免打乱后续枚举值）
+    // remote_shell_open,
+    // remote_shell_send,
+    // remote_shell_getting,
+    // remote_shell_cancel,
+    // remote_shell_cd,
     // SSH 挂载目录下的终端：直接开一条 ssh2 shell 通道，不经过 pty
     mount_ssh_shell_open,
     mount_ssh_shell_send,
@@ -203,11 +203,11 @@ export type ws_cmd_type_map = {
     [CmdType.systemd_logs_get]: [any, any]
     [CmdType.systemd_logs_getting]: [any, any]
 
-    [CmdType.remote_shell_open]: [any, any]
-    [CmdType.remote_shell_send]: [any, any]
-    [CmdType.remote_shell_getting]: [any, any]
-    [CmdType.remote_shell_cancel]: [any, any]
-    [CmdType.remote_shell_cd]: [any, any]
+    // [CmdType.remote_shell_open]: [any, any]
+    // [CmdType.remote_shell_send]: [any, any]
+    // [CmdType.remote_shell_getting]: [any, any]
+    // [CmdType.remote_shell_cancel]: [any, any]
+    // [CmdType.remote_shell_cd]: [any, any]
 
     [CmdType.mount_ssh_shell_open]: [ShellInitPojo, any]
     [CmdType.mount_ssh_shell_send]: [any, any]
