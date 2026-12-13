@@ -268,7 +268,7 @@ export default function FileServerPanel() {
 
     return (<Row>
         {/* 左侧：服务列表 */}
-        <Column widthPer={50} maxWidth={"40rem"}>
+        <Column widthPer={60} maxWidth={"100rem"}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("文件服务")}</h2></span>}
                           rightTopCom={<div className={"div-row"}>
@@ -279,8 +279,8 @@ export default function FileServerPanel() {
                                <Switch checked={item.enabled} title={t("启用")}
                                        onChange={(value) => set_enabled(item, value)}/>,
                                <TextTip>{item.note || "-"}</TextTip>,
-                               <>{protocol_name(item.type)}</>,
-                               <>{item.port}</>,
+                               <TextTip>{protocol_name(item.type)}</TextTip>,
+                               <TextTip>{item.port}</TextTip>,
                                <TextTip>{shares_text(item) || "-"}</TextTip>,
                                <div>
                                    <ActionButton icon={"edit"} title={t("编辑")} onClick={() => edit(item)}/>

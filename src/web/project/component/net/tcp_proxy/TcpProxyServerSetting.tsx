@@ -176,8 +176,8 @@ export function TcpProxyServerSetting() {
                             setSortServerPortAsc(v => !v);
                         }}/>, maxWidth: "5rem"},
                         {title: t("转发ip"), },
-                        {title: t("转发端口"), maxWidth: "4.5rem"},
-                        {title: "client " + t("名称"), maxWidth: "7rem"},
+                        {title: t("转发端口"), maxWidth: "5rem"},
+                        {title: "client " + t("名称")},
                         {title: t("开启"), maxWidth: "4rem"},
                         {title: t("备注")},
                     ]} rows={sortedOnlineServer.map((item:server_client_proxy, index) => {

@@ -26,13 +26,7 @@ export function CredentialSetting() {
         </Row>);
     }
 
-    return (<Dashboard>
-        <Row>
-            <Column widthPer={100} maxWidth={"90rem"}>
-                <CredentialPanel/>
-            </Column>
-        </Row>
-    </Dashboard>);
+    return ( <CredentialPanel/>);
 }
 
 export default CredentialSetting;

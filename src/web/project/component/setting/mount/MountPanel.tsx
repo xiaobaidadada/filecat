@@ -196,7 +196,7 @@ export default function MountPanel() {
 
     return (<Row>
         {/* 左侧：挂载列表 */}
-        <Column widthPer={60} maxWidth={"40rem"}>
+        <Column widthPer={60} maxWidth={"150rem"}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("网盘挂载")}</h2></span>}
                           rightTopCom={<div className={"div-row"}>
@@ -207,12 +207,12 @@ export default function MountPanel() {
 
                           </div>}>
                     <Table headers={[
-                        {title: t("编号"), maxWidth: "3rem"},
-                        {title: t("备注"), maxWidth: "6rem"},
-                        {title: t("挂载类型"), maxWidth: "7rem"},
-                        {title: t("凭据"), maxWidth: "6.5rem"},
-                        {title: t("账号"), maxWidth: "6rem"},
-                        {title: t("操作"), maxWidth: "5rem"},
+                        {title: t("编号"),},
+                        {title: t("备注"), },
+                        {title: t("挂载类型"), },
+                        {title: t("凭据"),},
+                        {title: t("账号"), },
+                        {title: t("操作"),},
                     ]}
                            rows={list.map((item,index) => {
                                const cred = creds.find(c => c.id === item.credential_id);

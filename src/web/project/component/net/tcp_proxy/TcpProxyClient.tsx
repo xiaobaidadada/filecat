@@ -56,12 +56,12 @@ export function TcpProxyClient(props) {
     const all_client_headers = [
         {title: t("序号"), maxWidth: "4rem"},
         {title: t("port"), maxWidth: "5rem"},
-        {title: t("host"),},
-        {title: t("名称"), },
+        {title: t("host"),maxWidth: "7rem"},
+        {title: t("名称"), maxWidth: "7rem"},
         {title: t("key"), maxWidth: "7rem"},
         {title: t("在线"), maxWidth: "3.5rem"},
         {title: t("开启"), maxWidth: "4.5rem"},
-        {title: t("备注"), },
+        {title: t("备注"), maxWidth: "7rem"},
     ];
     const select_list = use_select_config()
 
@@ -200,7 +200,7 @@ export function TcpProxyClient(props) {
 
             </Column>
 
-            <Column widthPer={67} maxWidth={"90rem"}>
+            <Column widthPer={67} maxWidth={"60rem"}>
                 <Card self_title={<span
                     className={" div-row "}><h2>{t(`更多服务器`)}</h2> </span>}>
 

@@ -300,23 +300,20 @@ table tr.row-dragging {
     opacity: .5;
 }
 
+/* 与 .input--block 表现一致：宽度吃满父级、内容不参与父级宽度计算。
+   表格 auto 布局下，td 会按内容撑宽，div 里的长文字会把列顶宽（input 元素有浏览器默认宽度不会），
+   所以这里用 min-width 给出和输入框等效的基准宽度，再由 max-width: 0 断开内容对宽度的撑开，
+   超长文字交给 .card-text-context 截断显示省略号 */
 .card-text {
     position: relative;
-    /* inline-block 才能让 max-width 真正约束文本宽度，从而不撑宽表格单元格；
-       宽度上限由外层（如表格的 .table-cell）决定，这里不写死 */
-    display: inline-block;
-    max-width: 100%;
-    vertical-align: bottom;
-}
-/* 表格内的 TextTip 跟随单元格的宽度上限，让省略号真正在单元格边界处生效 */
-.dashboard table .table-cell .card-text {
     display: block;
-    width: max-content;
-    max-width: 100%;
+    width: 100%;
+    min-width: 10rem;
+    max-width: 0;
 }
 .card-text .card-text-context {
-    white-space: nowrap; /* 让文本不换行 */
     overflow: hidden; /* 隐藏溢出的文本 */
+    white-space: nowrap; /* 让文本不换行 */
     text-overflow: ellipsis; /* 在文本溢出时显示省略号 */
     /*font-size: .8rem; !* 或者使用 em、rem 等单位 *!*/
 }

@@ -60,11 +60,11 @@ export function User() {
     const [user_filter_key,set_user_filter_key] = useState<string>(undefined)
 
     const headers = [
-        {title: t("ID"), maxWidth: "3rem"},
+        {title: t("ID"), },
         {title: t("用户名"), maxWidth: "7rem"},
-        {title: t("目录范围"), maxWidth: "8rem"},
-        {title: t("备注"), maxWidth: "8rem"},
-        {title: "", maxWidth: "6rem"},
+        {title: t("目录范围"),},
+        {title: t("备注"), },
+        {title: "", },
     ];
 
 
@@ -306,7 +306,7 @@ export function User() {
 
     }
     return (<Row>
-        <Column widthPer={50} maxWidth={"40rem"}>
+        <Column widthPer={50} maxWidth={"50rem"}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("用户")}</h2>
                     {/*<ActionButton icon={"info"} onClick={()=>{soft_ware_info_click()}} title={"信息"}/>*/}

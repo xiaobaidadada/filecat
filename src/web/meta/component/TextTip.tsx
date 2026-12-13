@@ -6,7 +6,9 @@ import {NotySuccess} from "../../project/util/noty";
 export interface TextProps {
     context?: string,
     tip_context?: string,
-    children?: any
+    children?: any,
+    /** 最大宽度（如 "10rem"、"200px"），不传则由父级和默认样式决定 */
+    max_width?: string
 }
 
 /**
@@ -98,7 +100,7 @@ export function TextTip(props: TextProps) {
     }
 
     return (
-        <div className="card-text">
+        <div className="card-text" style={props.max_width ? {maxWidth: props.max_width, width: "100%"} : undefined}>
             <div className={"card-text-context"} ref={anchor_ref} onMouseEnter={show} onMouseLeave={hide}>
                 {props.context ?? props.children}
             </div>
@@ -115,7 +117,7 @@ export function LongText(props: TextProps) {
     const {anchor_ref, anchor, show, hide} = use_hover_tip();
 
     return (
-        <div className="card-text">
+        <div className="card-text" style={props.max_width ? {maxWidth: props.max_width, width: "100%"} : undefined}>
             <div className={"card-text-context"} ref={anchor_ref} onMouseEnter={show} onMouseLeave={hide}>
                 {props.context ?? props.children}
             </div>

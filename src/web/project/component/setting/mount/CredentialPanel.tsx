@@ -755,7 +755,7 @@ export default function CredentialPanel() {
 
     return (<Row>
         {/* 左侧：凭据列表 */}
-        <Column widthPer={50} maxWidth={"40rem"}>
+        <Column widthPer={50} maxWidth={"100rem"}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("网盘凭据")}</h2>
                     <ActionButton icon={"info"} title={t("信息")} onClick={mount_info_click}/></span>}
@@ -763,10 +763,10 @@ export default function CredentialPanel() {
                               <ActionButton icon={"add"} title={t("添加")} onClick={start_add}/>
                           </div>}>
                     <Table headers={[
-                        {title: t("编号"), maxWidth: "3rem"},
-                        {title: t("备注"), maxWidth: "8rem"},
-                        {title: t("类型"), maxWidth: "7rem"},
-                        {title: t("操作"), maxWidth: "5rem"},
+                        {title: t("编号")},
+                        {title: t("备注")},
+                        {title: t("类型")},
+                        {title: t("操作")},
                     ]}
                            rows={list.map((item, index) => [
                                <>{index}</>,
