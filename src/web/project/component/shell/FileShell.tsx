@@ -64,7 +64,7 @@ export default function FileShell(props) {
         terminal.onData(async (data) => {
             if (ssh_mount) {
                 const obj = new WsData(CmdType.mount_ssh_shell_send);
-                obj.context = {cmd: data};
+                obj.context = data;
                 await ws.send(obj)
                 return;
             }
@@ -95,7 +95,7 @@ export default function FileShell(props) {
         }
         if (terminalState) {
             if(shellShow.cmd) {
-                ws.sendData(ssh_mount ? CmdType.mount_ssh_shell_send : CmdType.shell_send, {cmd: shellShow.cmd});
+                ws.sendData(ssh_mount ? CmdType.mount_ssh_shell_send : CmdType.shell_send, shellShow.cmd);
             }
             return;
         } else {

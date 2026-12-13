@@ -55,7 +55,7 @@ export class MountShellService {
     send(data: WsData<ShellInitPojo>) {
         const wss = data.wss as Wss;
         const shell = wss.dataMap.get(this.key(wss)) as MountShell | undefined;
-        const input = data.context?.cmd;
+        const input = data.context;
         if (!shell || input == null) {
             return;
         }
