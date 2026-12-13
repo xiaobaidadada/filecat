@@ -187,6 +187,16 @@ export class FileController {
     /** 剪贴板里存的是绝对路径，拿出来转成 copy/cut 的入参 */
     private to_cut_copy_req(token: string, data?: pasteReq): cutCopyReq {
         const user = userService.get_user_info_by_token(token);
+        // 拖拽这类场景前端直接传源文件，此时不占用、也不消费剪贴板
+        if (data.files?.length) {
+            return {
+                files: data.files,
+                to: data.to,
+                conflict: data.conflict,
+                per_file_conflict: data.per_file_conflict,
+                task_id: data.task_id,
+            };
+        }
         return {
             files: file_clipboard_service.get(user.id).path_list,
             to: data.to,

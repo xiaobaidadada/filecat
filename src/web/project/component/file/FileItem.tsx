@@ -12,6 +12,10 @@ import {PromptEnum} from "../prompts/Prompt";
 import {FileMenuData, getFileFormat} from "../../../../common/FileMenuType";
 import {useTranslation} from "react-i18next";
 import {getFileNameByLocation, getFilesByIndexs, get_open_mode_by_type, use_click_double, use_click_folder, use_file_open, user_click_file} from "./FileUtil";
+import {conflict_item, conflict_resolve} from "../../../../common/req/file.req";
+import {ConflictPrompt} from "../prompts/ConflictPrompt";
+import {new_task_id} from "./component/FileTaskProgress";
+import {NotyFail} from "../../util/noty";
 
 
 export function FileItem(props: FileItemData & { index?: number, itemWidth?: string }) {
@@ -102,13 +106,46 @@ export function FileItem(props: FileItemData & { index?: number, itemWidth?: str
     const draggable_handle = async ( to: string) => {
         const files = getFilesByIndexs(nowFileList, selectList);
         const up_files = files.map(file=>getFileNameByLocation(file.name));
-        const rsp = await fileHttp.post('cut', {
-            files: up_files,
-            to:`${getRouterAfter('file',getRouterPath())}/${to}`
-        });
-        setSelectList([])
-        set_confirm({open:false,handle:null});
-        navigate(getRouterPath())
+        const to_path = `${getRouterAfter('file',getRouterPath())}/${to}`;
+
+        /** 真正执行移动，每个文件带自己的策略 */
+        const do_move = async (per_file_conflict: Record<string, conflict_resolve>) => {
+            const rsp = await fileHttp.post('cut', {
+                files: up_files,
+                to: to_path,
+                per_file_conflict,
+                task_id: new_task_id(),
+            });
+            if (rsp.code !== RCode.Success) {
+                NotyFail(rsp.message);
+                return;
+            }
+            setSelectList([])
+            set_confirm({open:false,handle:null});
+            navigate(getRouterPath())
+        }
+
+        // 拖拽也走和粘贴一致的流程：先查冲突，有冲突再让用户决定
+        const rsp = await fileHttp.post('check/conflict', {files: up_files, to: to_path});
+        if (rsp.code === RCode.Success && Array.isArray(rsp.data) && rsp.data.length > 0) {
+            // ConflictPrompt 自己维护策略，确认时把结果回写到 latest
+            const latest: { items: conflict_item[] } = {items: rsp.data};
+            set_confirm({
+                open: true,
+                title: t("解决冲突"),
+                context_div: <ConflictPrompt conflict={rsp.data}
+                                             on_change={(items) => { latest.items = items; }}/>,
+                handle: async () => {
+                    const per_file_conflict: Record<string, conflict_resolve> = {};
+                    for (const it of latest.items) {
+                        per_file_conflict[it.key] = it.resolve;
+                    }
+                    await do_move(per_file_conflict);
+                }
+            })
+            return;
+        }
+        await do_move({});
     }
 
     return <BaseFileItem extraAttr={{

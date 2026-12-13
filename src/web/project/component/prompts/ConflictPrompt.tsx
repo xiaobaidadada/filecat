@@ -24,7 +24,13 @@ export function ConflictPrompt(props: {
 }) {
     const {t} = useTranslation();
     const [personalized, set_personalized] = useState(false);
-    const items = props.conflict;
+    // 自己维护一份，父层不必为了刷新弹窗而重新渲染（confirm / prompt_card 都是静态快照）
+    const [items, set_items] = useState<conflict_item[]>(props.conflict);
+
+    const change = (next: conflict_item[]) => {
+        set_items(next);
+        props.on_change(next);
+    };
 
     const origin_all_checked = useMemo(() => items.every(it => get_checked(it).includes("origin")), [items]);
     const dest_all_checked = useMemo(() => items.every(it => get_checked(it).includes("dest")), [items]);
@@ -44,7 +50,7 @@ export function ConflictPrompt(props: {
     }
 
     function toggle_one(key: string, side: "origin" | "dest") {
-        props.on_change(items.map(it => {
+        change(items.map(it => {
             if (it.key !== key) return it;
             const now = get_checked(it);
             const next = now.includes(side) ? now.filter(c => c !== side) : [...now, side];
@@ -54,7 +60,7 @@ export function ConflictPrompt(props: {
 
     /** 一次勾满/取消所有文件的某一侧 */
     function toggle_all(side: "origin" | "dest", checked: boolean) {
-        props.on_change(items.map(it => {
+        change(items.map(it => {
             const now = get_checked(it);
             const next = checked
                 ? (now.includes(side) ? now : [...now, side])
@@ -64,13 +70,13 @@ export function ConflictPrompt(props: {
     }
 
     function resolve_all(resolve: conflict_resolve) {
-        props.on_change(items.map(it => ({...it, resolve})));
+        change(items.map(it => ({...it, resolve})));
         set_personalized(true);
     }
 
     /** 智能：源比目标大就覆盖，否则跳过（跟 filebrowser 的 isSmallerOnServer 一致） */
     function resume() {
-        props.on_change(items.map(it => ({
+        change(items.map(it => ({
             ...it,
             resolve: (it.origin_size ?? 0) > it.dest_size ? conflict_resolve.overwrite : conflict_resolve.skip,
         })));

@@ -38,6 +38,8 @@ export interface cutCopyReq {
 
 /** 剪贴板粘贴，要复制的文件由后端按当前用户的剪贴板取，前端不用传 */
 export interface pasteReq {
+    /** 直接指定源文件（拖拽用），传了就忽略剪贴板 */
+    files?: string[]
     to: string
     conflict?: conflict_resolve
     per_file_conflict?: Record<string, conflict_resolve>

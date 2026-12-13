@@ -1971,8 +1971,10 @@ export class FileService  {
         } finally {
             progress.finish();
             // 剪贴板本次已消费完，无论全部成功、部分失败还是中途取消都由后端清空，
-            // 前端不负责维护这个状态
-            file_clipboard_service.del(user_id);
+            // 前端不负责维护这个状态；拖拽直接传源文件，不占用也不清空剪贴板
+            if (!data.files?.length) {
+                file_clipboard_service.del(user_id);
+            }
         }
     }
 
@@ -2495,8 +2497,10 @@ export class FileService  {
         } finally {
             progress.finish();
             // 剪贴板本次已消费完，无论全部成功、部分失败还是中途取消都由后端清空，
-            // 前端不负责维护这个状态
-            file_clipboard_service.del(user_id);
+            // 前端不负责维护这个状态；拖拽直接传源文件，不占用也不清空剪贴板
+            if (!data.files?.length) {
+                file_clipboard_service.del(user_id);
+            }
         }
     }
 
