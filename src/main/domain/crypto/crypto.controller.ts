@@ -10,8 +10,9 @@ export class CryptoController {
 
 
     @Post("/generate")
-    async generate(@Body() data:{type:string,form:string}) {
-        return Sucess(crypto_service.generate(data.type, data.form));
+    async generate(@Body() data:{type:string,form:string},@Req() req) {
+        userService.have_user_auth(req.headers.authorization,UserAuth.crypto_ssh_file);
+        return Sucess(await crypto_service.generate(data.type, data.form));
     }
 
     @Post("/save_openssh")

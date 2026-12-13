@@ -65,7 +65,7 @@ export function Crypto() {
                                 <Rows isFlex={true} columns={[
                                 <Select tip={t('加密算法')} value={method} width={"auto"} onChange={(value) => {
                                     set_method(value)
-                                }} options={[{title: t("RSA"), value: 'rsa'}, {title: t("DSA"), value: 'dsa'},{title: t("ECDSA"), value: 'ecdsa'}]}/>
+                                }} options={[{title: t("RSA"), value: 'rsa'},{title: t("ECDSA"), value: 'ecdsa'}]}/>
                                 , <Select tip={t('输出格式')} value={form} width={"auto"} onChange={(value) => {
                                     set_form(value)
                                 }} options={[{title: t("普通PEM"), value: 'pem'}, {title: t("opensshPEM"), value: 'openssh_pem'}]}/>

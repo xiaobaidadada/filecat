@@ -13,6 +13,14 @@ import {mountService} from "../../mount/mount.service";
  */
 const GIT_COMMON_OPTS = "-c core.quotepath=false";
 
+/**
+ * 转义放进 shell 双引号里的参数。
+ * 双引号内仍会解释 $、反引号和 \，只转义双引号会被命令替换击穿，所以这四类字符都必须转义。
+ */
+function quote_arg(s: string): string {
+    return s.replace(/[\\"$`]/g, (c) => "\\" + c);
+}
+
 export interface GitStatusFile {
     path: string;
     // 暂存区状态 X，取值：M(修改) A(新增) D(删除) R(重命名) C(复制) ?(未跟踪) U(冲突) 空格(无)
@@ -392,7 +400,7 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             const safe_hash = hash.replace(/[^0-9a-zA-Z_.\-]/g, "");
             let args = `show --no-color -U3 --format="" ${safe_hash}`;
-            if (file) args += ` -- "${file.replace(/"/g, '\\"')}"`;
+            if (file) args += ` -- "${quote_arg(file)}"`;
             const output = await this.execGit(cwd, args);
             return Sucess(output || "");
         } catch (e: any) {
@@ -409,7 +417,7 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const output = await this.execGit(cwd,
-                `log --max-count=${maxCount} --format="%h|%s|%an|%ad" --date=format:"%Y-%m-%d %H:%M" -- "${file.replace(/"/g, '\\"')}"`);
+                `log --max-count=${maxCount} --format="%h|%s|%an|%ad" --date=format:"%Y-%m-%d %H:%M" -- "${quote_arg(file)}"`);
             const entries = [];
             for (const line of output.split("\n")) {
                 if (!line.trim()) continue;
@@ -434,7 +442,7 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const output = await this.execGit(cwd,
-                `blame --line-porcelain -- "${file.replace(/"/g, '\\"')}"`, 60000);
+                `blame --line-porcelain -- "${quote_arg(file)}"`, 60000);
             const lines = [];
             let current = null;
             for (const raw of output.split("\n")) {
@@ -470,7 +478,7 @@ export class GitServiceImpl {
             if (!name) return Fail("branch name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, `checkout -b "${name.replace(/"/g, '\\"')}"`);
+            const output = await this.execGit(cwd, `checkout -b "${quote_arg(name)}"`);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -485,7 +493,7 @@ export class GitServiceImpl {
             if (!name) return Fail("branch name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, `branch ${force ? "-D" : "-d"} "${name.replace(/"/g, '\\"')}"`);
+            const output = await this.execGit(cwd, `branch ${force ? "-D" : "-d"} "${quote_arg(name)}"`);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -500,7 +508,7 @@ export class GitServiceImpl {
             if (!branch) return Fail("branch is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, `merge "${branch.replace(/"/g, '\\"')}"`, 60000);
+            const output = await this.execGit(cwd, `merge "${quote_arg(branch)}"`, 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -605,7 +613,7 @@ export class GitServiceImpl {
     async gitAdd(token: string, relativePath: string, files: string[]): Promise<Result<any>> {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
-            const fileArgs = files.map(f => `"${f}"`).join(" ");
+            const fileArgs = files.map(f => `"${quote_arg(f)}"`).join(" ");
             const output = await this.execGit(cwd, `add ${fileArgs}`);
             return Sucess(output || "ok");
         } catch (e: any) {
@@ -626,7 +634,7 @@ export class GitServiceImpl {
     async gitReset(token: string, relativePath: string, files: string[]): Promise<Result<any>> {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
-            const fileArgs = files.map(f => `"${f}"`).join(" ");
+            const fileArgs = files.map(f => `"${quote_arg(f)}"`).join(" ");
             const output = await this.execGit(cwd, `reset HEAD ${fileArgs}`);
             return Sucess(output || "ok");
         } catch (e: any) {
@@ -652,9 +660,9 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
 
-            const untracked = files.filter(f => f.untracked).map(f => `"${f.path}"`);
-            const staged = files.filter(f => !f.untracked && f.staged).map(f => `"${f.path}"`);
-            const worktree = files.filter(f => !f.untracked && !f.staged).map(f => `"${f.path}"`);
+            const untracked = files.filter(f => f.untracked).map(f => `"${quote_arg(f.path)}"`);
+            const staged = files.filter(f => !f.untracked && f.staged).map(f => `"${quote_arg(f.path)}"`);
+            const worktree = files.filter(f => !f.untracked && !f.staged).map(f => `"${quote_arg(f.path)}"`);
 
             // 已暂存：先退回工作区，否则 checkout 只会还原暂存区里的那份
             if (staged.length) await this.execGit(cwd, `reset HEAD ${staged.join(" ")}`);
@@ -678,7 +686,7 @@ export class GitServiceImpl {
                 return Fail("commit message is required");
             }
             const cwd = this.resolveWritePath(token, relativePath);
-            const msg = message.replace(/"/g, '\\"');
+            const msg = quote_arg(message);
 
             if (allChanged) {
                 // -a 模式：自动暂存所有「已跟踪」文件的修改并提交（不含未跟踪的新文件）
@@ -721,7 +729,7 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             // branch 既可以是分支名，也可以是提交 hash（此时进入 detached HEAD）
-            const safe = branch.replace(/"/g, '\\"');
+            const safe = quote_arg(branch);
             const output = await this.execGit(cwd, `checkout "${safe}"`);
             return Sucess(output || "ok");
         } catch (e: any) {
@@ -743,7 +751,7 @@ export class GitServiceImpl {
             if (status.trim()) {
                 return Fail("working tree has uncommitted changes, please commit or stash first");
             }
-            const safe = hash.replace(/"/g, '\\"');
+            const safe = quote_arg(hash);
             const output = await this.execGit(cwd, `checkout "${safe}"`);
             return Sucess(output || "ok");
         } catch (e: any) {
@@ -763,7 +771,7 @@ export class GitServiceImpl {
             // --no-color 避免输出含 ANSI 转义；-U3 保证上下文行数一致
             let args = "diff --no-color -U3";
             if (staged) args += " --cached";
-            if (file) args += ` -- "${file.replace(/"/g, '\\"')}"`;
+            if (file) args += ` -- "${quote_arg(file)}"`;
             const output = await this.execGit(cwd, args);
             return Sucess(output || "");
         } catch (e: any) {
@@ -827,10 +835,10 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
             if (name !== undefined && name !== null) {
-                await this.execGit(cwd, `config --global user.name "${name.replace(/"/g, '\\"')}"`);
+                await this.execGit(cwd, `config --global user.name "${quote_arg(name)}"`);
             }
             if (email !== undefined && email !== null) {
-                await this.execGit(cwd, `config --global user.email "${email.replace(/"/g, '\\"')}"`);
+                await this.execGit(cwd, `config --global user.email "${quote_arg(email)}"`);
             }
             return Sucess("ok");
         } catch (e: any) {
@@ -862,7 +870,7 @@ export class GitServiceImpl {
             const scopeFlag = scope === "local" ? "--local" : "--global";
             const key = `${type}.proxy`;
             if (value && value.trim()) {
-                await this.execGit(cwd, `config ${scopeFlag} ${key} "${value.trim().replace(/"/g, '\\"')}"`);
+                await this.execGit(cwd, `config ${scopeFlag} ${key} "${quote_arg(value.trim())}"`);
             } else {
                 // 值为空则清除该配置
                 await this.execGit(cwd, `config ${scopeFlag} --unset ${key}`).catch(() => {});
@@ -914,7 +922,7 @@ export class GitServiceImpl {
             if (!file) return Fail("file is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const safe = file.replace(/"/g, '\\"');
+            const safe = quote_arg(file);
             if (side === "ours" || side === "theirs") {
                 await this.execGit(cwd, `checkout --${side} -- "${safe}"`);
             }
@@ -974,10 +982,10 @@ export class GitServiceImpl {
             if (!name) return Fail("tag name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const safe_name = name.replace(/"/g, '\\"');
-            const target = hash ? ` "${hash.replace(/"/g, '\\"')}"` : "";
+            const safe_name = quote_arg(name);
+            const target = hash ? ` "${quote_arg(hash)}"` : "";
             const cmd = message
-                ? `tag -a "${safe_name}" -m "${message.replace(/"/g, '\\"')}"${target}`
+                ? `tag -a "${safe_name}" -m "${quote_arg(message)}"${target}`
                 : `tag "${safe_name}"${target}`;
             await this.execGit(cwd, cmd);
             return Sucess("ok");
@@ -991,7 +999,7 @@ export class GitServiceImpl {
             if (!name) return Fail("tag name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            await this.execGit(cwd, `tag -d "${name.replace(/"/g, '\\"')}"`);
+            await this.execGit(cwd, `tag -d "${quote_arg(name)}"`);
             return Sucess("ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1105,10 +1113,11 @@ export class GitServiceImpl {
             const local_name = slash >= 0 ? remote_branch.substring(slash + 1) : remote_branch;
             const local_list = await this.execGit(cwd, 'branch --format="%(refname:short)"');
             const exists = local_list.split("\n").map(s => s.trim()).includes(local_name);
-            const safe = remote_branch.replace(/"/g, '\\"');
+            const safe = quote_arg(remote_branch);
+            const safe_local = quote_arg(local_name);
             const output = exists
-                ? await this.execGit(cwd, `checkout "${local_name}"`)
-                : await this.execGit(cwd, `checkout -b "${local_name}" --track "${safe}"`);
+                ? await this.execGit(cwd, `checkout "${safe_local}"`)
+                : await this.execGit(cwd, `checkout -b "${safe_local}" --track "${safe}"`);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1125,8 +1134,8 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             // --all HEAD：分离头指针时也能搜到全部分支提交
             let args = `log --all HEAD --max-count=${maxCount} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`;
-            if (keyword && keyword.trim()) args += ` --grep="${keyword.trim().replace(/"/g, '\\"')}" -i`;
-            if (author && author.trim()) args += ` --author="${author.trim().replace(/"/g, '\\"')}" -i`;
+            if (keyword && keyword.trim()) args += ` --grep="${quote_arg(keyword.trim())}" -i`;
+            if (author && author.trim()) args += ` --author="${quote_arg(author.trim())}" -i`;
             const output = await this.execGit(cwd, args);
             const unpushed = await this.get_unpushed_set(cwd);
             const entries = [];
@@ -1164,7 +1173,7 @@ export class GitServiceImpl {
             const t = to ? safe(to) : "HEAD";
             if (f) args += ` "${f}" "${t}"`;
             else args += ` "${t}"`;
-            if (file) args += ` -- "${file.replace(/"/g, '\\"')}"`;
+            if (file) args += ` -- "${quote_arg(file)}"`;
             const output = await this.execGit(cwd, args, 60000);
             return Sucess(output || "");
         } catch (e: any) {
@@ -1284,7 +1293,7 @@ export class GitServiceImpl {
             if (!name) return Fail("tag name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            await this.execGit(cwd, `push origin "${name.replace(/"/g, '\\"')}"`, 120000);
+            await this.execGit(cwd, `push origin "${quote_arg(name)}"`, 120000);
             return Sucess("ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1390,7 +1399,7 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             const safe = hash.replace(/[^0-9a-zA-Z_.\-{}@]/g, "");
             const output = await this.execGit(cwd,
-                `diff --no-color -U3 "${safe}" -- "${file.replace(/"/g, '\\"')}"`, 60000);
+                `diff --no-color -U3 "${safe}" -- "${quote_arg(file)}"`, 60000);
             return Sucess(output || "");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1556,7 +1565,7 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const cmd = message && message.trim()
-                ? `commit --amend -m "${message.trim().replace(/"/g, '\\"')}"`
+                ? `commit --amend -m "${quote_arg(message.trim())}"`
                 : "commit --amend --no-edit";
             const output = await this.execGit(cwd, cmd, 60000);
             return Sucess(output || "ok");
@@ -1603,7 +1612,7 @@ export class GitServiceImpl {
             const parent = path.dirname(abs);
             if (!await FileUtil.access(parent)) return Fail("target parent directory does not exist");
             // 代理配置沿用 git 全局配置，git 自身会读取
-            const output = await this.execGit(parent, `clone "${url.replace(/"/g, '\\"')}" "${path.basename(abs)}"`, 600000);
+            const output = await this.execGit(parent, `clone "${quote_arg(url)}" "${path.basename(abs)}"`, 600000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
