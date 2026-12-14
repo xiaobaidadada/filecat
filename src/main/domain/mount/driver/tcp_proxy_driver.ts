@@ -299,24 +299,16 @@ export class TcpProxyDriver implements FileDriver {
      *   - 结束信号用对端自己输出的提示符（filecat 固定格式 `user:cwd:# `）
      */
     async open_command(command: string, cwd: string, local_token?: string): Promise<MountCommand> {
-        // cwd 是挂载内路径（相对对端用户根目录），对端 shell 就起在这个目录。
-        // 本机盘符路径（D:\temp）在对端没有意义，直接拒绝，避免起在不存在的目录
-        const remote_cwd = String(cwd ?? "").trim().replace(/\\/g, "/");
-        if (/^[a-zA-Z]:/.test(remote_cwd)) {
-            throw new Error(`cwd must be a path inside the remote FileCat (like /tmp), not a local path: ${cwd}`);
-        }
         // 走本机 FilecatProxy 的 ws 穿透，forward_mount 会自己把 token 换成对端的
         const channel = new TcpProxyCommandChannel(this.client_num_id, local_token);
-        await channel.open(remote_cwd.replace(/^\/+/, ""));
+        await channel.open(cwd.replace(/^\/+/, ""));
 
-        const run = new TcpProxyMountCommand(channel, command, TcpProxyMountCommand.prompt_re);
+        const run = new TcpProxyMountCommand(channel, command);
         channel.set_text_handler(text => run.feed(text));
         channel.set_close_handler(() => run.finish(-1));
 
-        // 先等对端 shell 起来并打出初始提示符，否则命令可能打空
+        // 先等对端 shell 起来，否则命令可能打空
         await new Promise<void>(resolve => setTimeout(resolve, 500));
-        // 切到 running，从这一刻起的内容才算命令回显和输出
-        run.mark_sent();
         // pty 认 \r 为回车，发 \n 只会回显不执行
         channel.write(`${command}\r`);
         return run;

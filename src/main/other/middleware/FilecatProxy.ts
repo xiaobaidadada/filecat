@@ -16,7 +16,7 @@ const httpProxyServer = HttpProxy.createProxyServer({});
 async function get_forward_token(client_num_id: number): Promise<string> {
     const mounts = mountService.list();
     for (const mount of mounts) {
-        if (mount.driver !== "tcp_proxy" || !mount.forward_to_remote) {
+        if (mount.driver !== "tcp_proxy" ) {
             continue;
         }
         const cred = mountService.get_credential(mount.credential_id);

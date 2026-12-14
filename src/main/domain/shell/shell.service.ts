@@ -433,13 +433,17 @@ export class ShellService {
             cols: pojo.cols,
             rows: pojo.rows,
             cwd: sysPath,
-            node_pty: pty,
+            node_pty: pojo.raw_output?null:pty,
             env: {PATH},
             history_line: this.get_user_history_line((data.wss as Wss).token),
             node_pty_shell_list: settingService.get_pty_cmd(),
             on_prompt_call: (cwd) => {
-                // 输出格式化的命令提示符
                 const p = path.basename(cwd);
+                // raw_output 模式下不输出提示符
+                if (pojo.raw_output) {
+                    return {str: "", char_num: 0};
+                }
+                // 输出格式化的命令提示符
                 const c = `${green}${user_data.username}${reset}:${blue}${p}${reset}:# `;
                 const len = CharUtil.get_full_char_num(`${user_data.username}:${p}:# `); // 计算纯字符
                 return {str: c, char_num: len};

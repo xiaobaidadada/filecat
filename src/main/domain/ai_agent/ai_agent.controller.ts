@@ -95,7 +95,7 @@ export class Ai_AgentController {
         const user = userService.get_user_info_by_token(ctx.headers.authorization);
         // 可选工作目录：非空时需要校验是否在当前用户可访问范围内（与 session/setting 一致）
         let cwd:string;
-        if (data?.file_cwd_path) {
+        if (data?.file_cwd_path != null) {
             let sysPath = decodeURIComponent(data.file_cwd_path.trim())
             if(isAbsolutePath(sysPath)) {
 

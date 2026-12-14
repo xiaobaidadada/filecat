@@ -29,10 +29,4 @@ export function remote_command_support(ctx: Ai_agent_tool_ctx): RemoteCommandSup
     };
 }
 
-/** 挂载点内相对路径 → 远端绝对路径，与 SFTP 驱动内部的 abs() 一致 */
-export function to_remote_path(inner_path: string, root_dir: string): string {
-    const inner = String(inner_path ?? "").replace(/^\/+/, "");
-    const root = root_dir || "/";
-    if (!inner) return root;
-    return root.endsWith("/") ? root + inner : `${root}/${inner}`;
-}
+

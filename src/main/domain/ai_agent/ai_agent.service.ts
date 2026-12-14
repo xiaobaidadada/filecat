@@ -29,6 +29,8 @@ import {pinyin} from "pinyin-pro";
 import {hash_str_to_number} from "../../../common/node/value.util";
 import {ServerEvent} from "../../other/config";
 import {chat_core, MountPromptInfo} from "./chat.core";
+import {require_driver} from "../file/mount_adapter";
+import type {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
 import {aiAgentMemoryService} from "./ai_agent.memory";
 import {
     ai_agent_content,
@@ -981,6 +983,18 @@ export class Ai_agentService {
             const sys_path = FileServiceImpl.resolveFilePath(token, session_cwd);
             const info = await FileServiceImpl.mount_info(sys_path, session_cwd);
             if (info) {
+                let remote_cwd = "";
+                if (info.driver === "tcp_proxy") {
+                    // filecat 对端的 shell 根目录是它自己的用户根目录，本地配置里没有这个值，
+                    // 需要问对端要：get_root_dirs 返回根目录列表和当前下标，取当前项的 path 即对端用户根目录
+                    const {driver} = require_driver(info.path_resolution.real_path);
+                    const {dirs, index} = await (driver as TcpProxyDriver).get_root_dirs();
+                    const peer_root = dirs[index].path;
+                    remote_cwd = join_remote_path(peer_root, info.path_resolution.inner_path);
+                } else if (info.remote_root) {
+                    // sftp/ftp 的远端根目录由驱动 realpath 得出，直接拼挂载内相对路径
+                    remote_cwd = join_remote_path(info.remote_root, info.path_resolution.inner_path);
+                }
                 mount_prompt = {
                     mount_path: info.mount_path,
                     driver: info.driver,
@@ -990,12 +1004,8 @@ export class Ai_agentService {
                     note: info.note,
                     readonly: info.readonly,
                     root_dir: info.root_dir,
-                    remote_root: info.remote_root || info.root_dir,
-                    // 会话目录在网盘侧的绝对路径 = 远端根目录 + 挂载内相对路径
-                    remote_cwd: join_remote_path(
-                        info.remote_root || info.root_dir,
-                        info.path_resolution?.inner_path,
-                    ),
+                    remote_root: info.remote_root,
+                    remote_cwd,
                 };
             }
         }

@@ -197,8 +197,13 @@ function mount_prompt_desc(mount?: MountPromptInfo): string {
             );
         } else {
             // filecat 对端是另一个 filecat，它的 shell 根目录是它自己的用户根目录
+            if (mount.remote_cwd !== undefined) {
+                parts.push(
+                    `当前目录在对端用户根目录下的路径是 ${mount.remote_cwd}；本地挂载点 ${mount.mount_path}。`,
+                );
+            }
             parts.push(
-                "该挂载对端是一个 FileCat 服务，command_start 的 cwd 必填，填对端用户根目录下的路径（即挂载内路径，如 /tmp），不要填本机盘符路径。",
+                "该挂载对端是一个 FileCat 服务，command_start 的 cwd 必填，填上面对端用户根目录下的那个路径，不要填本机盘符路径。",
                 "命令在对端 FileCat 所在的主机上执行。",
             );
         }
