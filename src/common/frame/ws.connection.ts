@@ -170,11 +170,11 @@ export class WsConnection {
             this._last_recv_at = Date.now();
             const data = WsData.decode(event_data);
             data.client_wss = this.socket as any;
-            if (data.code === RCode.Fail) {
-                this._on_message(this, data);
-                return;
+            // 失败回包也按 random_id 兑现给发起方，由调用方决定怎么处理；
+            // 兑现不到（没人在等）才广播，避免后台请求的失败乱弹提示
+            if (this._pending.has(data.random_id)) {
+                this.resolve_pending(data.random_id, data);
             }
-            this.resolve_pending(data.random_id, data);
             this._on_message(this, data);
         } catch (err: any) {
             console.error("WS 消息错误", err?.message ?? err);

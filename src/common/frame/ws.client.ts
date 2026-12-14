@@ -138,7 +138,9 @@ export class WsClient {
 
     /** 收到服务端数据：先兑现等待中的请求，再广播给订阅者 */
     private dispatch(conn: WsConnection, data: WsData<any>) {
-        if (data.code === RCode.Fail) {
+        // 有请求在等这条回包时由调用方自己判断失败，不在这里弹提示，
+        // 否则后台请求（文件列表、系统信息等）的失败会干扰用户
+        if (data.code === RCode.Fail && !data.random_id) {
             NotyFail(data.message);
         }
         this.emit_message('message', data);
