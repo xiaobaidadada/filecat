@@ -1,13 +1,15 @@
 import {
+    dir_mount_info,
     FileCompressPojo,
-    FileCompressType, FileInfo,
+    FileCompressType,
+    FileInfo,
     FileInfoItemData,
+    FileItemData,
     FileTreeList,
     FileTypeEnum,
-    FileVideoFormatTransPojo,
     GetFilePojo,
     LogViewerPojo,
-    dir_mount_info, PathResolution
+    PathResolution
 } from "../../../common/file.pojo";
 // import {config} from "../../other/config";
 import fs, {Stats, WriteStream} from "fs";
@@ -19,10 +21,15 @@ import {
     conflict_item,
     conflict_resolve,
     cutCopyReq,
+    file_deep_search_item,
+    file_deep_search_line,
+    file_deep_search_req,
     file_share_item,
     file_task_type,
     fileInfoReq,
     newFileReq,
+    sqliteQueryReq,
+    sqliteQueryResult,
     ws_file_upload_req
 } from "../../../common/req/file.req";
 import {file_task_progress} from "./file_task_progress";
@@ -30,30 +37,49 @@ import {new_file_content} from "./new_file_content";
 import {formatFileSize} from "../../../common/ValueUtil";
 import {settingService} from "../setting/setting.service";
 import {CmdType, WsData} from "../../../common/frame/WsData";
-import {WsUtil, Wss} from "../../../common/frame/ws.server";
+import {Wss, WsUtil} from "../../../common/frame/ws.server";
 import {SysPojo} from "../../../common/req/sys.pojo";
 import {RCode} from "../../../common/Result.pojo";
-import {fileCompress, FileCompress} from "./file.compress";
+import {fileCompress} from "./file.compress";
 import {get_bin_dependency} from "../bin/get_bin_dependency";
 import {getFileFormat} from "../../../common/FileMenuType";
-import {formatDate, formatPermissions, removeTrailingPath, trim_slashes} from "../../../common/StringUtil";
+import {removeTrailingPath, trim_slashes} from "../../../common/StringUtil";
 import si from "systeminformation";
 import multer from 'multer';
 import {Request, Response} from "express";
 import {userService} from "../user/user.service";
 import {SysEnum, UserAuth} from "../../../common/req/user.req";
 import {FileUtil} from "./FileUtil";
-const {node_process_watcher} = get_bin_dependency("node-process-watcher",false);
 import {list_paginate} from "../../../common/ListUtil";
 import {isAbsolutePath} from "../../../common/path_util";
 import {DataUtil} from "../data/DataUtil";
 import {data_common_key, data_dir_tem_name, file_key} from "../data/data_type";
 import {getSys} from "../shell/shell.service";
-import {sqliteQueryReq, sqliteQueryResult, file_deep_search_req, file_deep_search_item, file_deep_search_line} from "../../../common/req/file.req";
 import fg from "fast-glob";
-import {spawn, ChildProcess} from "child_process";
+import {ChildProcess, spawn} from "child_process";
 import {resolve_rg_path} from "./ripgrep";
 import {fileWatchService} from "./file_watch.service";
+import {
+    as_readable,
+    assert_cap,
+    assert_not_mount_root,
+    current_mount_info,
+    file_size,
+    is_dir_item,
+    is_mounted,
+    join_frontend_path,
+    mounts_under,
+    open_read,
+    require_driver,
+    resolve_local_path,
+    stream_to_buffer,
+} from "./mount_adapter";
+import {pipeline} from "stream/promises";
+import {FileDriver, MountDriverType} from "../mount/driver/file_driver";
+import {file_clipboard_service} from "./file_clipboard.service";
+import {ServerEvent} from "../../other/config";
+
+const {node_process_watcher} = get_bin_dependency("node-process-watcher",false);
 
 // 递归搜索的流句柄存在 wss.dataMap 里的 key，取消/断连时用它中止遍历
 const SEARCH_STREAM_KEY = "file_deep_search";
@@ -86,30 +112,6 @@ function build_fg_ignore(base_path: string, exclude_names: string[] = [], exclud
     }
     return ignore;
 }
-
-import {
-    resolve_local_path,
-    require_driver,
-    assert_cap,
-    to_frontend_item,
-    join_frontend_path,
-    stream_to_buffer,
-    as_readable,
-    current_mount_info,
-    mounts_under,
-    is_mounted,
-    is_dir_item,
-    assert_not_mount_root,
-    open_read,
-    file_size,
-} from "./mount_adapter";
-import {FileItemData} from "../../../common/file.pojo";
-import {pipeline} from "stream/promises";
-import {MountDriverType, FileDriver} from "../mount/driver/file_driver";
-import {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
-import {mountService} from "../mount/mount.service";
-import {file_clipboard_service} from "./file_clipboard.service";
-import {ServerEvent} from "../../other/config";
 
 const archiver = require('archiver');
 const mime = require('mime-types');
@@ -3553,6 +3555,10 @@ export class FileService  {
         userService.check_user_path(wss.token, file_path);
         // 挂载目录拿不到文件变更事件（远端协议不推送），跳过实时监听，前端保持手动刷新
         if (resolve_local_path(file_path).match) {
+            const result = new WsData<SysPojo>(CmdType.log_viewer_watch);
+            result.code = RCode.Fail
+            result.message = "mount-file not watch";
+            wss.sendData(result.encode());
             return;
         }
         const key = this.watch_key(wss.id, pojo.path);

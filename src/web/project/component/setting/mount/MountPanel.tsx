@@ -196,7 +196,7 @@ export default function MountPanel() {
 
     return (<Row>
         {/* 左侧：挂载列表 */}
-        <Column widthPer={60} maxWidth={"150rem"}>
+        <Column widthPer={80} maxWidth={"80rem"}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("网盘挂载")}</h2></span>}
                           rightTopCom={<div className={"div-row"}>
@@ -211,7 +211,7 @@ export default function MountPanel() {
                         {title: t("备注"), },
                         {title: t("挂载类型"), },
                         {title: t("凭据"),},
-                        {title: t("账号"), },
+                        {title: t("账号"),maxWidth:"8rem" },
                         {title: t("操作"),},
                     ]}
                            rows={list.map((item,index) => {

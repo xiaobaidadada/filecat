@@ -159,7 +159,7 @@ export function TcpProxyServerSetting() {
             </Dashboard>
 
         </Column>
-        <Column widthPer={63}>
+        <Column widthPer={65}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("端口映射")}</h2>
                     {/*<ActionButton icon={"info"} onClick={()=>{soft_ware_info_click()}} title={"信息"}/>*/}
@@ -179,7 +179,7 @@ export function TcpProxyServerSetting() {
                         {title: t("转发端口"), maxWidth: "5rem"},
                         {title: "client " + t("名称")},
                         {title: t("开启"), maxWidth: "4rem"},
-                        {title: t("备注")},
+                        {title: t("备注"), maxWidth: "8rem"},
                     ]} rows={sortedOnlineServer.map((item:server_client_proxy, index) => {
                         const new_list = [
                             <p>{index}</p>,

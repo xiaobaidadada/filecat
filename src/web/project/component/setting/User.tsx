@@ -306,7 +306,7 @@ export function User() {
 
     }
     return (<Row>
-        <Column widthPer={50} maxWidth={"50rem"}>
+        <Column widthPer={60} maxWidth={"50rem"}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("用户")}</h2>
                     {/*<ActionButton icon={"info"} onClick={()=>{soft_ware_info_click()}} title={"信息"}/>*/}
@@ -338,7 +338,7 @@ export function User() {
             </Dashboard>
 
         </Column>
-        <Column widthPer={50} maxWidth={"40rem"}>
+        <Column  maxWidth={"40rem"}>
             {
                 (is_create || is_save) &&
                 <Dashboard>

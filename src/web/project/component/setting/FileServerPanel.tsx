@@ -268,7 +268,7 @@ export default function FileServerPanel() {
 
     return (<Row>
         {/* 左侧：服务列表 */}
-        <Column widthPer={60} maxWidth={"100rem"}>
+        <Column widthPer={80} maxWidth={"70rem"}>
             <Dashboard>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("文件服务")}</h2></span>}
                           rightTopCom={<div className={"div-row"}>
