@@ -39,6 +39,7 @@ import {
     Ai_agentTools_type,
     ai_agent_params_type,
     ai_tools,
+    mount_filecat_tools,
     mount_ssh_tools,
     mount_tools
 } from "./tools/ai_agent.tools";
@@ -690,9 +691,11 @@ ${user_local_file_prompt}
         // 本地目录不注册，避免模型误用它们去操作本机文件。
         if (mount_prompt) {
             const names: Ai_agentTools_type[] = [...mount_tools];
-            // 远端是可登录主机的挂载（SSH、filecat）才能起命令会话
-            if (mount_prompt.driver === "sftp" || mount_prompt.driver === "tcp_proxy") {
+            // SSH 走 command_* 会话；filecat 挂载的对端是真 shell，走独立的 filecat_command_*
+            if (mount_prompt.driver === "sftp") {
                 names.push(...mount_ssh_tools);
+            } else if (mount_prompt.driver === "tcp_proxy") {
+                names.push(...mount_filecat_tools);
             }
             const mountSchemas = names.map(name => Ai_agentTools[name].schema);
             finalTools = finalTools ? [...finalTools, ...mountSchemas] : [...mountSchemas];

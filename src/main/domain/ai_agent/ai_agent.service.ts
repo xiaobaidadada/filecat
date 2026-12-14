@@ -987,7 +987,7 @@ export class Ai_agentService {
                 } else if (info.driver === "sftp" || info.driver === "ftp") {
                     // sftp/ftp 的远端根目录由驱动 realpath 得出，直接拼挂载内相对路径
                     const {driver} = require_driver(info.path_resolution.real_path);
-                    remote_cwd =  path.join(driver.remote_root,info.path_resolution.inner_path)
+                    remote_cwd = path.join(await driver.get_remote_root!(), info.path_resolution.inner_path);
                 }
                 mount_prompt = {
                     mount_path: info.mount_path,

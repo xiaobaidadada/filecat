@@ -155,6 +155,13 @@ export enum CmdType {
     ai_bg_process_kill_rsq,   // 服务端返回终止结果
     ai_bg_process_count_notify, // 服务端推送后台进程总数变化
 
+    // ===== AI 远程命令执行（filecat 挂载：本机的 AI 命令工具发到对端执行） =====
+    ai_remote_cmd_exec,       // 对端执行一条前台命令
+    ai_remote_cmd_exec_bg,    // 对端后台执行一条命令
+    ai_remote_cmd_bg_list,    // 对端返回后台进程列表
+    ai_remote_cmd_bg_output,  // 对端返回某个后台进程的输出
+    ai_remote_cmd_bg_kill,    // 对端终止某个后台进程
+
     // ===== TCP 端口扫描 =====
     port_scan_req,      // 客户端发起端口扫描
     port_scan_progress, // 服务端推送扫描进度（百分比、当前端口）
@@ -294,6 +301,11 @@ export type ws_cmd_type_map = {
     [CmdType.ai_bg_process_kill_req]: [any, any],
     [CmdType.ai_bg_process_kill_rsq]: [any, any],
     [CmdType.ai_bg_process_count_notify]: [any, any],
+    [CmdType.ai_remote_cmd_exec]: [any, any],
+    [CmdType.ai_remote_cmd_exec_bg]: [any, any],
+    [CmdType.ai_remote_cmd_bg_list]: [any, any],
+    [CmdType.ai_remote_cmd_bg_output]: [any, any],
+    [CmdType.ai_remote_cmd_bg_kill]: [any, any],
 
     // ===== TCP 端口扫描 WS 类型映射 =====
     [CmdType.port_scan_req]: [any, any],

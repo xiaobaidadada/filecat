@@ -178,6 +178,12 @@ export class FtpDriver implements FileDriver {
         return norm_mount_path(s);
     }
 
+    /** 取远端真实根目录（确保连接已建立），用于给 AI 提示词拼绝对路径 */
+    async get_remote_root(): Promise<string> {
+        await this.get_client();
+        return this.remote_root;
+    }
+
     async list(dir: string): Promise<FileItemData[]> {
         return this.run(async () => {
             const client = await this.get_client();

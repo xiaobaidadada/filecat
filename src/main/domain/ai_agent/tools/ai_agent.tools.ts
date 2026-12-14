@@ -32,6 +32,13 @@ import {command_start_schema, command_start_tool} from "./file/mounts/command_st
 import {command_read_schema, command_read_tool} from "./file/mounts/command_read";
 import {command_write_schema, command_write_tool} from "./file/mounts/command_write";
 import {command_stop_schema, command_stop_tool} from "./file/mounts/command_stop";
+import {
+    filecat_command_bg_schema, filecat_command_bg_tool,
+    filecat_command_kill_schema, filecat_command_kill_tool,
+    filecat_command_list_schema, filecat_command_list_tool,
+    filecat_command_output_schema, filecat_command_output_tool,
+    filecat_command_schema, filecat_command_tool,
+} from "./file/mounts/filecat_command";
 
 
 /**
@@ -115,6 +122,11 @@ export type Ai_agentTools_type =
     | "command_read"
     | "command_write"
     | "command_stop"
+    | "filecat_command"
+    | "filecat_command_bg"
+    | "filecat_command_list"
+    | "filecat_command_output"
+    | "filecat_command_kill"
     ;
 
 /**
@@ -172,6 +184,11 @@ export const Ai_agentTools: Record<Ai_agentTools_type, Ai_agent_tool_item> = {
     command_read: {fn: command_read_tool, schema: command_read_schema},
     command_write: {fn: command_write_tool, schema: command_write_schema},
     command_stop: {fn: command_stop_tool, schema: command_stop_schema},
+    filecat_command: {fn: filecat_command_tool, schema: filecat_command_schema},
+    filecat_command_bg: {fn: filecat_command_bg_tool, schema: filecat_command_bg_schema},
+    filecat_command_list: {fn: filecat_command_list_tool, schema: filecat_command_list_schema},
+    filecat_command_output: {fn: filecat_command_output_tool, schema: filecat_command_output_schema},
+    filecat_command_kill: {fn: filecat_command_kill_tool, schema: filecat_command_kill_schema},
 };
 
 export const tools_des_map: Record<Ai_agentTools_type, {
@@ -328,6 +345,26 @@ export const tools_des_map: Record<Ai_agentTools_type, {
         get_name: () => "stop command",
         get_params: (args) => ` ${args.session_id}`
     },
+    filecat_command: {
+        get_name: () => "run command on filecat mount",
+        get_params: (args) => ` ${args.command}`
+    },
+    filecat_command_bg: {
+        get_name: () => "run bg command on filecat mount",
+        get_params: (args) => ` ${args.command}`
+    },
+    filecat_command_list: {
+        get_name: () => "list commands on filecat mount",
+        get_params: () => ""
+    },
+    filecat_command_output: {
+        get_name: () => "read command output on filecat mount",
+        get_params: (args) => ` ${args.pid}`
+    },
+    filecat_command_kill: {
+        get_name: () => "kill command on filecat mount",
+        get_params: (args) => ` ${args.pid}`
+    },
 };
 
 // 为ai提供有限的系统信息。
@@ -343,6 +380,7 @@ const dynamic_tools: Ai_agentTools_type[] = [
     "mount_list_dir", "mount_read_file", "mount_write_file", "mount_mkdir", "mount_remove",
     "mount_move", "mount_copy",
     "command_start", "command_read", "command_write", "command_stop",
+    "filecat_command", "filecat_command_bg", "filecat_command_list", "filecat_command_output", "filecat_command_kill",
 ];
 
 /** 网盘挂载相关工具，会话目录不在挂载内时不应暴露给模型 */
@@ -351,9 +389,14 @@ export const mount_tools: Ai_agentTools_type[] = [
     "mount_move", "mount_copy",
 ];
 
-/** 只有远端是可登录主机的挂载（SSH、filecat）才额外提供远程命令会话 */
+/** 只有远端是可登录主机的挂载（SSH）才额外提供远程命令会话 */
 export const mount_ssh_tools: Ai_agentTools_type[] = [
     "command_start", "command_read", "command_write", "command_stop",
+];
+
+/** filecat（内网穿透）挂载专用命令工具：对端是真 shell，走独立的通道 */
+export const mount_filecat_tools: Ai_agentTools_type[] = [
+    "filecat_command", "filecat_command_bg", "filecat_command_list", "filecat_command_output", "filecat_command_kill",
 ];
 
 export const ai_tools: ai_agent_params_type[] = Object.entries(Ai_agentTools)

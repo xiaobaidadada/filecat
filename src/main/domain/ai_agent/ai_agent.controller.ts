@@ -21,6 +21,7 @@ import {ai_agent_item_dotenv} from "../../../common/req/filecat.ai.pojo";
 import {ai_agentMcpService} from "./ai_agent.mcp";
 import {isAbsolutePath} from "../../../common/path_util";
 import {current_mount_info} from "../file/mount_adapter";
+import {SystemUtil} from "../sys/sys.utl";
 import path from "path";
 
 @JsonController("/ai_agent")
@@ -816,6 +817,135 @@ export class Ai_AgentController {
         const killed = backgroundProcessManager.killProcess(pid);
         return { success: killed, pid, message: killed ? "进程已终止" : "进程不存在或已退出" };
     }
+
+    // ===== AI 远程命令执行（filecat 挂载：本机的 AI 命令工具发到对端执行） =====
+
+    /**
+     * 对端 FileCat 的 AI 命令工具把命令发到这里执行。
+     *
+     * 用本机的 SystemUtil.command（真实 shell），不用 pty-shell——它不是真 shell，
+     * 跑不了 &、管道和引号。session_id 由对端传进来，作为本机的 command_id，
+     * 连接断开时据此终止它起的命令。
+     */
+    @msg(CmdType.ai_remote_cmd_exec)
+    async aiRemoteCmdExec(data: WsData<any>) {
+        const wss = data.wss as Wss;
+        userService.have_user_auth(wss.token, UserAuth.ai_agent_page);
+        const ctx = data.context || {};
+        const session_id = String(ctx.session_id ?? "");
+        this.trackRemoteSession(wss, session_id);
+        try {
+            const output = await SystemUtil.command(session_id, {cmd: ctx.cmd, cwd: ctx.cwd}, {
+                timeout: ctx.timeout,
+                shell: ctx.shell,
+                use_shell: ctx.use_shell,
+                extra_env: ctx.extra_env,
+            });
+            return {code: 0, output};
+        } catch (e: any) {
+            return {code: 1, output: "", error: e?.message ?? String(e)};
+        }
+    }
+
+    /** 对端 AI 工具的后台执行命令 */
+    @msg(CmdType.ai_remote_cmd_exec_bg)
+    async aiRemoteCmdExecBg(data: WsData<any>) {
+        const wss = data.wss as Wss;
+        userService.have_user_auth(wss.token, UserAuth.ai_agent_page);
+        const ctx = data.context || {};
+        const session_id = String(ctx.session_id ?? "");
+        this.trackRemoteSession(wss, session_id);
+        const info = backgroundProcessManager.execBackground(
+            ctx.cmd, ctx.cwd, session_id,
+            {shell: ctx.shell, use_shell: ctx.use_shell, extra_env: ctx.extra_env},
+        );
+        return info;
+    }
+
+    /** 对端 AI 工具要后台进程列表 */
+    @msg(CmdType.ai_remote_cmd_bg_list)
+    async aiRemoteCmdBgList(data: WsData<any>) {
+        const wss = data.wss as Wss;
+        userService.have_user_auth(wss.token, UserAuth.ai_agent_page);
+        const ctx = data.context || {};
+        this.trackRemoteSession(wss, ctx.session_id);
+        return backgroundProcessManager.listProcesses(ctx.session_id || undefined);
+    }
+
+    /** 对端 AI 工具读某个后台进程的输出 */
+    @msg(CmdType.ai_remote_cmd_bg_output)
+    async aiRemoteCmdBgOutput(data: WsData<any>) {
+        const wss = data.wss as Wss;
+        userService.have_user_auth(wss.token, UserAuth.ai_agent_page);
+        const {pid} = data.context || {};
+        const record = backgroundProcessManager.getProcessOutput(pid);
+        this.trackRemoteSession(wss, record?.session_id);
+        if (!record) {
+            return {success: false, message: `进程 PID=${pid} 不存在或已被清理。`};
+        }
+        let output = "";
+        try {
+            if (await FileUtil.access(record.output_file)) {
+                output = decode_output(await FileUtil.readFileSync(record.output_file), record.output_encoding);
+            }
+        } catch (e: any) {
+            return {success: false, message: `读取输出失败: ${e.message}`, output_file: record.output_file};
+        }
+        const MAX_OUTPUT = 50000;
+        if (output.length > MAX_OUTPUT) {
+            output = output.slice(output.length - MAX_OUTPUT) +
+                `\n\n[输出过长，已截断，完整内容见文件: ${record.output_file}]`;
+        }
+        return {
+            success: true,
+            pid,
+            running: record.running,
+            output_file: record.output_file,
+            output: output || (record.running ? "(进程正在运行，暂无输出)" : "(无输出)"),
+        };
+    }
+
+    /** 对端 AI 工具终止某个后台进程 */
+    @msg(CmdType.ai_remote_cmd_bg_kill)
+    async aiRemoteCmdBgKill(data: WsData<any>) {
+        const wss = data.wss as Wss;
+        userService.have_user_auth(wss.token, UserAuth.ai_agent_page);
+        const {pid} = data.context || {};
+        this.trackRemoteSession(wss, backgroundProcessManager.getProcessOutput(pid)?.session_id);
+        const killed = backgroundProcessManager.killProcess(pid);
+        return {
+            success: killed,
+            pid,
+            message: killed ? `已成功关闭进程 pid=${pid}，包括其所有子进程。` : `进程 PID=${pid} 不存在或已退出。`,
+        };
+    }
+
+    /** 记录这条连接用过的 session_id，并在首次使用时挂上断连清理 */
+    private trackRemoteSession(wss: Wss, session_id?: string) {
+        let ids = this.remote_sessions.get(wss.id);
+        if (!ids) {
+            ids = new Set<string>();
+            this.remote_sessions.set(wss.id, ids);
+            // 一个连接只挂一次，断连后按它用过的所有 session 清掉命令和后台进程
+            wss.setClose(() => {
+                const closing = this.remote_sessions.get(wss.id);
+                this.remote_sessions.delete(wss.id);
+                if (!closing) return;
+                for (const id of closing) {
+                    SystemUtil.kill_command(id);
+                    for (const proc of backgroundProcessManager.listProcesses(id)) {
+                        backgroundProcessManager.killProcess(proc.pid);
+                    }
+                }
+            });
+        }
+        if (session_id) {
+            ids.add(session_id);
+        }
+    }
+
+    /** ws.id -> 这条连接用过的 session_id，用于断连时清理 */
+    private remote_sessions = new Map<string, Set<string>>();
 
     // ===== MCP 服务加载 WS 路由 =====
 

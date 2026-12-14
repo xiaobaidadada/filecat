@@ -1,7 +1,8 @@
 import http from "http";
 import {Readable, PassThrough} from "stream";
-import {FileDriver, DriverCaps, MountDriverType, MountCommand} from "./file_driver";
-import {TcpProxyCommandChannel, TcpProxyMountCommand} from "./tcp_proxy_command";
+import {FileDriver, DriverCaps, MountDriverType} from "./file_driver";
+import {TcpProxyRemoteCmd} from "./tcp_proxy_remote_cmd";
+import {CmdType} from "../../../../common/frame/WsData";
 import {FileItemData} from "../../../../common/file.pojo";
 import {getFileFormat} from "../../../../common/FileMenuType";
 import {driver_item_to_file_item, norm_mount_path, mount_basename} from "./file_driver_type";
@@ -97,6 +98,8 @@ export class TcpProxyDriver implements FileDriver {
     private readonly password: string;
     /** 对端 base_url 前缀，已规范成「无尾斜杠、为空表示无前缀」 */
     private readonly base_url: string;
+    /** AI 命令工具的远程通道，按需创建，整条连接的生命周期归它自己 */
+    private remote_cmd: TcpProxyRemoteCmd | null = null;
     /** 起始目录前缀（不带前后斜杠，空表示根） */
     private readonly root: string;
 
@@ -290,28 +293,77 @@ export class TcpProxyDriver implements FileDriver {
         }
     }
 
+    /** 取（必要时创建）AI 命令通道，本机 token 用于 ws 穿透握手 */
+    private remote_cmd_of(local_token: string): TcpProxyRemoteCmd {
+        if (!this.remote_cmd) {
+            this.remote_cmd = new TcpProxyRemoteCmd(this.client_num_id, local_token);
+        }
+        return this.remote_cmd;
+    }
+
     /**
-     * 在对端跑一条命令（走对端 CmdType.shell_open 的 pty）。
+     * 在对端执行一条命令（走对端 ai_remote_cmd_exec，对端用自己真实 shell）。
      *
-     * 对端 shell 是 pty 交互式终端，pty-shell 自己解析命令行，不是真实 shell：
-     *   - 不能注入 echo 标记，也不能用 { } 分组
-     *   - 工作目录通过 init_path 传给对端，对端直接在该目录起 shell，不需要 cd
-     *   - 结束信号用对端自己输出的提示符（filecat 固定格式 `user:cwd:# `）
+     * cwd 是挂载内相对路径，按 remote_path 换成对端视角的绝对路径。
+     * 对端 pty-shell 不是真 shell，所以不走 shell_open。
      */
-    async open_command(command: string, cwd: string, local_token?: string): Promise<MountCommand> {
-        // 走本机 FilecatProxy 的 ws 穿透，forward_mount 会自己把 token 换成对端的
-        const channel = new TcpProxyCommandChannel(this.client_num_id, local_token);
-        await channel.open(cwd.replace(/^\/+/, ""));
+    async exec_command(inner: string, cmd: string | string[], local_token: string,
+                       options: { session_id: string; timeout?: number; shell?: string; use_shell?: boolean; extra_env?: Record<string, string> }): Promise<{ code: number; output: string; error?: string }> {
+        const remote = this.remote_cmd_of(local_token);
+        return await remote.request(CmdType.ai_remote_cmd_exec, {
+            cmd,
+            cwd: this.remote_path(inner),
+            session_id: options.session_id,
+            timeout: options.timeout,
+            shell: options.shell,
+            use_shell: options.use_shell,
+            extra_env: options.extra_env,
+        });
+    }
 
-        const run = new TcpProxyMountCommand(channel, command);
-        channel.set_text_handler(text => run.feed(text));
-        channel.set_close_handler(() => run.finish(-1));
+    /** 在对端后台执行一条命令 */
+    async exec_command_background(inner: string, cmd: string | string[], local_token: string,
+                                  options: { session_id: string; shell?: string; use_shell?: boolean; extra_env?: Record<string, string> }): Promise<any> {
+        const remote = this.remote_cmd_of(local_token);
+        return await remote.request(CmdType.ai_remote_cmd_exec_bg, {
+            cmd,
+            cwd: this.remote_path(inner),
+            session_id: options.session_id,
+            shell: options.shell,
+            use_shell: options.use_shell,
+            extra_env: options.extra_env,
+        });
+    }
 
-        // 先等对端 shell 起来，否则命令可能打空
-        await new Promise<void>(resolve => setTimeout(resolve, 500));
-        // pty 认 \r 为回车，发 \n 只会回显不执行
-        channel.write(`${command}\r`);
-        return run;
+    /** 对端后台进程列表 */
+    async list_background_processes(local_token: string, session_id?: string): Promise<any[]> {
+        const remote = this.remote_cmd_of(local_token);
+        const list = await remote.request<any[]>(CmdType.ai_remote_cmd_bg_list, {session_id});
+        return Array.isArray(list) ? list : [];
+    }
+
+    /** 读对端某个后台进程的输出 */
+    async get_background_process_output(local_token: string, pid: number): Promise<any> {
+        const remote = this.remote_cmd_of(local_token);
+        return await remote.request(CmdType.ai_remote_cmd_bg_output, {pid});
+    }
+
+    /** 终止对端某个后台进程 */
+    async kill_background_process(local_token: string, pid: number): Promise<any> {
+        const remote = this.remote_cmd_of(local_token);
+        return await remote.request(CmdType.ai_remote_cmd_bg_kill, {pid});
+    }
+
+    /** 会话结束：让对端清掉这个会话在前台和后台起的命令 */
+    async kill_remote_session(local_token: string, session_id: string): Promise<void> {
+        if (!this.remote_cmd) return;
+        const remote = this.remote_cmd_of(local_token);
+        const list = await remote.request<any[]>(CmdType.ai_remote_cmd_bg_list, {session_id});
+        if (Array.isArray(list)) {
+            for (const proc of list) {
+                await remote.request(CmdType.ai_remote_cmd_bg_kill, {pid: proc.pid});
+            }
+        }
     }
 
     /** 登录对端 FileCat 换 token */

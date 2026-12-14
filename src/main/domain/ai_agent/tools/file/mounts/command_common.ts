@@ -19,7 +19,8 @@ export interface RemoteCommandSupport {
 export function remote_command_support(ctx: Ai_agent_tool_ctx): RemoteCommandSupport {
     const dir = resolve_mount_path(ctx, ctx.cwd || "");
     const {driver, match} = require_driver(dir.resolved.real_path);
-    if (typeof driver.open_command !== "function") {
+    // filecat 挂载走 filecat_command_* 那套，不走这里
+    if (match.mount.driver !== "sftp" || typeof driver.open_command !== "function") {
         throw new Error(`this mount (${match.mount.driver}) does not support remote command execution`);
     }
     return {
