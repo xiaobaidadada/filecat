@@ -330,7 +330,9 @@ export class MountController {
             return res.redirect(`${base}?baidu_auth=failed&reason=${encodeURIComponent("缺少 state，无法定位凭据")}`);
         }
         try {
-            const r = await mountService.baidu_exchange_code(state, code, await this.baidu_callback_url(null));
+            // state 是授权时签发的一次性随机串，用它换回凭据 id
+            const id = mountService.take_baidu_state(state);
+            const r = await mountService.baidu_exchange_code(id, code, await this.baidu_callback_url(null));
             return res.redirect(`${base}?baidu_auth=success&name=${encodeURIComponent(r.baidu_name)}`);
         } catch (e) {
             return res.redirect(`${base}?baidu_auth=failed&reason=${encodeURIComponent(e?.message ?? "授权失败")}`);
@@ -351,7 +353,8 @@ export class MountController {
 
     /** 校验某个百度账号 */
     @Post("/baidu/import")
-    async baidu_import(@Body() body: { id: string; uk: string; access_token: string; refresh_token: string }) {
+    async baidu_import(@Body() body: { id: string; uk: string; access_token: string; refresh_token: string }, @Req() r) {
+        userService.have_user_auth(r.headers.authorization, UserAuth.file_mount);
         return Sucess(await mountService.baidu_import_account(body.id, body.uk, body.access_token, body.refresh_token));
     }
 

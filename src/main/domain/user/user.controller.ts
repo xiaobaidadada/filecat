@@ -232,7 +232,11 @@ export class UserController {
 
     @Get('/all_roles')
     all_roles(@Req() req: Request) {
-        // 查看角色的权限还是有的
+        const token = req.headers.authorization;
+        // 用户管理、角色管理任一权限即可读取角色列表
+        const ok = userService.have_user_auth(token, UserAuth.user_manage, false)
+            || userService.have_user_auth(token, UserAuth.role_manage, false);
+        if (!ok) throw "no permission";
         return Sucess(userService.get_role_list());
     }
 

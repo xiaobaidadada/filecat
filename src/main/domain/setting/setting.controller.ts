@@ -251,6 +251,7 @@ export class SettingController {
 
     @Get("/ai_agent_setting/env")
     ai_agent_setting_get_env(@Req() ctx) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_page);
         return Sucess(ai_agentService.get_env());
     }
 

@@ -512,9 +512,14 @@ export class Ai_agentService {
     }
 
     get_env() {
+        const ai_config = ai_agentService.opened_ai_config ? {...ai_agentService.opened_ai_config} : undefined;
+        if (ai_config) {
+            // 供应商 api key 不下发前端，前端只用 request_type 等展示字段
+            ai_config.token = "";
+        }
         return {
             ai_config_env:ai_agentService.opened_ai_config_env,
-            ai_config:ai_agentService.opened_ai_config
+            ai_config
         };
     }
 

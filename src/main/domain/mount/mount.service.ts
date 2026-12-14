@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import {DataUtil} from "../data/DataUtil";
 import {data_common_key} from "../data/data_type";
 import {FileMountItem, find_mount, MountMatch, relative_path} from "./mount.pojo";
@@ -25,6 +26,26 @@ export class MountService {
 
     /** 总开关内存缓存；undefined 表示尚未从存储中读取 */
     private enabled_cache: boolean | undefined = undefined;
+
+    // 百度 OAuth 的 state → 凭据 id 映射。回调不带登录态，用一次性随机 state 防止伪造
+    private baidu_state_map: Map<string, string> = new Map();
+
+    /** 签发一次性 state，返回给 authorize url 使用 */
+    private new_baidu_state(id: string): string {
+        const state = crypto.randomUUID();
+        this.baidu_state_map.set(state, id);
+        return state;
+    }
+
+    /** 用 state 换回凭据 id，并立刻消费掉（防重放） */
+    take_baidu_state(state: string): string {
+        const id = this.baidu_state_map.get(state);
+        if (!id) {
+            throw new Error("state 无效或已过期");
+        }
+        this.baidu_state_map.delete(state);
+        return id;
+    }
 
     // ==================== 凭据管理 ====================
 
@@ -751,10 +772,11 @@ export class MountService {
      */
     baidu_authorize_url(id: string, mode: "one_click" | "oob", callback_url: string): string {
         const store = new BaiduTokenStore(id);
-        // state 带回凭据 id，回调时用它定位是哪个应用在授权
-        return mode === "oob"
-            ? store.build_oob_authorize_url()
-            : store.build_authorize_url(id, callback_url);
+        if (mode === "oob") {
+            return store.build_oob_authorize_url();
+        }
+        // 回调无法带登录态，用一次性的随机 state 代替凭据 id，防止未登录者伪造 state 覆盖 token
+        return store.build_authorize_url(this.new_baidu_state(id), callback_url);
     }
 
     /**
