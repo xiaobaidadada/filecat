@@ -21,7 +21,7 @@ import {getDefaultStore} from "jotai";
 import {useTranslation} from "react-i18next";
 import {MAX_SIZE_TXT} from "../../../../common/ValueUtil";
 import {path_join} from "pty-shell/dist/path_util";
-import {isAbsolutePath} from "../../../../common/path_util.js";
+import {isAbsolutePath} from "../../../../common/path_util";
 import {get_user_now_pwd} from "../../../../common/DataUtil";
 import {routerConfig} from "../../../../common/RouterConfig";
 import {Http} from "../../util/http";

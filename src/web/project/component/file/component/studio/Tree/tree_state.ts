@@ -37,7 +37,7 @@ export interface tree_state {
 export const empty_tree_state: tree_state = {root: [], expanded: {}, loaded: {}};
 
 export type tree_action =
-    | { type: "root", list: FileTree[] }
+    | { type: "root", list: FileTree[] ,root_dir:string}
     | { type: "children", path: string, list: FileTree[] }
     | { type: "expand", path: string, open: boolean }
     // 路径整体搬移：重命名与拖动移动共用
@@ -60,6 +60,16 @@ function move_keys<T>(map: Record<string, T>, old_base: string, new_base: string
 export function tree_reducer(state: tree_state, action: tree_action): tree_state {
     switch (action.type) {
         case "root":
+            // if(action.root_dir) {
+            //     return {...state, root: [
+            //             {
+            //                 name:action.root_dir,
+            //                 type:"folder",
+            //                 children:action.list,
+            //                 size:0
+            //             }
+            //         ]}
+            // }
             return {...state, root: action.list};
         case "children": {
             const key = dir_key(action.path);

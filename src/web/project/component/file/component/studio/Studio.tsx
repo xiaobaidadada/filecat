@@ -39,7 +39,7 @@ import {
     ViewState,
     set_store_nav_content, get_read_store_data
 } from "../../../../util/view_state";
-import {path_join} from "../../../../../../common/path_util";
+import {path_basename, path_dirname, path_join} from "../../../../../../common/path_util";
 import {UserBaseInfo} from "../../../../../../common/req/user.req";
 import {file_deep_search_item} from "../../../../../../common/req/file.req";
 import {FileDeepSearch} from "../../../prompts/FileDeepSearch";
@@ -356,12 +356,12 @@ export default function Studio(props) {
         return [...folder_list, ...file_list];
     }
 
-    const get_item = async () => {
-        const p = folder_path;
+    const get_item = async (path?:string,root_dir?:string) => {
+        const p = path ?? folder_path;
         set_pre_path(p);
         const rsp = await fileHttp.post('studio/get/item', {path: p});
         if (rsp.code === RCode.Success) {
-            dispatch_tree({type: "root", list: sort_items(rsp.data.list)});
+            dispatch_tree({type: "root", list: sort_items(rsp.data.list),root_dir});
         }
     }
 
@@ -454,7 +454,7 @@ export default function Studio(props) {
         // }
         // 换目录后旧的展开记录与已加载子项不再适用
         dispatch_tree({type: "reset"});
-        get_item();
+        get_item(folder_path,path_basename(folder_path));
         // 刷新页面后自动重新打开上次的文件（仅当它属于当前目录）
         auto_open_last_file();
     }, [location]);
@@ -758,7 +758,8 @@ export default function Studio(props) {
         if (item.type === FileTypeEnum.folder) {
             reload_dir(path);
         } else {
-            get_item();
+            reload_dir(path_dirname(path));
+            // get_item(path_dirname(path));
         }
     }
 
@@ -786,8 +787,8 @@ export default function Studio(props) {
         pojo.y = event.clientY;
         pojo.items = isDir ? items_folder : items_file;
         pojo.type = isDir ? FileTypeEnum.studio_folder : FileTypeEnum.studio_file;
-        const call = (v?: boolean) => {
-            now_toggle_expansion(item, path, v);
+        const call = (load_folder_path?:string) => {
+            now_toggle_expansion(item, load_folder_path??path, true);
         }
         pojo.textClick = (v) => {
             switch (v) {
@@ -799,8 +800,9 @@ export default function Studio(props) {
                     break;
                 case "删除":
                     if (have_update && (edit_filename.path === path || edit_filename.path.includes(path)) ) {
+                        // must is not dir
                         const extra_call = ()=>{
-                            call(isDir);
+                            call();
                             set_have_update(false);
                             set_edit_filename({});
                             // setEditorValue("");
@@ -809,7 +811,13 @@ export default function Studio(props) {
                         setShowPrompt({show: true, type: PromptEnum.FilesDelete, overlay: true, data: {path: path, call:extra_call,filename:name}});
                         break;
                     }
-                    setShowPrompt({show: true, type: PromptEnum.FilesDelete, overlay: true, data: {path: path,filename:name, call:isDir?()=>{call(true)}:call}});
+                    setShowPrompt({show: true, type: PromptEnum.FilesDelete, overlay: true, data: {path: path,filename:name, call:()=>{
+                                if(isDir) {
+                                    call(path_dirname(path))
+                                }else {
+                                    call()
+                                }
+                            }}});
                     break;
                 case "重命名":
                     setShowPrompt({show: true,type:PromptEnum.FileRename,overlay: true,data:{path:path,dir:getRouterPrePath(path),call:(old_path,new_path)=>{handle_renamed(old_path,new_path)},filename:name}});

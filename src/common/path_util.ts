@@ -98,4 +98,37 @@ export function isAbsolutePath(path) {
     return windowsDriveRegex.test(path) || windowsUncRegex.test(path) || unixRegex.test(path);
 }
 
+
+export function path_dirname(path) {
+    if (!path) return '.';
+
+    // 去除末尾的路径分隔符
+    path = path.replace(/[\\/]+$/, '');
+
+    const index = Math.max(
+        path.lastIndexOf('/'),
+        path.lastIndexOf('\\')
+    );
+
+    if (index === -1) return '.';
+    if (index === 0) return path[0];
+
+    return path.slice(0, index);
+}
+
+export function path_basename(path) {
+    if (!path) return '';
+
+    // 去除末尾的路径分隔符
+    path = path.replace(/[\\/]+$/, '');
+
+    // 获取最后一个路径分隔符的位置
+    const index = Math.max(
+        path.lastIndexOf('/'),
+        path.lastIndexOf('\\')
+    );
+
+    return path.slice(index + 1);
+}
+
 // console.log(get_best_cmd(['ab','ab.bat','ab.exe']))
