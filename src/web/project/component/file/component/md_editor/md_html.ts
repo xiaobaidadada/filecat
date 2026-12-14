@@ -72,9 +72,12 @@ export function resolve_src(src: string): string {
     return fileHttp.getDownloadUrl(doc_dir + path);
 }
 
+/** 整块丢弃（连内部文字都不保留）的标签 */
+const DROP_TAGS = new Set(["script", "style", "noscript", "template", "iframe", "object", "embed"]);
+
 /** 允许保留的标签（其余一律按纯文本处理，防注入） */
 const SAFE_TAGS = new Set([
-    "a", "abbr", "b", "blockquote", "br", "code", "dd", "del", "details", "div", "dl", "dt",
+    "a", "abbr", "b", "blockquote", "br", "button", "code", "dd", "del", "details", "div", "dl", "dt",
     "em", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "ins", "kbd", "li", "mark",
     "ol", "p", "pre", "q", "s", "samp", "small", "span", "strong", "sub", "summary", "sup",
     "table", "tbody", "td", "tfoot", "th", "thead", "tr", "u", "ul", "var", "wbr",
@@ -93,7 +96,7 @@ const SAFE_ATTRS = new Set([
  * 用 DOMParser 解析而不是 innerHTML：解析出的文档是惰性的，
  * 图片不会在此时发起请求，也不会执行脚本。
  */
-export function sanitize_html(raw: string): DocumentFragment {
+export function sanitize_html(raw: string, resolve_img_src = true): DocumentFragment {
     const doc = new DOMParser().parseFromString(`<div>${raw}</div>`, "text/html");
     const holder = doc.body.firstElementChild;
     const out = document.createDocumentFragment();
@@ -110,7 +113,11 @@ export function sanitize_html(raw: string): DocumentFragment {
                 return;
             }
             const el = child as Element;
-            if (!SAFE_TAGS.has(el.tagName.toLowerCase())) {
+            const tag = el.tagName.toLowerCase();
+            if (DROP_TAGS.has(tag)) {
+                return;
+            }
+            if (!SAFE_TAGS.has(tag)) {
                 // 不在白名单：扔掉标签本身，但保留里面的文字
                 walk(el, to);
                 return;
@@ -128,7 +135,7 @@ export function sanitize_html(raw: string): DocumentFragment {
                     continue;
                 }
                 // 图片的相对路径按「文档所在目录」解析，否则浏览器会按页面 URL 解析成不存在的位置
-                if (name === "src") {
+                if (name === "src" && resolve_img_src) {
                     copy.setAttribute(name, resolve_src(attr.value));
                     continue;
                 }

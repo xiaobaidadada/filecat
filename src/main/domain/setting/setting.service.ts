@@ -193,10 +193,16 @@ export class SettingService {
         const location = route.location;
         if (!location) throw new Error("resource route location is required");
         if (location.startsWith("http")) {
+            // 转发给第三方时剥掉本服务的凭证，避免 filecat token 泄漏给外部地址
+            // todo 插件目前是需要自己写的，如果可以安装别人的插件，插件需要重新设计
+            const headers: Record<string, any> = {...ctx.headers};
+            delete headers['authorization'];
+            delete headers['cookie'];
+            delete headers['proxy-authorization'];
             const response = await HttpRequest.request({
                 url: location + rest,
                 method: 'GET',
-                headers: ctx.headers as any,
+                headers: headers,
                 responseType: 'arraybuffer',
                 validateStatus: () => true,
             });

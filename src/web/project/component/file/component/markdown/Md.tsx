@@ -12,7 +12,7 @@ import {using_add_md__copy_button} from "../../FileUtil";
 import {is_graph_lang, render_graph} from "../md_editor/graph_render";
 import {is_mind_lang, prepare_mind} from "../md_editor/mind_graph";
 import {install_math, render_math_blocks} from "../md_editor/md_math";
-import {encode_html} from "../md_editor/md_html";
+import {encode_html, sanitize_html} from "../md_editor/md_html";
 import i18n from "../../../../util/in18resource";
 import {useAtom} from "jotai";
 import {$stroe} from "../../../../util/store";
@@ -195,7 +195,9 @@ export default function Md(props: {context: string}) {
         if (!ref.current) {
             return;
         }
-        ref.current.innerHTML = md.render(props.context ?? "");
+        // 净化后再插入：md 开了 html:true，原文里的 script / onerror 之类会被当真的 HTML 执行
+        // 预览器没有文档目录上下文，不解析相对图片路径
+        ref.current.replaceChildren(sanitize_html(md.render(props.context ?? ""), false));
         render_graph_blocks(ref.current);
         render_math_blocks(ref.current);
     }, [props.context]);

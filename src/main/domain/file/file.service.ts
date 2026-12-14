@@ -3027,15 +3027,17 @@ export class FileService  {
 
     async uncompress(data: WsData<FileCompressPojo>) {
         const pojo = data.context as FileCompressPojo;
-        userService.have_user_auth(pojo.token, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
+        // 身份以 WS 连接时的 token 为准，不信任 payload 里传的 token
+        const token = (data.wss as Wss).token;
+        userService.have_user_auth(token, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
 
         const source_file = decodeURIComponent(pojo.source_file);
         const tar_dir = decodeURIComponent(pojo.tar_dir ?? "");
         const directoryPath = decodeURIComponent(path.dirname(source_file));
-        const root_path = settingService.getFileRootPath(pojo.token);
+        const root_path = settingService.getFileRootPath(token);
         const targetFolder = path.join(root_path, directoryPath, tar_dir);
-        userService.check_user_path(pojo.token, targetFolder);
-        userService.check_user_only_path(pojo.token, targetFolder);
+        userService.check_user_path(token, targetFolder);
+        userService.check_user_only_path(token, targetFolder);
 
         // 挂载接管：解压必须先把文件拉到服务器磁盘才能解，违背「不落盘」原则，直接拒绝；
         // 但本地目录驱动（local）本质就是本地文件，可以正常解压
@@ -3055,7 +3057,7 @@ export class FileService  {
             await FileUtil.mkdirSync(path.join(real_target), {recursive: true})
         }
         // 权限校验始终基于「挂载点形成的 filecat 路径」，不校验源目录，保证与网盘挂载逻辑一致
-        userService.check_user_path(pojo.token, sysSourcePathCheck)
+        userService.check_user_path(token, sysSourcePathCheck)
         const outHanle = (value) => {
             if (value === -1) {
                 wss.ws.close();
@@ -3071,16 +3073,18 @@ export class FileService  {
 
     async FileCompress(data: WsData<FileCompressPojo>) {
         const pojo = data.context as FileCompressPojo;
-        userService.have_user_auth(pojo.token, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
+        // 身份以 WS 连接时的 token 为准，不信任 payload 里传的 token
+        const token = (data.wss as Wss).token;
+        userService.have_user_auth(token, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
 
         const files = pojo.filePaths;
-        const root_path = settingService.getFileRootPath(pojo.token);
+        const root_path = settingService.getFileRootPath(token);
         const wss = data.wss as Wss;
         const filePaths: string[] = [], directorys: string[] = [];
         for (const file of files) {
             const name = path.join(root_path, decodeURIComponent(file));
-            userService.check_user_path(pojo.token, name);
-            userService.check_user_only_path(pojo.token, name);
+            userService.check_user_path(token, name);
+            userService.check_user_only_path(token, name);
             // 挂载内的内容无法直接压缩（要先拉到服务器磁盘），直接拒绝；
             // 但本地目录驱动（local）本质就是本地文件，可以正常压缩
             const m_res = resolve_local_path(name);
