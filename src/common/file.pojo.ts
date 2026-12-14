@@ -124,6 +124,8 @@ export interface dir_mount_info {
     forward_client_num_id: number | null;
     /** 挂载的起始目录（对端视角），用于把本机 URL 路径换算成对端真实路径 */
     root_dir: string;
+    /** 该挂载在远端（网盘侧）的真实根目录绝对路径，由驱动解析得到 */
+    remote_root?: string;
     /**
      * 该挂载支持的深度搜索模式。
      * 本地空壳的网盘只支持服务端能做的那些模式（如百度只有 name），

@@ -28,6 +28,7 @@ import {mount_mkdir_schema, mount_mkdir_tool} from "./file/mounts/mkdir";
 import {mount_remove_schema, mount_remove_tool} from "./file/mounts/remove";
 import {mount_move_schema, mount_move_tool} from "./file/mounts/move";
 import {mount_copy_schema, mount_copy_tool} from "./file/mounts/copy";
+import {mount_exec_schema, mount_exec_tool} from "./file/mounts/exec";
 
 
 /**
@@ -107,6 +108,7 @@ export type Ai_agentTools_type =
     | "mount_remove"
     | "mount_move"
     | "mount_copy"
+    | "mount_exec"
     ;
 
 /**
@@ -160,6 +162,7 @@ export const Ai_agentTools: Record<Ai_agentTools_type, Ai_agent_tool_item> = {
     mount_remove: {fn: mount_remove_tool, schema: mount_remove_schema},
     mount_move: {fn: mount_move_tool, schema: mount_move_schema},
     mount_copy: {fn: mount_copy_tool, schema: mount_copy_schema},
+    mount_exec: {fn: mount_exec_tool, schema: mount_exec_schema},
 };
 
 export const tools_des_map: Record<Ai_agentTools_type, {
@@ -300,6 +303,10 @@ export const tools_des_map: Record<Ai_agentTools_type, {
         get_name: () => "copy in mount",
         get_params: (args) => ` ${args.from} -> ${args.to}`
     },
+    mount_exec: {
+        get_name: () => "exec on ssh mount",
+        get_params: (args) => ` ${args.command}`
+    },
 };
 
 // 为ai提供有限的系统信息。
@@ -313,7 +320,7 @@ export const tools_des_map: Record<Ai_agentTools_type, {
 const dynamic_tools: Ai_agentTools_type[] = [
     "pick_model", "read_image", "search_docs", "set_command_env",
     "mount_list_dir", "mount_read_file", "mount_write_file", "mount_mkdir", "mount_remove",
-    "mount_move", "mount_copy",
+    "mount_move", "mount_copy", "mount_exec",
 ];
 
 /** 网盘挂载相关工具，会话目录不在挂载内时不应暴露给模型 */
@@ -321,6 +328,9 @@ export const mount_tools: Ai_agentTools_type[] = [
     "mount_list_dir", "mount_read_file", "mount_write_file", "mount_mkdir", "mount_remove",
     "mount_move", "mount_copy",
 ];
+
+/** 只有远端是可登录主机的挂载（SSH）才额外提供远程执行命令 */
+export const mount_ssh_tools: Ai_agentTools_type[] = ["mount_exec"];
 
 export const ai_tools: ai_agent_params_type[] = Object.entries(Ai_agentTools)
     .filter(([name]) => !dynamic_tools.includes(name as Ai_agentTools_type))

@@ -28,7 +28,7 @@ import {data_common_key, data_dir_tem_name, file_key} from "../data/data_type";
 import {pinyin} from "pinyin-pro";
 import {hash_str_to_number} from "../../../common/node/value.util";
 import {ServerEvent} from "../../other/config";
-import {chat_core} from "./chat.core";
+import {chat_core, MountPromptInfo} from "./chat.core";
 import {aiAgentMemoryService} from "./ai_agent.memory";
 import {
     ai_agent_content,
@@ -64,6 +64,14 @@ export let ai_config_search_doc = new ai_docs_setting_param()
 
 /** 注册为 tool 的 model 配置列表 */
 export let ai_tool_models: ai_agent_Item[] = [];
+
+/** 拼接远端（网盘侧）绝对路径：根目录 + 挂载内相对路径 */
+function join_remote_path(root_dir: string | undefined, inner_path: string | undefined): string {
+    const root = root_dir || "/";
+    const inner = String(inner_path ?? "").replace(/^\/+|\/+$/g, "");
+    if (!inner) return root;
+    return root.endsWith("/") ? root + inner : `${root}/${inner}`;
+}
 
 // 判断是否中文
 function isChinese(str: string) {
@@ -967,7 +975,7 @@ export class Ai_agentService {
         // 会话目录落在网盘挂载内时，把挂载信息交给 chat_core：
         // system prompt 里说明当前在网盘内，并注册驱动级的文件操作工具。
         // 不是挂载路径时保持 undefined，一切行为与原来一致。
-        let mount_prompt: any;
+        let mount_prompt: MountPromptInfo;
         if (session_cwd) {
             // 复用文件页同一个入口：resolveFilePath 会把路径解析成系统路径并做权限校验
             const sys_path = FileServiceImpl.resolveFilePath(token, session_cwd);
@@ -982,6 +990,12 @@ export class Ai_agentService {
                     note: info.note,
                     readonly: info.readonly,
                     root_dir: info.root_dir,
+                    remote_root: info.remote_root || info.root_dir,
+                    // 会话目录在网盘侧的绝对路径 = 远端根目录 + 挂载内相对路径
+                    remote_cwd: join_remote_path(
+                        info.remote_root || info.root_dir,
+                        info.path_resolution?.inner_path,
+                    ),
                 };
             }
         }

@@ -57,11 +57,11 @@ export function TcpProxyClient(props) {
         {title: t("序号"), maxWidth: "4rem"},
         {title: t("port"), maxWidth: "5rem"},
         {title: t("host"),maxWidth: "7rem"},
-        {title: t("名称"), maxWidth: "7rem"},
-        {title: t("key"), maxWidth: "7rem"},
+        {title: t("名称")},
+        {title: t("key")},
         {title: t("在线"), maxWidth: "3.5rem"},
         {title: t("开启"), maxWidth: "4.5rem"},
-        {title: t("备注"), maxWidth: "7rem"},
+        {title: t("备注")},
     ];
     const select_list = use_select_config()
 

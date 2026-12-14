@@ -1,6 +1,6 @@
 import {Readable} from "stream";
 import {pipeline} from "stream/promises";
-import {FileDriver, DriverCaps, MountDriverType, MountShell} from "./file_driver";
+import {FileDriver, DriverCaps, MountDriverType, MountShell, MountExecResult} from "./file_driver";
 import {FileItemData} from "../../../../common/file.pojo";
 import {getFileFormat} from "../../../../common/FileMenuType";
 import {driver_item_to_file_item, norm_mount_path, mount_join} from "./file_driver_type";
@@ -377,6 +377,50 @@ export class SftpDriver implements FileDriver {
 
     async getDirectUrl(): Promise<string | null> {
         return null;
+    }
+
+    /**
+     * 在远端一次性执行命令并收集输出。
+     * 和 open_shell 复用同一条 SSH 连接，只多开一条 exec 通道。
+     */
+    exec(command: string, cwd: string, timeout_ms = 120000): Promise<MountExecResult> {
+        return this.get_sftp().then(() => new Promise<MountExecResult>((resolve, reject) => {
+            const client = this.client;
+            // ssh2 的 exec 没有 cwd 选项，用 cd 前置到命令里
+            const full = cwd ? `cd '${String(cwd).replace(/'/g, `'\\''`)}' && ${command}` : command;
+            client.exec(full, (err: any, stream: any) => {
+                if (err) {
+                    reject(err);
+                    return;
+                }
+                const out: Buffer[] = [];
+                const err_out: Buffer[] = [];
+                let timed_out = false;
+                const timer = setTimeout(() => {
+                    timed_out = true;
+                    try {
+                        stream.close();
+                    } catch (e) {
+                        // 通道可能已关闭
+                    }
+                }, timeout_ms);
+                stream.on("data", (chunk: Buffer) => out.push(chunk));
+                stream.stderr.on("data", (chunk: Buffer) => err_out.push(chunk));
+                stream.on("close", (code: number) => {
+                    clearTimeout(timer);
+                    resolve({
+                        code: typeof code === "number" ? code : -1,
+                        stdout: Buffer.concat(out).toString("utf-8"),
+                        stderr: Buffer.concat(err_out).toString("utf-8"),
+                        timed_out,
+                    });
+                });
+                stream.on("error", (e: any) => {
+                    clearTimeout(timer);
+                    reject(e);
+                });
+            });
+        }));
     }
 
     /**

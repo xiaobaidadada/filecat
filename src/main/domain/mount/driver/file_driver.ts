@@ -141,11 +141,30 @@ export interface FileDriver {
     local_real_path?(inner: string): string | null;
 
     /**
+     * 可选：在远端一次性执行命令并拿到输出（区别于 open_shell 的交互式终端）。
+     * 只有「远端本身就是一台可登录的主机」的驱动才实现（目前是 SFTP）；
+     * 未实现表示该挂载不能远程执行命令。
+     */
+    exec?(command: string, cwd: string, timeout_ms?: number): Promise<MountExecResult>;
+
+    /**
      * 可选：在远端开一个交互式 shell。
      * 只有「远端本身就是一台可登录的主机」的驱动才实现（目前是 SFTP）；
      * 未实现表示该挂载不能开终端。
      */
     open_shell?(inner: string, rows: number, cols: number): Promise<MountShell>;
+}
+
+/**
+ * 远端一次性执行命令的结果，语义对齐 exec：
+ *  - code 为退出码，拿不到时为 -1
+ *  - stdout / stderr 是已解码的文本
+ */
+export interface MountExecResult {
+    code: number;
+    stdout: string;
+    stderr: string;
+    timed_out: boolean;
 }
 
 /**
