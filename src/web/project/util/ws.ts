@@ -11,7 +11,8 @@ export function get_ws_base() {
 function build_ws_url() {
     const base = get_ws_base();
     const mount = getDefaultStore().get($stroe.current_mount);
-    if (!mount?.forward_to_remote || !mount?.forward_client_num_id) {
+    if (!mount?.forward_client_num_id) {
+        // 但是只有ssh filecat穿透才有点击按钮
         return base;
     }
     const separator = base.includes('?') ? '&' : '?';

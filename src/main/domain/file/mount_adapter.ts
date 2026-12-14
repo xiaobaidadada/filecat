@@ -87,9 +87,9 @@ export function current_mount_info(abs_path: string): dir_mount_info | null {
     // 凭据与账号备注属于展示信息，取不到时降级为空字符串，不影响挂载本身
     const cred = mountService.get_credential(m.credential_id);
     const acc = m.account_id ? (cred?.accounts ?? []).find(v => v.id === m.account_id) : undefined;
-    const forward_to_remote = Boolean(m.forward_to_remote);
+    const ai_forward_to_remote = Boolean(m.ai_forward_to_remote);
     let forward_client_num_id: number | null = null;
-    if (forward_to_remote) {
+    if (m.driver === "tcp_proxy") {
         const raw = cred?.tcp_client_num_id;
         const num = parseInt(String(raw ?? ""), 10);
         forward_client_num_id = isNaN(num) ? null : num;
@@ -113,7 +113,7 @@ export function current_mount_info(abs_path: string): dir_mount_info | null {
         readonly: Boolean(m.readonly),
         credential_note: cred?.note || "",
         account_note: acc?.note ||"",
-        forward_to_remote,
+        ai_forward_to_remote,
         forward_client_num_id,
         root_dir: String(m.root_dir ?? "").trim(),
         driver_name: driver?.display_name ?? m.driver,

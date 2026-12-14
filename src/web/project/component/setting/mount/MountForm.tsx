@@ -241,7 +241,7 @@ export interface MountFormValue {
     /** 挂载点在文件列表里的云图标颜色 */
     color: string;
     readonly: boolean;
-    forward_to_remote: boolean;
+    ai_forward_to_remote: boolean;
 }
 
 /** 新建时的默认值 */
@@ -255,7 +255,7 @@ export function empty_mount_form(): MountFormValue {
         note: "",
         color: DEFAULT_COLOR,
         readonly: false,
-        forward_to_remote: false,
+        ai_forward_to_remote: false,
     };
 }
 
@@ -370,8 +370,8 @@ export default function MountForm(props: Props) {
         </InputRow>
         {/* 只有内网穿透挂载能转发：其它驱动的对端不是 FileCat，没有它自己的前端和终端 */}
         {value.driver === "tcp_proxy" && <InputRow label={t("ftr2rmt")} label_width={"6rem"}>
-            <Switch checked={Boolean(value.forward_to_remote)}
-                    onChange={(v) => onChange({...value, forward_to_remote: v})}
+            <Switch checked={Boolean(value.ai_forward_to_remote)}
+                    onChange={(v) => onChange({...value, ai_forward_to_remote: v})}
                     title={t("ftr2rmt_tip")}/>
         </InputRow>}
         {/* 内网穿透对端是另一台 FileCat，这个账号在对端有自己的根目录 */}

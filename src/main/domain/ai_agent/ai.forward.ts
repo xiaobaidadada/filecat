@@ -44,7 +44,7 @@ export async function ai_forward_middleware(req: Request, res: Response, next: N
         return next();
     }
     // 只有显式开启「转发到对端」的挂载才把请求交给对端，否则按本机处理
-    if (!match.mount.forward_to_remote) {
+    if (!match.mount.ai_forward_to_remote) {
         return next();
     }
     const driver = mountService.driver_of(match.mount);

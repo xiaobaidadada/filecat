@@ -119,7 +119,7 @@ export interface dir_mount_info {
     /** 账号备注（仅百度等一凭据多账号的类型有；展示用，为空时回退账号名） */
     account_note: string;
     /** 转发到对端：该挂载目录下的请求在对端 FileCat 执行 */
-    forward_to_remote: boolean;
+    ai_forward_to_remote: boolean;
     /** 转发目标穿透客户端 id；未开启转发或取不到时为 null */
     forward_client_num_id: number | null;
     /** 挂载的起始目录（对端视角），用于把本机 URL 路径换算成对端真实路径 */

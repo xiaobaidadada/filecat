@@ -920,8 +920,8 @@ export function use_file_capabilities() {
     const [mount] = useAtom($stroe.current_mount);
     const is_mount = Boolean(mount);
     const driver: string = mount?.driver ?? "";
-    // 只有开启了转发的内网穿透挂载，请求才会落到对端 FileCat 上
-    const remote_exec = is_mount && driver === "tcp_proxy" && Boolean(mount?.forward_to_remote);
+    // 内网穿透挂载的请求一律落到对端 FileCat 上
+    const remote_exec = is_mount && driver === "tcp_proxy";
     // SSH 挂载：终端直连对端主机的 ssh shell，不经过对端 FileCat
     const ssh_shell = is_mount && driver === "sftp";
     const can_terminal = !is_mount || remote_exec || ssh_shell;
@@ -977,7 +977,7 @@ export function use_ai_forward(dir_path?: string) {
  * 未开启转发时原样返回。
  */
 export function to_remote_dir_path(full_path: string, mount?: any) {
-    const remote = mount?.driver === "tcp_proxy" && Boolean(mount?.forward_to_remote);
+    const remote = mount?.driver === "tcp_proxy";
     const mount_url_path: string = mount?.url_path ?? "";
     if (!remote || !mount_url_path) {
         return full_path;

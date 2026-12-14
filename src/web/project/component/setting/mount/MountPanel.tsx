@@ -112,7 +112,7 @@ export default function MountPanel() {
             note: item.note ?? "",
             color: item.color ?? DEFAULT_COLOR,
             readonly: Boolean(item.readonly),
-            forward_to_remote: Boolean(item.forward_to_remote),
+            ai_forward_to_remote: Boolean(item.ai_forward_to_remote),
         });
     };
 
@@ -166,7 +166,7 @@ export default function MountPanel() {
                 readonly: form.readonly,
                 enabled: true,
                 // 非内网穿透驱动不支持转发，切走时显式置 false，避免残留脏值
-                forward_to_remote: form.driver === "tcp_proxy" && Boolean(form.forward_to_remote),
+                ai_forward_to_remote: form.driver === "tcp_proxy" && Boolean(form.ai_forward_to_remote),
             });
             NotySuccess(t("保存成功"));
             // close_form();
