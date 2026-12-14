@@ -16,6 +16,22 @@ const p7zip = require('7zip-min');
 import {pipeline} from "stream/promises";
 import {FileUtil} from "./FileUtil";
 
+/**
+ * 解析压缩包成员名到目标目录下的真实写入路径，防止 zip-slip。
+ * 绝对路径、Windows 盘符、以及 resolve 后跳出 targetFolder 的路径一律拒绝。
+ */
+export function resolve_rar_path(targetFolder: string, memberName: string): string {
+    if (path.isAbsolute(memberName) || /^[a-zA-Z]:[\\/]/.test(memberName) || memberName.startsWith("\\")) {
+        throw new Error(`unsafe archive entry: ${memberName}`);
+    }
+    const root = path.resolve(targetFolder);
+    const outPath = path.resolve(root, memberName);
+    if (outPath !== root && !outPath.startsWith(root + path.sep)) {
+        throw new Error(`unsafe archive entry: ${memberName}`);
+    }
+    return outPath;
+}
+
 export class FileCompress extends LifecycleRecordService {
 
     async un7z(
@@ -165,7 +181,7 @@ export class FileCompress extends LifecycleRecordService {
 
             // 1️⃣ 创建目录（同步OK，成本低）
             for (const dir of dirs) {
-                const dirPath = path.join(targetFolder, dir.fileHeader.name);
+                const dirPath = resolve_rar_path(targetFolder, dir.fileHeader.name);
                 fs.mkdirSync(dirPath, {recursive: true});
 
                 doneCount++;
@@ -174,7 +190,7 @@ export class FileCompress extends LifecycleRecordService {
 
             // 2️⃣ 写文件（改成 async，避免阻塞）
             for (const file of fileList) {
-                const outPath = path.join(targetFolder, file.fileHeader.name);
+                const outPath = resolve_rar_path(targetFolder, file.fileHeader.name);
 
                 fs.mkdirSync(path.dirname(outPath), {recursive: true});
 
