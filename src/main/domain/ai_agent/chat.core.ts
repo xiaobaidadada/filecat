@@ -204,6 +204,8 @@ function mount_prompt_desc(mount?: MountPromptInfo): string {
             parts.push(
                 "该挂载对端是一个 FileCat 服务，command_start 的 cwd 必填，填上面对端用户根目录下的那个路径，不要填本机盘符路径。",
                 "命令在对端 FileCat 所在的主机上执行。",
+                "也可以用 filecat_command / filecat_command_bg 直接在对端执行命令，"
+                + "它们的 cwd 必填，填对端机器上的真实绝对路径（如上面的路径），不能填本地挂载路径。",
             );
         }
     }

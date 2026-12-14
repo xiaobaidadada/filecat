@@ -1,13 +1,13 @@
-import {ai_agent_params_type} from "../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
-import {commandSessionManager} from "../../utils/command_session";
+import {ai_agent_params_type} from "../../../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+import {commandSessionManager} from "../../../utils/command_session";
 
 export const command_read_schema: ai_agent_params_type = {
     type: "function",
     function: {
         name: "command_read",
         description: [
-            "读取命令会话自上次读取之后新产生的输出。",
+            "读取 SSH 挂载远端主机上命令会话自上次读取之后新产生的输出。",
             "没有新输出时最多阻塞 wait_timeout 毫秒，等到有输出或命令结束立即返回。",
             "返回的 next_cursor 可忽略，输出按调用顺序增量返回，不会重复。",
         ].join("\n"),

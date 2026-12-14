@@ -28,17 +28,15 @@ import {mount_mkdir_schema, mount_mkdir_tool} from "./file/mounts/mkdir";
 import {mount_remove_schema, mount_remove_tool} from "./file/mounts/remove";
 import {mount_move_schema, mount_move_tool} from "./file/mounts/move";
 import {mount_copy_schema, mount_copy_tool} from "./file/mounts/copy";
-import {command_start_schema, command_start_tool} from "./file/mounts/command_start";
-import {command_read_schema, command_read_tool} from "./file/mounts/command_read";
-import {command_write_schema, command_write_tool} from "./file/mounts/command_write";
-import {command_stop_schema, command_stop_tool} from "./file/mounts/command_stop";
-import {
-    filecat_command_bg_schema, filecat_command_bg_tool,
-    filecat_command_kill_schema, filecat_command_kill_tool,
-    filecat_command_list_schema, filecat_command_list_tool,
-    filecat_command_output_schema, filecat_command_output_tool,
-    filecat_command_schema, filecat_command_tool,
-} from "./file/mounts/filecat_command";
+import {command_start_schema, command_start_tool} from "./file/mounts/ssh/command_start";
+import {command_read_schema, command_read_tool} from "./file/mounts/ssh/command_read";
+import {command_write_schema, command_write_tool} from "./file/mounts/ssh/command_write";
+import {command_stop_schema, command_stop_tool} from "./file/mounts/ssh/command_stop";
+import {filecat_command_schema, filecat_command_tool} from "./file/mounts/filecat/command";
+import {filecat_command_bg_schema, filecat_command_bg_tool} from "./file/mounts/filecat/command_bg";
+import {filecat_command_list_schema, filecat_command_list_tool} from "./file/mounts/filecat/command_list";
+import {filecat_command_output_schema, filecat_command_output_tool} from "./file/mounts/filecat/command_output";
+import {filecat_command_kill_schema, filecat_command_kill_tool} from "./file/mounts/filecat/command_kill";
 
 
 /**

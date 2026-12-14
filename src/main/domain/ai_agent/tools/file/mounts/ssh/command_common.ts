@@ -1,9 +1,9 @@
-import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
-import {resolve_mount_path} from "./common";
-import {require_driver} from "../../../../file/mount_adapter";
-import {FileDriver} from "../../../../mount/driver/file_driver";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+import {resolve_mount_path} from "../common";
+import {require_driver} from "../../../../../file/mount_adapter";
+import {FileDriver} from "../../../../../mount/driver/file_driver";
 
-/** 支持远程命令的驱动：SFTP 走 exec 通道，filecat 挂载走对端 shell */
+/** 支持远程命令的驱动：SFTP 走 exec 通道 */
 export interface RemoteCommandSupport {
     driver: FileDriver;
     inner_path: string;
@@ -13,8 +13,8 @@ export interface RemoteCommandSupport {
 /**
  * 判断当前会话目录所在的挂载是否支持远程执行命令。
  *
- * 只认实现了 open_command 的驱动，目前是 SFTP 和 filecat(tcp_proxy) 挂载；
- * 其他网盘没有「远端主机」的概念，直接拒绝。
+ * 只认 SFTP 驱动（走 open_command 的 exec 通道）；
+ * filecat 挂载走 filecat/ 下那套 filecat_command_*，其他网盘没有「远端主机」的概念，直接拒绝。
  */
 export function remote_command_support(ctx: Ai_agent_tool_ctx): RemoteCommandSupport {
     const dir = resolve_mount_path(ctx, ctx.cwd || "");

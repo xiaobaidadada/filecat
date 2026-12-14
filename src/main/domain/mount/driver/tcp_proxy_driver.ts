@@ -132,6 +132,19 @@ export class TcpProxyDriver implements FileDriver {
         return parts.join("/");
     }
 
+    /**
+     * 执行命令用的 cwd：对端视角的绝对路径原样透传，相对路径才补到挂载根目录上。
+     * 命令的 cwd 必须是绝对路径，而挂载内的 inner_path 是相对的，
+     * 两者语义不同，所以命令不复用 remote_path。
+     */
+    private remote_cwd(path_in: string): string {
+        if (!path_in) return this.root;
+        if (path_in.startsWith("/")) return path_in;
+        const rel = path_in.replace(/^\/+/, "");
+        const parts = [this.root, rel].filter(Boolean);
+        return parts.length ? "/" + parts.join("/") : "/";
+    }
+
     /** 对端文件接口 URL；路径为空表示对端根目录 */
     private file_url(remote: string): string {
         return remote ? `/api/file/${encodeURI(remote)}` : "/api/file/";
@@ -304,7 +317,7 @@ export class TcpProxyDriver implements FileDriver {
     /**
      * 在对端执行一条命令（走对端 ai_remote_cmd_exec，对端用自己真实 shell）。
      *
-     * cwd 是挂载内相对路径，按 remote_path 换成对端视角的绝对路径。
+     * cwd 传对端视角的绝对路径（原样透传），传挂载内相对路径则补到挂载根目录上。
      * 对端 pty-shell 不是真 shell，所以不走 shell_open。
      */
     async exec_command(inner: string, cmd: string | string[], local_token: string,
@@ -312,7 +325,7 @@ export class TcpProxyDriver implements FileDriver {
         const remote = this.remote_cmd_of(local_token);
         return await remote.request(CmdType.ai_remote_cmd_exec, {
             cmd,
-            cwd: this.remote_path(inner),
+            cwd: this.remote_cwd(inner),
             session_id: options.session_id,
             timeout: options.timeout,
             shell: options.shell,
@@ -327,7 +340,7 @@ export class TcpProxyDriver implements FileDriver {
         const remote = this.remote_cmd_of(local_token);
         return await remote.request(CmdType.ai_remote_cmd_exec_bg, {
             cmd,
-            cwd: this.remote_path(inner),
+            cwd: this.remote_cwd(inner),
             session_id: options.session_id,
             shell: options.shell,
             use_shell: options.use_shell,

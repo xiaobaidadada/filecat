@@ -1,12 +1,12 @@
-import {ai_agent_params_type} from "../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
-import {commandSessionManager} from "../../utils/command_session";
+import {ai_agent_params_type} from "../../../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+import {commandSessionManager} from "../../../utils/command_session";
 
 export const command_write_schema: ai_agent_params_type = {
     type: "function",
     function: {
         name: "command_write",
-        description: "向命令会话的 stdin 写入内容，用于交互式程序输入。不自动追加换行，需要回车时自己带上 \\n。",
+        description: "向 SSH 挂载远端主机上命令会话的 stdin 写入内容，用于交互式程序输入。不自动追加换行，需要回车时自己带上 \\n。",
         parameters: {
             type: "object",
             properties: {

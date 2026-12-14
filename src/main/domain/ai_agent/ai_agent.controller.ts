@@ -835,7 +835,11 @@ export class Ai_AgentController {
         const session_id = String(ctx.session_id ?? "");
         this.trackRemoteSession(wss, session_id);
         try {
-            const output = await SystemUtil.command(session_id, {cmd: ctx.cmd, cwd: ctx.cwd}, {
+            // cwd 必须是绝对路径，spawn 收到相对路径会直接启动失败。
+            // 绝对路径原样使用，相对路径才补到对端文件根目录上
+            const root_path = settingService.getFileRootPath(wss.token);
+            const cwd = ctx.cwd && path.isAbsolute(ctx.cwd) ? ctx.cwd : path.join(root_path, ctx.cwd ?? "");
+            const output = await SystemUtil.command(session_id, {cmd: ctx.cmd, cwd}, {
                 timeout: ctx.timeout,
                 shell: ctx.shell,
                 use_shell: ctx.use_shell,
@@ -855,8 +859,10 @@ export class Ai_AgentController {
         const ctx = data.context || {};
         const session_id = String(ctx.session_id ?? "");
         this.trackRemoteSession(wss, session_id);
+        const root_path = settingService.getFileRootPath(wss.token);
+        const cwd = ctx.cwd && path.isAbsolute(ctx.cwd) ? ctx.cwd : path.join(root_path, ctx.cwd ?? "");
         const info = backgroundProcessManager.execBackground(
-            ctx.cmd, ctx.cwd, session_id,
+            ctx.cmd, cwd, session_id,
             {shell: ctx.shell, use_shell: ctx.use_shell, extra_env: ctx.extra_env},
         );
         return info;
