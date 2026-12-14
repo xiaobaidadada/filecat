@@ -64,6 +64,8 @@ export class UserService {
             auth_list: user.auth_list,
             is_root: user.is_root,
             is_admin: user.is_admin,
+            login_lock_ms: user.login_lock_ms,
+            login_lock_until: user.login_lock_until,
             folder_items: user.folder_items,
             folder_item_now: user.folder_item_now,
             protection_directory: user.protection_directory,

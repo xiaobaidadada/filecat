@@ -287,6 +287,13 @@ export function User() {
             getItems();
         }
     }
+    const unlock_login_api = async (username)=> {
+        const result = await userHttp.post("unlock_login", {username});
+        if (result.code === RCode.Success) {
+            NotySuccess(t("解锁成功"));
+            getItems();
+        }
+    }
     const delete_user_api = async (username)=> {
         setShowPrompt({
             open: true,
@@ -329,6 +336,7 @@ export function User() {
                             <TextTip>{item.note}</TextTip>,
                             <div className="div-row">
                                 <ActionButton icon={"edit"} title={t("编辑")} onClick={() => edit(item)}/>
+                                {item.lock_ms > 0 && <ActionButton icon={"lock_open"} title={t("解锁")} onClick={() => unlock_login_api(item.username)}/>}
                                 {!item.is_root && !item.is_admin && <ActionButton icon={"delete"} title={t("删除")} onClick={() => delete_user_api(item.username)}/>}
                             </div>,
                         ];

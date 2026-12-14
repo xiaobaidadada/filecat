@@ -1460,5 +1460,9 @@
   "已取消": "Annulé",
   "冲突文件数": "Fichiers en conflit : {{n}}",
   "清空会话": "Vider la session",
-  "ses_mounted": "Monté"
+  "ses_mounted": "Monté",
+  "解锁": "Déverrouiller",
+  "解锁成功": "Déverrouillé",
+  "登录失败最大次数": "Échecs de connexion max.",
+  "锁定时长（分钟）": "Durée de verrouillage (minutes)"
 }

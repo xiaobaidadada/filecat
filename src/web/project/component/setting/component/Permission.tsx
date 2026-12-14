@@ -3,7 +3,7 @@ import { useAtom } from 'jotai';
 import {$stroe} from "../../../util/store";
 import {useTranslation} from "react-i18next";
 import {UserAuth} from "../../../../../common/req/user.req";
-import {InputCheckbox} from "../../../../meta/component/Input";
+import {InputCheckbox, InputCheckboxTitle} from "../../../../meta/component/Input";
 
 export function Permission(props:{
     is_disable:(auth: UserAuth) => boolean;
@@ -149,20 +149,21 @@ export function Permission(props:{
             const all_checked = enabled_items.length > 0 && enabled_items.every(item => props.is_selected(item.permission, item.noDisable));
             return (
             <div key={i}>
-                <h3>
-                    {props.select_group && enabled_items.length > 0 && (
-                        <InputCheckbox
-                            selected={all_checked}
-                            onchange={() => {
-                                props.select_group(
-                                    enabled_items.map(item => item.permission),
-                                    !all_checked
-                                );
-                            }}
-                        />
-                    )}
-                    {group.title}
-                </h3>
+                {props.select_group && enabled_items.length > 0 ? (
+                    <InputCheckboxTitle
+                        selected={all_checked}
+                        title={group.title}
+                        onchange={() => {
+                            props.select_group(
+                                enabled_items.map(item => item.permission),
+                                !all_checked
+                            );
+                        }}
+                    />
+                ) : (
+                    <h3>{group.title}</h3>
+                )}
+
 
                 {group.list.map((item, j) => {
 

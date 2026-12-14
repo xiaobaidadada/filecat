@@ -26,7 +26,8 @@ import {
     SysSoftware,
     SysSoftwareItem,
     TokenTimeMode,
-    TokenSessionMode
+    TokenSessionMode,
+    TokenSettingReq
 } from "../../../common/req/setting.req";
 import {SystemUtil} from "../sys/sys.utl";
 import {Request} from "express";
@@ -881,11 +882,12 @@ export class SettingService {
         return v as string[][];
     }
 
-    getToken() {
+    getToken(): TokenSettingReq {
         return DataUtil.get(data_common_key.token_setting);
     }
 
-    saveToken(mode: TokenTimeMode, length: number, persist?: boolean, session_mode?: TokenSessionMode) {
+    saveToken(mode: TokenTimeMode, length: number, persist?: boolean, session_mode?: TokenSessionMode,
+              login_max_fail?: number, login_lock_minutes?: number) {
         if (mode === TokenTimeMode.close) {
             Cache.set_default_time_len(60 * 60 * 1000);
         } else if (mode === TokenTimeMode.length) {
@@ -899,7 +901,12 @@ export class SettingService {
             session = session_mode;
         }
         Cache.set_session_mode(session);
-        DataUtil.set(data_common_key.token_setting, {mode, length, persist, session_mode: session});
+        // 登录失败锁定的两个配置，未传时保留原值
+        const old = this.getToken();
+        const max_fail = login_max_fail ?? old?.login_max_fail ?? 0;
+        const lock_minutes = login_lock_minutes ?? old?.login_lock_minutes ?? 0;
+        DataUtil.set(data_common_key.token_setting,
+            {mode, length, persist, session_mode: session, login_max_fail: max_fail, login_lock_minutes: lock_minutes});
     }
 
     share_timer: NodeJS.Timeout[] = []
@@ -944,7 +951,8 @@ export class SettingService {
         const data = DataUtil.get(data_common_key.token_setting);
         // mode 可能是 0（关闭），不能写成 !!data['mode']
         if (!!data && data['mode'] !== undefined) {
-            this.saveToken(data['mode'], data["length"], data['persist'], data['session_mode']);
+            this.saveToken(data['mode'], data["length"], data['persist'], data['session_mode'],
+                data['login_max_fail'], data['login_lock_minutes']);
         }
         // 加载用户持久化的进程环境变量覆盖（重启后生效）
         this.init_process_env_override();

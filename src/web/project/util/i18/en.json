@@ -1464,5 +1464,9 @@
   "已取消": "Cancelled",
   "冲突文件数": "Conflicting files: {{n}}",
   "清空会话": "Clear session",
-  "ses_mounted": "Mounted"
+  "ses_mounted": "Mounted",
+  "解锁": "Unlock",
+  "解锁成功": "Unlocked",
+  "登录失败最大次数": "Max login failures",
+  "锁定时长（分钟）": "Lock duration (minutes)"
 }

@@ -25,6 +25,7 @@ import {CONTROL_ENV_STR_DEFAULT} from "../../../../common/req/common.pojo";
 import {getShortTime} from "../../util/common_util";
 import {GlobalContext} from "../../GlobalProvider";
 import BrowserProxyCard from "./BrowserProxyCard";
+import {NumberInput} from "../../../meta/component/NumberInput";
 
 
 export function Sys() {
@@ -45,6 +46,8 @@ export function Sys() {
     const [tokenSessionMode, setTokenSessionMode] = useState(TokenSessionMode.independent);
     const tip = using_tip();
     const [tokenSeconds, setTokenSeconds] = useState(undefined);
+    const [loginMaxFail, setLoginMaxFail] = useState<number>(0);
+    const [loginLockMinutes, setLoginLockMinutes] = useState<number>(0);
     // 环境控制原始文本
     const [control_env_str, set_control_env_str] = useState("");
 
@@ -208,6 +211,8 @@ export function Sys() {
             if (data['session_mode'] !== undefined) {
                 setTokenSessionMode(data['session_mode']);
             }
+            setLoginMaxFail(data['login_max_fail'] ?? 0);
+            setLoginLockMinutes(data['login_lock_minutes'] ?? 0);
         }
     }
     useEffect(() => {
@@ -224,6 +229,8 @@ export function Sys() {
             NotyFail(t("秒数不能为空"))
         }
         data.length = parseInt(tokenSeconds);
+        data.login_max_fail = loginMaxFail;
+        data.login_lock_minutes = loginLockMinutes;
         const result1 = await settingHttp.post("token/save", data);
         if (result1.code === RCode.Success) {
             NotySuccess(t("保存成功"))
@@ -418,6 +425,14 @@ export function Sys() {
                                             selected={tokenSessionMode === TokenSessionMode.single}
                                             onchange={() => setTokenSessionMode(TokenSessionMode.single)}/>
                             ]}/>
+                        </div>
+                        <div className="form_group">
+                            <div className="form_label">{t("登录失败最大次数")}</div>
+                            <NumberInput value={loginMaxFail} min={0}
+                                         onChange={(value) => setLoginMaxFail(value)}/>
+                            <div className="form_label">{t("锁定时长（分钟）")}</div>
+                            <NumberInput value={loginLockMinutes} min={0}
+                                         onChange={(value) => setLoginLockMinutes(value)}/>
                         </div>
                     </Card>
                 </Column>

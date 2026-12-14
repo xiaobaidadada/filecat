@@ -19,6 +19,8 @@ export class TokenSettingReq {
     length: number; // 秒
     persist?: boolean; // 是否持久化到磁盘（服务重启后还能用）
     session_mode?: TokenSessionMode; // 登录会话模式，不传按 independent 处理
+    login_max_fail?: number; // 账号密码错误最大次数，0 表示不限制
+    login_lock_minutes?: number; // 超过最大次数后锁定多少分钟
 }
 
 export class FileSettingItem {

@@ -208,6 +208,10 @@ export class UserData extends UserLogin {
     is_root: boolean; // 是否是root账号
     is_admin?:boolean; // 和root同样多的作用同样的权限 只是is_root的账号是不能删除的
 
+    login_lock_ms?: number; // 连续登录失败次数
+    login_lock_until?: number; // 锁定截止时间戳，0 或空表示未锁定
+    lock_ms?: number; // 返回给前端的剩余锁定毫秒数，不持久化
+
     folder_items: FileSettingItem[]; // 多个切换文件夹的选项
     folder_item_now: number; // 当前使用的哪个选项 一般是默认的位置
     protection_directory: any[]; // 保护目录

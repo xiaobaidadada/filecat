@@ -740,3 +740,26 @@ export function InputCheckbox(props: {
     </label>
 }
 
+/**
+ * 分组标题行：左侧全选 checkbox + 右侧标题。
+ * 标题是独立成行的（不像 InputCheckbox 那样和同行的普通选项混在一起），
+ * 所以用 h3 渲染，视觉上作为下面一组选项的标题。
+ */
+export function InputCheckboxTitle(props: {
+    key?: React.Key,
+    title: React.ReactNode,
+    onchange?: () => void,
+    selected?: boolean,
+    is_disable?: boolean,
+}) {
+    return <label className="input_checkbox_title">
+        <input type="checkbox" disabled={!!props.is_disable} checked={!!props.selected}
+               onChange={() => {
+                   if (props.onchange) {
+                       props.onchange();
+                   }
+               }}/>
+        <h3>{props.title}</h3>
+    </label>
+}
+

@@ -172,6 +172,22 @@ input[type="checkbox"] {
     cursor: pointer;
 }
 
+/* 分组标题行：checkbox + 标题（见 Input.tsx 的 InputCheckboxTitle）。
+   标题用 h3，样式沿用 .card h3；这里只把 h3 压成行内、清掉自带 margin，
+   整行用 flex 让 checkbox 和标题同行居中。
+   组间距由本行的 margin 提供，与 .card h3 的 2em 0 1em 一致。
+   选择器前缀 `.dashboard label` 是为了盖掉 dashboard.css 里 label 的 display:block */
+.input_checkbox_title,
+.dashboard label.input_checkbox_title {
+    display: flex;
+    align-items: center;
+    margin: 2em 0 1em;
+}
+.input_checkbox_title h3 {
+    display: inline;
+    margin: 0;
+}
+
 /* 密码框内查看密码按钮 */
 .input-password-toggle {
     transition: color 0.15s ease;
@@ -476,4 +492,54 @@ input[type="checkbox"] {
     margin-bottom: 0.4em;
     color: var(--textSecondary);
     font-size: 0.9em;
+}
+
+/* 数字输入组件：左右 -/+ 按钮，中间数字输入框 */
+.number-input {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--divider);
+    border-radius: .1em;
+    background: var(--surfacePrimary);
+    overflow: hidden;
+}
+
+.number-input__btn {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2em;
+    height: 2.2em;
+    cursor: pointer;
+    color: var(--textSecondary);
+    user-select: none;
+}
+
+.number-input__btn:hover {
+    background: var(--hover);
+}
+
+.number-input__btn--disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.number-input__btn--disabled:hover {
+    background: transparent;
+}
+
+/* 双类选择器：主题文件里 `.input { background/border/border-radius }` 的特异度与
+   `.number-input__value` 相同且后加载，会盖掉这里的覆盖，导致中间数字框变成灰底圆角块 */
+.number-input .number-input__value {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    border-left: 1px solid var(--divider);
+    border-right: 1px solid var(--divider);
+    border-radius: 0;
+    padding-left: .4em;
+    padding-right: .4em;
+    text-align: center;
 }

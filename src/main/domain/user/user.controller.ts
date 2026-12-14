@@ -25,6 +25,7 @@ import {CommonUtil} from "../../../common/common.util";
 import {mdThemeService} from "../setting/md_theme.service";
 import {withLock} from "../../../common/lock";
 import {file_clipboard_service} from "../file/file_clipboard.service";
+import {LoginLockService} from "./login_lock.service";
 
 interface UserLoginData {
     username: string;
@@ -42,6 +43,13 @@ export class UserController {
             // 超级用户账号 会自动生成 不再读取环境变量内的 如果用户忘记密码 可以修改环境变量文件 reset_root_password 然后重启服务器 （安全需要用户保证环境变量文件不会被修改)
             // const username = DataUtil.get(data_common_key.username) as string;
             // 只用于第一次登录 或者token 过期了
+            // 登录失败次数超限后，在锁定期内拒绝登录
+            const locked_ms = LoginLockService.locked_ms(user.username);
+            if (locked_ms > 0) {
+                const minutes = Math.ceil(locked_ms / 60000);
+                await CommonUtil.sleep_lock_key('-', 1000);
+                return AuthFail(`登录失败次数过多，请 ${minutes} 分钟后再试`);
+            }
             const user_data = userService.get_user_info_by_username(user.username);
             // 插件注册的登录鉴权回调（替代旧版「自定义登录 auth」）：任一插件返回 true 即放行
             const login_auth_list = settingService.get_plugin_login_auth();
@@ -52,6 +60,7 @@ export class UserController {
                         const uuid = generateSaltyUUID();
                         const cache: UserLoginData = {username: user_data.username, id: user_data.id};
                         const token = Cache.issue_token(user_data.id, uuid, cache);
+                        LoginLockService.clear(user.username);
                         await CommonUtil.sleep_lock_key(user.username, 1000 * CommonUtil.random01())
                         return Sucess(token)
                     }
@@ -67,9 +76,14 @@ export class UserController {
                 const uuid = generateSaltyUUID();
                 const cache: UserLoginData = {username: user_data.username, id: user_data.id};
                 const token = Cache.issue_token(user_data.id, uuid, cache);
+                LoginLockService.clear(user.username);
                 await CommonUtil.sleep_lock_key(user.username,1000*CommonUtil.random01())
                 return Sucess(token)
             }
+
+            // 密码不匹配，记录一次失败；达到配置上限就锁定
+            const token_setting = settingService.getToken();
+            LoginLockService.record_fail(user.username, token_setting?.login_max_fail, token_setting?.login_lock_minutes);
 
         } catch(err){
             await CommonUtil.sleep_lock_key("-",1000)
@@ -148,7 +162,21 @@ export class UserController {
     @Get('/all_users')
     all_users(@Req() req: Request) {
         userService.have_user_auth(req.headers.authorization, UserAuth.user_manage);
-        return Sucess(userService.get_user_list());
+        const list = userService.get_user_list();
+        // 附带每个用户被锁定的剩余毫秒数，前端据此显示解锁按钮
+        const locked_map = LoginLockService.get_locked_map();
+        for (const item of list) {
+            item.lock_ms = locked_map[item.username] ?? 0;
+        }
+        return Sucess(list);
+    }
+
+    // 手动解锁：清除登录失败锁定，立即恢复登录
+    @Post('/unlock_login')
+    unlock_login(@Body() body: { username: string }, @Req() req: Request) {
+        userService.have_user_auth(req.headers.authorization, UserAuth.user_manage);
+        LoginLockService.unlock(body.username);
+        return Sucess("");
     }
 
     // 创建用户
