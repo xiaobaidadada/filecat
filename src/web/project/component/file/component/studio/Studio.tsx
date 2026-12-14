@@ -284,7 +284,7 @@ export default function Studio(props) {
 
     const location = useLocation();
     // studio 路由形如 /studio_page/%2Ffile%2Fdir%2F，路径整体被 URI 编码，解码后要剥掉 /file 前缀
-    const folder_path = (() => {
+    const target_folder_path = (() => {
         const prefix = `${routerConfig.studio_page}/`;
         const rest = location.pathname.startsWith(prefix)
             ? location.pathname.slice(prefix.length)
@@ -297,6 +297,10 @@ export default function Studio(props) {
         }
         return with_tail_slash(p);
     })();
+    const folder_path = (() => {
+        return `${path_dirname(target_folder_path)}/`;
+    })();
+
 
     /** 权限校验：AI 聊天页与右侧面板使用同一权限 */
     const {check_user_auth} = use_auth_check();
@@ -358,10 +362,15 @@ export default function Studio(props) {
 
     const get_item = async (path?:string,root_dir?:string) => {
         const p = path ?? folder_path;
-        set_pre_path(p);
         const rsp = await fileHttp.post('studio/get/item', {path: p});
         if (rsp.code === RCode.Success) {
-            dispatch_tree({type: "root", list: sort_items(rsp.data.list),root_dir});
+            const list = sort_items(rsp.data.list);
+            dispatch_tree({type: "root", list, root_dir});
+            if (root_dir) {
+                // 根节点展开时的子项从 loaded 取，同步写一份，进来直接展开第一层
+                dispatch_tree({type: "children", path: path, list});
+                dispatch_tree({type: "expand", path: path, open: true});
+            }
         }
     }
 
@@ -454,7 +463,8 @@ export default function Studio(props) {
         // }
         // 换目录后旧的展开记录与已加载子项不再适用
         dispatch_tree({type: "reset"});
-        get_item(folder_path,path_basename(folder_path));
+        get_item(target_folder_path,path_basename(target_folder_path));
+        set_pre_path(folder_path);
         // 刷新页面后自动重新打开上次的文件（仅当它属于当前目录）
         auto_open_last_file();
     }, [location]);
