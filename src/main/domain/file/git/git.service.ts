@@ -1,4 +1,4 @@
-import {exec} from "child_process";
+import {execFile} from "child_process";
 import {Result, Sucess, Fail} from "../../../other/Result";
 import {settingService} from "../../setting/setting.service";
 import {userService} from "../../user/user.service";
@@ -11,15 +11,7 @@ import {mountService} from "../../mount/mount.service";
  * core.quotepath=false：关闭路径转义，否则非 ASCII（中文等）文件名会被输出成
  * \346\210\230\346\226\227 这种八进制串，前端拿到就是乱码。
  */
-const GIT_COMMON_OPTS = "-c core.quotepath=false";
-
-/**
- * 转义放进 shell 双引号里的参数。
- * 双引号内仍会解释 $、反引号和 \，只转义双引号会被命令替换击穿，所以这四类字符都必须转义。
- */
-function quote_arg(s: string): string {
-    return s.replace(/[\\"$`]/g, (c) => "\\" + c);
-}
+const GIT_COMMON_OPTS = ["-c", "core.quotepath=false"];
 
 export interface GitStatusFile {
     path: string;
@@ -129,9 +121,9 @@ export class GitServiceImpl {
     /**
      * 执行 git 命令并返回原始 Buffer（用于读取文件内容，避免 shell 编码转换破坏字节）。
      */
-    private execGitBuffer(cwd: string, args: string, timeout = 30000): Promise<Buffer> {
+    private execGitBuffer(cwd: string, args: string[], timeout = 30000): Promise<Buffer> {
         return new Promise((resolve, reject) => {
-            exec(`git ${GIT_COMMON_OPTS} ${args}`, {cwd, timeout, maxBuffer: 20 * 1024 * 1024, encoding: "buffer"}, (err, stdout) => {
+            execFile("git", [...GIT_COMMON_OPTS, ...args], {cwd, timeout, maxBuffer: 20 * 1024 * 1024, encoding: "buffer"}, (err, stdout) => {
                 if (err) reject(err);
                 else resolve(stdout as unknown as Buffer);
             });
@@ -157,7 +149,7 @@ export class GitServiceImpl {
                 // 文件可能已被删除，视为空内容（旧版本有内容时表现为整篇删除）
                 if (await FileUtil.access(abs)) buf = await FileUtil.readFileSync(abs);
             } else {
-                const args = ref === "staged" ? `show :"${rel_file}"` : `show ${this.clean_ref(ref)}:"${rel_file}"`;
+                const args = ref === "staged" ? ["show", `:${rel_file}`] : ["show", `${this.clean_ref(ref)}:${rel_file}`];
                 try {
                     buf = await this.execGitBuffer(cwd, args);
                 } catch (e) {
@@ -195,9 +187,9 @@ export class GitServiceImpl {
      * keep_raw=true 时原样返回 stdout，不做 trim：porcelain -z 等格式化输出对首尾空格敏感，
      * trim 会吃掉状态位导致解析错位（如 " M xxx" 被裁成 "M xxx"）。
      */
-    private execGit(cwd: string, args: string, timeout = 30000, keep_raw = false): Promise<string> {
+    private execGit(cwd: string, args: string[], timeout = 30000, keep_raw = false): Promise<string> {
         return new Promise((resolve, reject) => {
-            exec(`git ${GIT_COMMON_OPTS} ${args}`, {cwd, timeout, maxBuffer: 10 * 1024 * 1024}, (err, stdout, stderr) => {
+            execFile("git", [...GIT_COMMON_OPTS, ...args], {cwd, timeout, maxBuffer: 10 * 1024 * 1024}, (err, stdout, stderr) => {
                 if (err) {
                     // Git 经常将正常信息输出到 stderr，所以合并两者提供完整上下文
                     const errorMsg = [stderr, stdout, err.message]
@@ -218,7 +210,7 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             // -z 用 \0 分隔且不对路径转义，避免文件名含空格/中文时解析错误
             // keep_raw=true：状态位可能是空格，不能 trim
-            const output = await this.execGit(cwd, "status --porcelain -u -z", 30000, true);
+            const output = await this.execGit(cwd, ["status","--porcelain","-u","-z"], 30000, true);
             const files: GitStatusFile[] = [];
             if (output) {
                 // -z 模式下重命名条目为 "XY 新路径\0旧路径"，所以按 \0 切分后需按状态判断是否多读一段
@@ -258,7 +250,7 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             // %D 是 ref 名称列表，%p 是父提交（短 hash，与 %h 同长度，前端据此画树形血缘）
             // --all 保证分离头指针时也能看到 HEAD 之后的提交；显式带上 HEAD 让前端知道当前停在哪个提交
-            const output = await this.execGit(cwd, `log --all HEAD --max-count=${maxCount} --skip=${skip} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`);
+            const output = await this.execGit(cwd, ["log","--all","HEAD",`--max-count=${maxCount}`,`--skip=${skip}`,"--format=%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p","--date=format:%Y-%m-%d %H:%M"]);
             // 未推送到上游的提交集合；无上游分支时视为全部已推送
             const unpushed = await this.get_unpushed_set(cwd);
             const entries: GitLogEntry[] = [];
@@ -289,7 +281,7 @@ export class GitServiceImpl {
      */
     private async get_unpushed_set(cwd: string): Promise<Set<string>> {
         try {
-            const output = await this.execGit(cwd, 'log --format="%h" @{u}..HEAD');
+            const output = await this.execGit(cwd, ["log","--format=%h","@{u}..HEAD"]);
             return new Set(output ? output.split("\n").map(s => s.trim()).filter(Boolean) : []);
         } catch (e) {
             // 无上游分支（如本地新建分支）时不标记
@@ -302,11 +294,11 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             // --format 只取分支名，避免 "* " 前缀和颜色干扰解析
-            const local = await this.execGit(cwd, 'branch --format="%(refname:short)"');
+            const local = await this.execGit(cwd, ["branch","--format=%(refname:short)"]);
             // 空仓库还没有 HEAD，detached HEAD 时返回 "HEAD"，两种情况都不能让接口失败
             let current = "";
             try {
-                const ref = (await this.execGit(cwd, "rev-parse --abbrev-ref HEAD")).trim();
+                const ref = (await this.execGit(cwd, ["rev-parse","--abbrev-ref","HEAD"])).trim();
                 current = ref === "HEAD" ? "" : ref;
             } catch (e) {
                 current = "";
@@ -332,10 +324,10 @@ export class GitServiceImpl {
             const safe_hash = hash.replace(/[^0-9a-zA-Z_.\-]/g, "");
             // 1. 元信息
             const meta = await this.execGit(cwd,
-                `show -s --format="%H|%h|%s|%an|%ae|%ad|%P" --date=format:"%Y-%m-%d %H:%M:%S" ${safe_hash}`);
+                ["show","-s","--format=%H|%h|%s|%an|%ae|%ad|%P","--date=format:%Y-%m-%d %H:%M:%S",safe_hash]);
             const [full_hash, short_hash, subject, author, email, date, parents] = meta.split("|");
             // 2. 文件改动统计（--numstat 输出：新增行\t删除行\t文件路径）
-            const numstat = await this.execGit(cwd, `show --numstat --format="" ${safe_hash}`);
+            const numstat = await this.execGit(cwd, ["show","--numstat","--format=",safe_hash]);
             const files = [];
             for (const line of numstat.split("\n")) {
                 if (!line.trim()) continue;
@@ -372,7 +364,7 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             const range = `${this.clean_ref(from)}..${this.clean_ref(to)}`;
             // --numstat 输出：新增行\t删除行\t文件路径；二进制文件用 "-" 表示行数
-            const output = await this.execGit(cwd, `diff --numstat ${range}`, 30000, true);
+            const output = await this.execGit(cwd, ["diff","--numstat",...range.split(" ").filter(Boolean)], 30000, true);
             const files = [];
             for (const line of output.split("\n")) {
                 if (!line.trim()) continue;
@@ -399,8 +391,8 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const safe_hash = hash.replace(/[^0-9a-zA-Z_.\-]/g, "");
-            let args = `show --no-color -U3 --format="" ${safe_hash}`;
-            if (file) args += ` -- "${quote_arg(file)}"`;
+            const args = ["show", "--no-color", "-U3", "--format=", safe_hash];
+            if (file) args.push("--", file);
             const output = await this.execGit(cwd, args);
             return Sucess(output || "");
         } catch (e: any) {
@@ -417,7 +409,7 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const output = await this.execGit(cwd,
-                `log --max-count=${maxCount} --format="%h|%s|%an|%ad" --date=format:"%Y-%m-%d %H:%M" -- "${quote_arg(file)}"`);
+                ["log",`--max-count=${maxCount}`,"--format=%h|%s|%an|%ad","--date=format:%Y-%m-%d %H:%M","--",file]);
             const entries = [];
             for (const line of output.split("\n")) {
                 if (!line.trim()) continue;
@@ -442,7 +434,7 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const output = await this.execGit(cwd,
-                `blame --line-porcelain -- "${quote_arg(file)}"`, 60000);
+                ["blame","--line-porcelain","--",file], 60000);
             const lines = [];
             let current = null;
             for (const raw of output.split("\n")) {
@@ -478,7 +470,7 @@ export class GitServiceImpl {
             if (!name) return Fail("branch name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, `checkout -b "${quote_arg(name)}"`);
+            const output = await this.execGit(cwd, ["checkout","-b",name]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -493,7 +485,7 @@ export class GitServiceImpl {
             if (!name) return Fail("branch name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, `branch ${force ? "-D" : "-d"} "${quote_arg(name)}"`);
+            const output = await this.execGit(cwd, ["branch",force ? "-D" : "-d",name]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -508,7 +500,7 @@ export class GitServiceImpl {
             if (!branch) return Fail("branch is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, `merge "${quote_arg(branch)}"`, 60000);
+            const output = await this.execGit(cwd, ["merge",branch], 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -543,7 +535,7 @@ export class GitServiceImpl {
             const {remote, branch} = parts;
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, `push ${remote} --delete "${branch}"`, 60000);
+            const output = await this.execGit(cwd, ["push",remote,"--delete",branch], 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -564,14 +556,14 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             // 1. 把远程分支的提交推到新的远程分支名
-            await this.execGit(cwd, `push ${remote} "${remote}/${old_branch}:refs/heads/${parts_new.branch}"`, 60000);
+            await this.execGit(cwd, ["push",remote,`${remote}/${old_branch}:refs/heads/${parts_new.branch}`], 60000);
             // 2. 删除旧的远程分支
-            await this.execGit(cwd, `push ${remote} --delete "${old_branch}"`, 60000);
+            await this.execGit(cwd, ["push",remote,"--delete",old_branch], 60000);
             // 3. 本地若存在同名跟踪分支，一并改名并指向新上游
-            const local_list = await this.execGit(cwd, 'branch --format="%(refname:short)"');
+            const local_list = await this.execGit(cwd, ["branch","--format=%(refname:short)"]);
             if (local_list.split("\n").map(s => s.trim()).includes(old_branch)) {
-                await this.execGit(cwd, `branch -m "${old_branch}" "${parts_new.branch}"`);
-                await this.execGit(cwd, `branch --set-upstream-to=${remote}/${parts_new.branch} "${parts_new.branch}"`);
+                await this.execGit(cwd, ["branch","-m",old_branch,parts_new.branch]);
+                await this.execGit(cwd, ["branch",`--set-upstream-to=${remote}/${parts_new.branch}`,parts_new.branch]);
             }
             return Sucess("ok");
         } catch (e: any) {
@@ -589,7 +581,7 @@ export class GitServiceImpl {
             // %D 是 ref 名称列表，%p 是父提交（短 hash，用于前端画连线）
             // --all 让分离头指针时也能看到 HEAD 之后的分支提交
             const output = await this.execGit(cwd,
-                `log --all HEAD --max-count=${maxCount} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`);
+                ["log","--all","HEAD",`--max-count=${maxCount}`,"--format=%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p","--date=format:%Y-%m-%d %H:%M"]);
             const entries = [];
             for (const line of output.split("\n")) {
                 if (!line.trim()) continue;
@@ -613,8 +605,7 @@ export class GitServiceImpl {
     async gitAdd(token: string, relativePath: string, files: string[]): Promise<Result<any>> {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
-            const fileArgs = files.map(f => `"${quote_arg(f)}"`).join(" ");
-            const output = await this.execGit(cwd, `add ${fileArgs}`);
+            const output = await this.execGit(cwd, ["add", ...files]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -624,7 +615,7 @@ export class GitServiceImpl {
     async gitAddAll(token: string, relativePath: string): Promise<Result<any>> {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
-            const output = await this.execGit(cwd, "add -A");
+            const output = await this.execGit(cwd, ["add","-A"]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -634,8 +625,7 @@ export class GitServiceImpl {
     async gitReset(token: string, relativePath: string, files: string[]): Promise<Result<any>> {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
-            const fileArgs = files.map(f => `"${quote_arg(f)}"`).join(" ");
-            const output = await this.execGit(cwd, `reset HEAD ${fileArgs}`);
+            const output = await this.execGit(cwd, ["reset", "HEAD", ...files]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -660,19 +650,19 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
 
-            const untracked = files.filter(f => f.untracked).map(f => `"${quote_arg(f.path)}"`);
-            const staged = files.filter(f => !f.untracked && f.staged).map(f => `"${quote_arg(f.path)}"`);
-            const worktree = files.filter(f => !f.untracked && !f.staged).map(f => `"${quote_arg(f.path)}"`);
+            const untracked = files.filter(f => f.untracked).map(f => f.path);
+            const staged = files.filter(f => !f.untracked && f.staged).map(f => f.path);
+            const worktree = files.filter(f => !f.untracked && !f.staged).map(f => f.path);
 
             // 已暂存：先退回工作区，否则 checkout 只会还原暂存区里的那份
-            if (staged.length) await this.execGit(cwd, `reset HEAD ${staged.join(" ")}`);
+            if (staged.length) await this.execGit(cwd, ["reset","HEAD",...staged]);
 
             // 已暂存 + 仅工作区：此刻都已回到「工作区有改动」，统一 checkout 还原
             const restore = [...staged, ...worktree];
-            if (restore.length) await this.execGit(cwd, `checkout -- ${restore.join(" ")}`);
+            if (restore.length) await this.execGit(cwd, ["checkout","--",...restore]);
 
             // 未跟踪文件：直接删掉，clean 比手动 unlink 更贴合 git 语义（保留 .gitignore 判断）
-            if (untracked.length) await this.execGit(cwd, `clean -f -- ${untracked.join(" ")}`);
+            if (untracked.length) await this.execGit(cwd, ["clean","-f","--",...untracked]);
 
             return Sucess("ok");
         } catch (e: any) {
@@ -686,16 +676,16 @@ export class GitServiceImpl {
                 return Fail("commit message is required");
             }
             const cwd = this.resolveWritePath(token, relativePath);
-            const msg = quote_arg(message);
+            const msg = message;
 
             if (allChanged) {
                 // -a 模式：自动暂存所有「已跟踪」文件的修改并提交（不含未跟踪的新文件）
-                const output = await this.execGit(cwd, `commit -am "${msg}"`);
+                const output = await this.execGit(cwd, ["commit","-am",msg]);
                 return Sucess(output || "ok");
             }
 
             // 普通模式：提交已暂存内容（暂存区为空时 git 自身会给出提示，不做前置拦截）
-            const output = await this.execGit(cwd, `commit -m "${msg}"`);
+            const output = await this.execGit(cwd, ["commit","-m",msg]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -705,7 +695,7 @@ export class GitServiceImpl {
     async gitPush(token: string, relativePath: string, force = false): Promise<Result<any>> {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
-            const args = force ? "push --force" : "push";
+            const args = force ? ["push", "--force"] : ["push"];
             const output = await this.execGit(cwd, args, 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
@@ -716,7 +706,7 @@ export class GitServiceImpl {
     async gitPull(token: string, relativePath: string): Promise<Result<any>> {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
-            const output = await this.execGit(cwd, "pull", 60000);
+            const output = await this.execGit(cwd, ["pull"], 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -729,8 +719,8 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             // branch 既可以是分支名，也可以是提交 hash（此时进入 detached HEAD）
-            const safe = quote_arg(branch);
-            const output = await this.execGit(cwd, `checkout "${safe}"`);
+            const safe = branch;
+            const output = await this.execGit(cwd, ["checkout",safe]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -747,12 +737,12 @@ export class GitServiceImpl {
             if (!hash) return Fail("commit hash is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const status = await this.execGit(cwd, 'status --porcelain');
+            const status = await this.execGit(cwd, ["status","--porcelain"]);
             if (status.trim()) {
                 return Fail("working tree has uncommitted changes, please commit or stash first");
             }
-            const safe = quote_arg(hash);
-            const output = await this.execGit(cwd, `checkout "${safe}"`);
+            const safe = hash;
+            const output = await this.execGit(cwd, ["checkout",safe]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -769,9 +759,9 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             // --no-color 避免输出含 ANSI 转义；-U3 保证上下文行数一致
-            let args = "diff --no-color -U3";
-            if (staged) args += " --cached";
-            if (file) args += ` -- "${quote_arg(file)}"`;
+            const args = ["diff", "--no-color", "-U3"];
+            if (staged) args.push("--cached");
+            if (file) args.push("--", file);
             const output = await this.execGit(cwd, args);
             return Sucess(output || "");
         } catch (e: any) {
@@ -798,7 +788,7 @@ export class GitServiceImpl {
     async gitStash(token: string, relativePath: string): Promise<Result<any>> {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
-            const output = await this.execGit(cwd, "stash");
+            const output = await this.execGit(cwd, ["stash"]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -808,7 +798,7 @@ export class GitServiceImpl {
     async gitStashPop(token: string, relativePath: string): Promise<Result<any>> {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
-            const output = await this.execGit(cwd, "stash pop");
+            const output = await this.execGit(cwd, ["stash","pop"]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -820,10 +810,10 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolvePath(token, relativePath);
             // 优先取全局配置，没有则取仓库级
-            let name = await this.execGit(cwd, "config --global user.name").catch(() => "");
-            if (!name) name = await this.execGit(cwd, "config user.name").catch(() => "");
-            let email = await this.execGit(cwd, "config --global user.email").catch(() => "");
-            if (!email) email = await this.execGit(cwd, "config user.email").catch(() => "");
+            let name = await this.execGit(cwd, ["config","--global","user.name"]).catch(() => "");
+            if (!name) name = await this.execGit(cwd, ["config","user.name"]).catch(() => "");
+            let email = await this.execGit(cwd, ["config","--global","user.email"]).catch(() => "");
+            if (!email) email = await this.execGit(cwd, ["config","user.email"]).catch(() => "");
             return Sucess({name: name || "", email: email || ""});
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -835,10 +825,10 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
             if (name !== undefined && name !== null) {
-                await this.execGit(cwd, `config --global user.name "${quote_arg(name)}"`);
+                await this.execGit(cwd, ["config","--global","user.name",name]);
             }
             if (email !== undefined && email !== null) {
-                await this.execGit(cwd, `config --global user.email "${quote_arg(email)}"`);
+                await this.execGit(cwd, ["config","--global","user.email",email]);
             }
             return Sucess("ok");
         } catch (e: any) {
@@ -850,10 +840,10 @@ export class GitServiceImpl {
     async gitGetProxy(token: string, relativePath: string): Promise<Result<any>> {
         try {
             const cwd = this.resolvePath(token, relativePath);
-            const globalHttp = await this.execGit(cwd, "config --global http.proxy").catch(() => "");
-            const globalHttps = await this.execGit(cwd, "config --global https.proxy").catch(() => "");
-            const localHttp = await this.execGit(cwd, "config --local http.proxy").catch(() => "");
-            const localHttps = await this.execGit(cwd, "config --local https.proxy").catch(() => "");
+            const globalHttp = await this.execGit(cwd, ["config","--global","http.proxy"]).catch(() => "");
+            const globalHttps = await this.execGit(cwd, ["config","--global","https.proxy"]).catch(() => "");
+            const localHttp = await this.execGit(cwd, ["config","--local","http.proxy"]).catch(() => "");
+            const localHttps = await this.execGit(cwd, ["config","--local","https.proxy"]).catch(() => "");
             return Sucess({
                 global: {http: globalHttp || "", https: globalHttps || ""},
                 local: {http: localHttp || "", https: localHttps || ""},
@@ -870,10 +860,10 @@ export class GitServiceImpl {
             const scopeFlag = scope === "local" ? "--local" : "--global";
             const key = `${type}.proxy`;
             if (value && value.trim()) {
-                await this.execGit(cwd, `config ${scopeFlag} ${key} "${quote_arg(value.trim())}"`);
+                await this.execGit(cwd, ["config",scopeFlag,key,value.trim()]);
             } else {
                 // 值为空则清除该配置
-                await this.execGit(cwd, `config ${scopeFlag} --unset ${key}`).catch(() => {});
+                await this.execGit(cwd, ["config",scopeFlag,"--unset",key]).catch(() => {});
             }
             return Sucess("ok");
         } catch (e: any) {
@@ -891,12 +881,12 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, "diff --name-only --diff-filter=U", 30000, true);
+            const output = await this.execGit(cwd, ["diff","--name-only","--diff-filter=U"], 30000, true);
             const files = output.split("\n").map(s => s.trim()).filter(Boolean);
             // 同时给出可用的操作提示（merge 或 rebase 中）
             let state = "";
             try {
-                const git_dir = (await this.execGit(cwd, "rev-parse --git-dir")).trim();
+                const git_dir = (await this.execGit(cwd, ["rev-parse","--git-dir"])).trim();
                 const fs = require("fs");
                 const path = require("path");
                 const abs = path.isAbsolute(git_dir) ? git_dir : path.join(cwd, git_dir);
@@ -922,11 +912,11 @@ export class GitServiceImpl {
             if (!file) return Fail("file is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const safe = quote_arg(file);
+            const safe = file;
             if (side === "ours" || side === "theirs") {
-                await this.execGit(cwd, `checkout --${side} -- "${safe}"`);
+                await this.execGit(cwd, ["checkout",`--${side}`,"--",safe]);
             }
-            await this.execGit(cwd, `add -- "${safe}"`);
+            await this.execGit(cwd, ["add","--",safe]);
             return Sucess("ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -941,12 +931,12 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const map: Record<string, string> = {
-                merge_abort: "merge --abort",
-                rebase_abort: "rebase --abort",
-                cherry_pick_abort: "cherry-pick --abort",
-                revert_abort: "revert --abort",
-                merge_continue: "commit --no-edit",
+            const map: Record<string, string[]> = {
+                merge_abort: ["merge", "--abort"],
+                rebase_abort: ["rebase", "--abort"],
+                cherry_pick_abort: ["cherry-pick", "--abort"],
+                revert_abort: ["revert", "--abort"],
+                merge_continue: ["commit", "--no-edit"],
             };
             const cmd = map[action];
             if (!cmd) return Fail("unknown action");
@@ -963,7 +953,7 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const output = await this.execGit(cwd,
-                'tag --sort=-creatordate --format="%(refname:short)|%(objectname:short)|%(subject)|%(creatordate:format:%Y-%m-%d %H:%M)"');
+                ["tag", "--sort=-creatordate", "--format=%(refname:short)|%(objectname:short)|%(subject)|%(creatordate:format:%Y-%m-%d %H:%M)"]);
             const tags = [];
             for (const line of output.split("\n")) {
                 if (!line.trim()) continue;
@@ -982,11 +972,9 @@ export class GitServiceImpl {
             if (!name) return Fail("tag name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const safe_name = quote_arg(name);
-            const target = hash ? ` "${quote_arg(hash)}"` : "";
             const cmd = message
-                ? `tag -a "${safe_name}" -m "${quote_arg(message)}"${target}`
-                : `tag "${safe_name}"${target}`;
+                ? ["tag", "-a", name, "-m", message, ...(hash ? [hash] : [])]
+                : ["tag", name, ...(hash ? [hash] : [])];
             await this.execGit(cwd, cmd);
             return Sucess("ok");
         } catch (e: any) {
@@ -999,7 +987,7 @@ export class GitServiceImpl {
             if (!name) return Fail("tag name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            await this.execGit(cwd, `tag -d "${quote_arg(name)}"`);
+            await this.execGit(cwd, ["tag","-d",name]);
             return Sucess("ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1015,7 +1003,7 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const output = await this.execGit(cwd,
-                'stash list --format="%gd|%gs|%ci"');
+                ["stash","list","--format=%gd|%gs|%ci"]);
             const stashes = [];
             for (const line of output.split("\n")) {
                 if (!line.trim()) continue;
@@ -1036,7 +1024,7 @@ export class GitServiceImpl {
             if (!/^stash@\{\d+\}$/.test(ref)) return Fail("invalid stash ref");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, `stash ${pop ? "pop" : "apply"} "${ref}"`, 60000);
+            const output = await this.execGit(cwd, ["stash",pop ? "pop" : "apply",ref], 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1048,7 +1036,7 @@ export class GitServiceImpl {
             if (!/^stash@\{\d+\}$/.test(ref)) return Fail("invalid stash ref");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            await this.execGit(cwd, `stash drop "${ref}"`);
+            await this.execGit(cwd, ["stash","drop",ref]);
             return Sucess("ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1064,7 +1052,7 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const output = await this.execGit(cwd,
-                'for-each-ref --format="%(refname:short)|%(objectname:short)|%(committerdate:format:%Y-%m-%d %H:%M)" refs/remotes');
+                ["for-each-ref","--format=%(refname:short)|%(objectname:short)|%(committerdate:format:%Y-%m-%d %H:%M)","refs/remotes"]);
             const branches = [];
             for (const line of output.split("\n")) {
                 if (!line.trim()) continue;
@@ -1076,7 +1064,7 @@ export class GitServiceImpl {
             }
             let remotes = [];
             try {
-                const r = await this.execGit(cwd, "remote");
+                const r = await this.execGit(cwd, ["remote"]);
                 remotes = r.split("\n").map(s => s.trim()).filter(Boolean);
             } catch (e) {
                 // 无远程仓库时保持空数组
@@ -1092,7 +1080,7 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, prune ? "fetch --all --prune" : "fetch --all", 120000);
+            const output = await this.execGit(cwd, prune ? ["fetch","--all","--prune"] : ["fetch","--all"], 120000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1111,13 +1099,13 @@ export class GitServiceImpl {
             // 本地分支名取远程分支去掉 remote 前缀后的部分
             const slash = remote_branch.indexOf("/");
             const local_name = slash >= 0 ? remote_branch.substring(slash + 1) : remote_branch;
-            const local_list = await this.execGit(cwd, 'branch --format="%(refname:short)"');
+            const local_list = await this.execGit(cwd, ["branch","--format=%(refname:short)"]);
             const exists = local_list.split("\n").map(s => s.trim()).includes(local_name);
-            const safe = quote_arg(remote_branch);
-            const safe_local = quote_arg(local_name);
+            const safe = remote_branch;
+            const safe_local = local_name;
             const output = exists
-                ? await this.execGit(cwd, `checkout "${safe_local}"`)
-                : await this.execGit(cwd, `checkout -b "${safe_local}" --track "${safe}"`);
+                ? await this.execGit(cwd, ["checkout",safe_local])
+                : await this.execGit(cwd, ["checkout","-b",safe_local,"--track",safe]);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1133,9 +1121,9 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             // --all HEAD：分离头指针时也能搜到全部分支提交
-            let args = `log --all HEAD --max-count=${maxCount} --format="%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p" --date=format:"%Y-%m-%d %H:%M"`;
-            if (keyword && keyword.trim()) args += ` --grep="${quote_arg(keyword.trim())}" -i`;
-            if (author && author.trim()) args += ` --author="${quote_arg(author.trim())}" -i`;
+            let args = ["log","--all","HEAD",`--max-count=${maxCount}`,"--format=%h%x1f%s%x1f%an%x1f%ad%x1f%D%x1f%p","--date=format:%Y-%m-%d %H:%M"];
+            if (keyword && keyword.trim()) args.push(`--grep=${keyword.trim()}`, "-i");
+            if (author && author.trim()) args.push(`--author=${author.trim()}`, "-i");
             const output = await this.execGit(cwd, args);
             const unpushed = await this.get_unpushed_set(cwd);
             const entries = [];
@@ -1168,12 +1156,12 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const safe = (s: string) => s.replace(/[^0-9a-zA-Z_./\-~^]/g, "");
-            let args = "diff --no-color -U3";
+            const args = ["diff", "--no-color", "-U3"];
             const f = from ? safe(from) : "";
             const t = to ? safe(to) : "HEAD";
-            if (f) args += ` "${f}" "${t}"`;
-            else args += ` "${t}"`;
-            if (file) args += ` -- "${quote_arg(file)}"`;
+            if (f) args.push(f, t);
+            else args.push(t);
+            if (file) args.push("--", file);
             const output = await this.execGit(cwd, args, 60000);
             return Sucess(output || "");
         } catch (e: any) {
@@ -1188,7 +1176,7 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const safe = hash.replace(/[^0-9a-zA-Z_.\-]/g, "");
-            const output = await this.execGit(cwd, `revert --no-edit "${safe}"`, 60000);
+            const output = await this.execGit(cwd, ["revert","--no-edit",safe], 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1207,12 +1195,12 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             let headHash = "";
             try {
-                headHash = (await this.execGit(cwd, "rev-parse HEAD")).trim();
+                headHash = (await this.execGit(cwd, ["rev-parse","HEAD"])).trim();
             } catch (e) {
                 return Fail("no commit to undo");
             }
             if (!headHash) return Fail("no commit to undo");
-            const output = await this.execGit(cwd, "reset --soft HEAD~1", 60000);
+            const output = await this.execGit(cwd, ["reset","--soft","HEAD~1"], 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1231,7 +1219,7 @@ export class GitServiceImpl {
             if (!hash) return Fail("hash is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const status = await this.execGit(cwd, 'status --porcelain');
+            const status = await this.execGit(cwd, ["status","--porcelain"]);
             if (status.trim()) {
                 return Fail("working tree has uncommitted changes, please commit or stash first");
             }
@@ -1241,7 +1229,7 @@ export class GitServiceImpl {
             // 必须是当前 HEAD 的祖先，否则不在本分支历史里，drop 无从谈起
             let ancestors = "";
             try {
-                ancestors = await this.execGit(cwd, `rev-list HEAD`);
+                ancestors = await this.execGit(cwd, ["rev-list","HEAD"]);
             } catch (e) {
                 return Fail("no commit history");
             }
@@ -1250,23 +1238,23 @@ export class GitServiceImpl {
                 return Fail("commit is not in current branch history");
             }
 
-            const headHash = (await this.execGit(cwd, "rev-parse HEAD")).trim();
+            const headHash = (await this.execGit(cwd, ["rev-parse","HEAD"])).trim();
             if (headHash.startsWith(safe)) {
                 return Fail("cannot drop HEAD commit, use undo commit instead");
             }
-            const parentCount = (await this.execGit(cwd, `rev-list --parents -n 1 ${safe}`)).trim().split(/\s+/).length - 1;
+            const parentCount = (await this.execGit(cwd, ["rev-list","--parents","-n","1",safe])).trim().split(/\s+/).length - 1;
             if (parentCount > 1) {
                 return Fail("cannot drop a merge commit");
             }
 
             // --onto <父提交> <被删提交> HEAD：把被删提交之后的提交重新接到父提交上
-            const output = await this.execGit(cwd, `rebase --onto ${safe}^ ${safe} HEAD`, 120000);
+            const output = await this.execGit(cwd, ["rebase","--onto",`${safe}^`,safe,"HEAD"], 120000);
             return Sucess(output || "ok");
         } catch (e: any) {
             // rebase 冲突时中止，避免仓库卡在 rebase 中
             try {
                 const cwd = this.resolveWritePath(token, relativePath);
-                await this.execGit(cwd, "rebase --abort");
+                await this.execGit(cwd, ["rebase","--abort"]);
             } catch (e2) {
             }
             return Fail(this.err_msg(e));
@@ -1280,7 +1268,7 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const safe = hash.replace(/[^0-9a-zA-Z_.\-]/g, "");
-            const output = await this.execGit(cwd, `cherry-pick "${safe}"`, 60000);
+            const output = await this.execGit(cwd, ["cherry-pick",safe], 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1293,7 +1281,7 @@ export class GitServiceImpl {
             if (!name) return Fail("tag name is required");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            await this.execGit(cwd, `push origin "${quote_arg(name)}"`, 120000);
+            await this.execGit(cwd, ["push","origin",name], 120000);
             return Sucess("ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1311,7 +1299,7 @@ export class GitServiceImpl {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const output = await this.execGit(cwd,
-                `reflog --max-count=${maxCount} --format="%h|%gd|%gs|%ci"`);
+                ["reflog",`--max-count=${maxCount}`,"--format=%h|%gd|%gs|%ci"]);
             const entries = [];
             for (const line of output.split("\n")) {
                 if (!line.trim()) continue;
@@ -1335,7 +1323,7 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const safe = hash.replace(/[^0-9a-zA-Z_.\-{}@]/g, "");
-            const output = await this.execGit(cwd, `reset --${mode} "${safe}"`, 60000);
+            const output = await this.execGit(cwd, ["reset",`--${mode}`,safe], 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1353,20 +1341,20 @@ export class GitServiceImpl {
             // 空仓库 / detached HEAD 时没有分支名和提交，不能因此让概览接口失败
             let branch = "";
             try {
-                const ref = (await this.execGit(cwd, "rev-parse --abbrev-ref HEAD")).trim();
+                const ref = (await this.execGit(cwd, ["rev-parse","--abbrev-ref","HEAD"])).trim();
                 branch = ref === "HEAD" ? "" : ref;
             } catch (e) {
                 branch = "";
             }
             let head_hash = "";
             try {
-                head_hash = (await this.execGit(cwd, "rev-parse --short HEAD")).trim();
+                head_hash = (await this.execGit(cwd, ["rev-parse","--short","HEAD"])).trim();
             } catch (e) {
                 head_hash = "";
             }
             let remote_url = "";
             try {
-                remote_url = (await this.execGit(cwd, "remote get-url origin")).trim();
+                remote_url = (await this.execGit(cwd, ["remote","get-url","origin"])).trim();
             } catch (e) {
                 // 未配置 remote 时保持空串
             }
@@ -1374,7 +1362,7 @@ export class GitServiceImpl {
             let ahead = 0, behind = 0;
             try {
                 const counts = (await this.execGit(cwd,
-                    `rev-list --left-right --count origin/${branch}...HEAD`)).trim();
+                    ["rev-list","--left-right","--count",`origin/${branch}...HEAD`])).trim();
                 const p = counts.split(/\s+/);
                 behind = parseInt(p[0], 10) || 0;
                 ahead = parseInt(p[1], 10) || 0;
@@ -1399,7 +1387,7 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             const safe = hash.replace(/[^0-9a-zA-Z_.\-{}@]/g, "");
             const output = await this.execGit(cwd,
-                `diff --no-color -U3 "${safe}" -- "${quote_arg(file)}"`, 60000);
+                ["diff","--no-color","-U3",safe,"--",file], 60000);
             return Sucess(output || "");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1416,7 +1404,7 @@ export class GitServiceImpl {
             await this.ensureGitRepo(cwd);
             let raw = "";
             try {
-                raw = await this.execGit(cwd, "submodule status");
+                raw = await this.execGit(cwd, ["submodule","status"]);
             } catch (e) {
                 // 无 .gitmodules 时 git 返回非零，视为无子模块
                 return Sucess([]);
@@ -1452,7 +1440,7 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const output = await this.execGit(cwd, "submodule update --init --recursive", 300000);
+            const output = await this.execGit(cwd, ["submodule","update","--init","--recursive"], 300000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1474,7 +1462,7 @@ export class GitServiceImpl {
             if (!GitServiceImpl.HOOK_NAMES.includes(name)) return Fail("unknown hook");
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const git_dir = (await this.execGit(cwd, "rev-parse --git-dir")).trim();
+            const git_dir = (await this.execGit(cwd, ["rev-parse","--git-dir"])).trim();
             const fs = require("fs");
             const path = require("path");
             const abs_git = path.isAbsolute(git_dir) ? git_dir : path.join(cwd, git_dir);
@@ -1501,7 +1489,7 @@ export class GitServiceImpl {
             if (!GitServiceImpl.HOOK_NAMES.includes(name)) return Fail("unknown hook");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const git_dir = (await this.execGit(cwd, "rev-parse --git-dir")).trim();
+            const git_dir = (await this.execGit(cwd, ["rev-parse","--git-dir"])).trim();
             const fs = require("fs");
             const path = require("path");
             const abs_git = path.isAbsolute(git_dir) ? git_dir : path.join(cwd, git_dir);
@@ -1523,7 +1511,7 @@ export class GitServiceImpl {
             if (!GitServiceImpl.HOOK_NAMES.includes(name)) return Fail("unknown hook");
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const git_dir = (await this.execGit(cwd, "rev-parse --git-dir")).trim();
+            const git_dir = (await this.execGit(cwd, ["rev-parse","--git-dir"])).trim();
             const abs_git = path.isAbsolute(git_dir) ? git_dir : path.join(cwd, git_dir);
             const target = path.join(abs_git, "hooks", name);
             await FileUtil.rm(target);
@@ -1538,7 +1526,7 @@ export class GitServiceImpl {
         try {
             const cwd = this.resolvePath(token, relativePath);
             await this.ensureGitRepo(cwd);
-            const git_dir = (await this.execGit(cwd, "rev-parse --git-dir")).trim();
+            const git_dir = (await this.execGit(cwd, ["rev-parse","--git-dir"])).trim();
             const fs = require("fs");
             const path = require("path");
             const abs_git = path.isAbsolute(git_dir) ? git_dir : path.join(cwd, git_dir);
@@ -1565,8 +1553,8 @@ export class GitServiceImpl {
             const cwd = this.resolveWritePath(token, relativePath);
             await this.ensureGitRepo(cwd);
             const cmd = message && message.trim()
-                ? `commit --amend -m "${quote_arg(message.trim())}"`
-                : "commit --amend --no-edit";
+                ? ["commit", "--amend", "-m", message.trim()]
+                : ["commit", "--amend", "--no-edit"];
             const output = await this.execGit(cwd, cmd, 60000);
             return Sucess(output || "ok");
         } catch (e: any) {
@@ -1584,7 +1572,7 @@ export class GitServiceImpl {
             const git_dir = path.join(cwd, ".git");
             const exists = await FileUtil.access(git_dir).then(() => true).catch(() => false);
             if (exists) return Sucess("already initialized");
-            const output = await this.execGit(cwd, "init", 30000);
+            const output = await this.execGit(cwd, ["init"], 30000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1612,7 +1600,7 @@ export class GitServiceImpl {
             const parent = path.dirname(abs);
             if (!await FileUtil.access(parent)) return Fail("target parent directory does not exist");
             // 代理配置沿用 git 全局配置，git 自身会读取
-            const output = await this.execGit(parent, `clone "${quote_arg(url)}" "${path.basename(abs)}"`, 600000);
+            const output = await this.execGit(parent, ["clone",url,path.basename(abs)], 600000);
             return Sucess(output || "ok");
         } catch (e: any) {
             return Fail(this.err_msg(e));
@@ -1636,7 +1624,7 @@ export class GitServiceImpl {
                 if (!await FileUtil.access(path.join(sub, ".git"))) continue;
                 let branch = "";
                 try {
-                    branch = (await this.execGit(sub, "rev-parse --abbrev-ref HEAD", 10000)).trim();
+                    branch = (await this.execGit(sub, ["rev-parse","--abbrev-ref","HEAD"], 10000)).trim();
                 } catch (e) {
                     // 无提交的仓库获取分支会失败，保持空串
                 }
