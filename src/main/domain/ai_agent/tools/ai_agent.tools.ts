@@ -18,6 +18,16 @@ import {pick_model_schema, pick_model_tool} from "./session/pick_next_model";
 import {read_image_schema, read_image_tool} from "./file/read_image";
 import {kill_background_processes_schema, kill_background_processes_tool} from "./command/kill_background_processes";
 import {set_command_env_schema, set_command_env_tool} from "./session/set_command_env";
+import {
+    mount_list_dir_schema,
+    mount_list_dir_tool
+} from "./file/mounts/list_dir";
+import {mount_read_file_schema, mount_read_file_tool} from "./file/mounts/read_file";
+import {mount_write_file_schema, mount_write_file_tool} from "./file/mounts/write_file";
+import {mount_mkdir_schema, mount_mkdir_tool} from "./file/mounts/mkdir";
+import {mount_remove_schema, mount_remove_tool} from "./file/mounts/remove";
+import {mount_move_schema, mount_move_tool} from "./file/mounts/move";
+import {mount_copy_schema, mount_copy_tool} from "./file/mounts/copy";
 
 
 /**
@@ -37,6 +47,10 @@ export type Ai_agent_tool_ctx = {
     wss?: any;
     /** 本轮聊天的中断控制器，工具内部需要感知中断时使用 */
     controller?: AbortController;
+    /** 会话工作目录，网盘工具判断路径是否落在挂载内时使用 */
+    cwd?: string;
+    /** 当前用户 token，复用 controller 层 service 方法时用来做权限校验 */
+    token?: string;
 };
 
 /**
@@ -86,6 +100,13 @@ export type Ai_agentTools_type =
     | "read_image"
     | "kill_background_processes"
     | "set_command_env"
+    | "mount_list_dir"
+    | "mount_read_file"
+    | "mount_write_file"
+    | "mount_mkdir"
+    | "mount_remove"
+    | "mount_move"
+    | "mount_copy"
     ;
 
 /**
@@ -99,6 +120,7 @@ export type Ai_agent_tool_item = {
     schema: ai_agent_params_type;
 };
 
+// 现有llm如果请求的tools没有对应的schema无法调用
 export const Ai_agentTools: Record<Ai_agentTools_type, Ai_agent_tool_item> = {
     // 读取文件
     read_file: {fn: read_file_tool, schema: read_file_schema},
@@ -130,6 +152,14 @@ export const Ai_agentTools: Record<Ai_agentTools_type, Ai_agent_tool_item> = {
     kill_background_processes: {fn: kill_background_processes_tool, schema: kill_background_processes_schema},
     // 修改命令环境变量
     set_command_env: {fn: set_command_env_tool, schema: set_command_env_schema},
+    // 网盘挂载文件操作
+    mount_list_dir: {fn: mount_list_dir_tool, schema: mount_list_dir_schema},
+    mount_read_file: {fn: mount_read_file_tool, schema: mount_read_file_schema},
+    mount_write_file: {fn: mount_write_file_tool, schema: mount_write_file_schema},
+    mount_mkdir: {fn: mount_mkdir_tool, schema: mount_mkdir_schema},
+    mount_remove: {fn: mount_remove_tool, schema: mount_remove_schema},
+    mount_move: {fn: mount_move_tool, schema: mount_move_schema},
+    mount_copy: {fn: mount_copy_tool, schema: mount_copy_schema},
 };
 
 export const tools_des_map: Record<Ai_agentTools_type, {
@@ -242,6 +272,34 @@ export const tools_des_map: Record<Ai_agentTools_type, {
             return Object.keys(args?.env ?? {}).join(", ")
         }
     },
+    mount_list_dir: {
+        get_name: () => "list mount dir",
+        get_params: (args) => ` ${args.path}`
+    },
+    mount_read_file: {
+        get_name: () => "read mount file",
+        get_params: (args) => ` ${args.path}`
+    },
+    mount_write_file: {
+        get_name: () => "write mount file",
+        get_params: (args) => ` ${args.path}`
+    },
+    mount_mkdir: {
+        get_name: () => "mkdir in mount",
+        get_params: (args) => ` ${args.path}`
+    },
+    mount_remove: {
+        get_name: () => "remove in mount",
+        get_params: (args) => ` ${args.path}`
+    },
+    mount_move: {
+        get_name: () => "move in mount",
+        get_params: (args) => ` ${args.from} -> ${args.to}`
+    },
+    mount_copy: {
+        get_name: () => "copy in mount",
+        get_params: (args) => ` ${args.from} -> ${args.to}`
+    },
 };
 
 // 为ai提供有限的系统信息。
@@ -251,7 +309,18 @@ export const tools_des_map: Record<Ai_agentTools_type, {
 //   read_image       模型是否支持图片
 //   search_docs      知识库开关
 //   set_command_env  command_env_tool 开关
-const dynamic_tools: Ai_agentTools_type[] = ["pick_model", "read_image", "search_docs", "set_command_env"];
+//   mount_*          当前会话目录落在网盘挂载内时才注册
+const dynamic_tools: Ai_agentTools_type[] = [
+    "pick_model", "read_image", "search_docs", "set_command_env",
+    "mount_list_dir", "mount_read_file", "mount_write_file", "mount_mkdir", "mount_remove",
+    "mount_move", "mount_copy",
+];
+
+/** 网盘挂载相关工具，会话目录不在挂载内时不应暴露给模型 */
+export const mount_tools: Ai_agentTools_type[] = [
+    "mount_list_dir", "mount_read_file", "mount_write_file", "mount_mkdir", "mount_remove",
+    "mount_move", "mount_copy",
+];
 
 export const ai_tools: ai_agent_params_type[] = Object.entries(Ai_agentTools)
     .filter(([name]) => !dynamic_tools.includes(name as Ai_agentTools_type))

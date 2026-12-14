@@ -34,7 +34,7 @@ import {create_update_llm_prompt_schema} from "./tools/session/update_llm_prompt
 import {is_image_tool_result, read_image_schema} from "./tools/file/read_image";
 import {aiAgentMemoryService} from "./ai_agent.memory";
 import {cleanup_session} from "./tools/session/session_cleanup";
-import {ai_agent_params_type, ai_tools} from "./tools/ai_agent.tools";
+import {Ai_agentTools, ai_agent_params_type, ai_tools, mount_tools} from "./tools/ai_agent.tools";
 
 /** on_msg 回调的参数结构：支持分块序号、消息类型等，让前端可以分多个独立气泡渲染 */
 export interface ChatMsgPayload {
@@ -74,6 +74,18 @@ export function tool_message_content(param: {
     return JSON.stringify(param, null, 2);
 }
 
+/** 会话目录所在网盘挂载的摘要信息，用于 system prompt 展示 */
+export interface MountPromptInfo {
+    mount_path: string;
+    driver: string;
+    driver_name: string;
+    credential_note?: string;
+    account_note?: string;
+    note?: string;
+    readonly?: boolean;
+    root_dir?: string;
+}
+
 export interface ChatOptions {
     originMessages: ai_agent_message_list;
     token?: string;
@@ -85,6 +97,12 @@ export interface ChatOptions {
     sys_prompt?: string;
     sys_prompt_id?: string; // 系统提示词 ID（通过 index 标识）
     cwd?: string;
+    /**
+     * 会话目录落在网盘挂载内时的挂载信息。
+     * 有值时 system prompt 会说明当前在网盘内，并注册驱动级文件操作工具；
+     * 为空表示普通本地目录，行为与原来一致。
+     */
+    mount_prompt?: MountPromptInfo;
     /** 当前会话 ID，用于后台进程等需要关联会话的功能 */
     session_id?: string;
     /** 可动态传入的 AI 模型配置，不传则使用全局 ai_config */
@@ -120,6 +138,33 @@ function command_env_desc(command_env?: Record<string, string>): string {
         ...lines,
         "如果你需要通过环境变量传递配置，直接用即可，不需要再在命令里手工设置这些变量。",
     ].join("\n");
+}
+
+/**
+ * 把会话目录所在的网盘挂载渲染成一段提示词。
+ * 没命中挂载时返回空串，本地目录的行为完全不变。
+ */
+function mount_prompt_desc(mount?: MountPromptInfo): string {
+    if (!mount) return "";
+    const parts: string[] = [];
+    parts.push(`当前会话目录位于网盘挂载内：挂载点 ${mount.mount_path}，驱动 ${mount.driver_name}（${mount.driver}）。`);
+    if (mount.root_dir) parts.push(`该挂载在网盘侧的根目录是 ${mount.root_dir}。`);
+    if (mount.note) parts.push(`挂载备注：${mount.note}。`);
+    if (mount.credential_note) parts.push(`凭据：${mount.credential_note}。`);
+    if (mount.account_note) parts.push(`账号：${mount.account_note}。`);
+    if (mount.readonly) parts.push("该挂载为只读模式，只能读取和下载，任何写入操作都会失败。");
+    parts.push(
+        "网盘里的文件在本地只是空壳，必须用挂载专用工具访问，不能用 read_file / list_files / edit_file / exec_cmd 等本地文件工具：",
+        "  mount_list_dir      列目录",
+        "  mount_read_file     读文本文件",
+        "  mount_write_file    写文本文件（覆盖或新建）",
+        "  mount_mkdir         新建目录",
+        "  mount_remove        删除文件或目录",
+        "  mount_move          移动 / 重命名",
+        "  mount_copy          复制",
+        "这些工具的 path 一律填绝对路径，只支持文本内容，二进制文件不做处理。",
+    );
+    return parts.join("\n");
 }
 
 /**
@@ -321,6 +366,16 @@ export class ChatCore {
                     );
                 }
                 break;
+
+            // 网盘挂载工具自己用 userService.check_user_path 校验，这里不重复
+            case "mount_list_dir":
+            case "mount_read_file":
+            case "mount_write_file":
+            case "mount_mkdir":
+            case "mount_remove":
+            case "mount_move":
+            case "mount_copy":
+                break;
         }
 
     }
@@ -474,6 +529,7 @@ export class ChatCore {
             sys_prompt,
             sys_prompt_id,
             cwd,
+            mount_prompt,
             session_id,
             aiConfig,
             aiEnv,
@@ -525,6 +581,7 @@ ${cwd ? `当前会话设置的服务器工作目录（cwd）是 ${cwd} .` : ''}
 当前会话id 为：${session_id}
 ${build_background_process_desc(session_id)}
 ${command_env_desc(env.command_env)}
+${mount_prompt_desc(mount_prompt)}
 
 你是一个服务器机器人，当前操作系统是 ${os.platform()}，
 你的能力是控制电脑服务器，执行任何可以控制服务器的命令，实现高效的运维，写代码，服务器问答，智能电脑服务器的自动化助手。
@@ -581,6 +638,12 @@ const workMessages: ai_agent_message_list = [
         if (enableLlmEditPrompt) {
             const updatePromptSchema = create_update_llm_prompt_schema(editPromptTip);
             finalTools = finalTools ? [...finalTools, updatePromptSchema] : [updatePromptSchema];
+        }
+        // 会话目录在网盘挂载内时，额外注册驱动级的文件操作工具；
+        // 本地目录不注册，避免模型误用它们去操作本机文件。
+        if (mount_prompt) {
+            const mountSchemas = mount_tools.map(name => Ai_agentTools[name].schema);
+            finalTools = finalTools ? [...finalTools, ...mountSchemas] : [...mountSchemas];
         }
 
         const loopEnv = {
@@ -903,7 +966,7 @@ const workMessages: ai_agent_message_list = [
                             const updateResult = this.handleUpdateLlmPrompt(matchedPromptIndex, args);
                             resultStr = updateResult.message;
                         } else {
-                            result = await ai_agentService.callTool(toolName, args, user_id, session_id, options.wss, controller, env.command_env);
+                            result = await ai_agentService.callTool(toolName, args, user_id, session_id, options.wss, controller, env.command_env, cwd, options.token);
                             // 图片类结果：模型支持图片时以 OpenAI 多模态格式（image_url）带给模型，                            // 让模型真正"看到"图；不支持时退化为纯文本说明。
                             if (is_image_tool_result(result)) {
                                 if (env.image_understanding === false) {

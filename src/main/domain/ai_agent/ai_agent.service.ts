@@ -13,6 +13,7 @@ import {UserAuth, UserData} from "../../../common/req/user.req";
 import {Env} from "../../../common/node/Env";
 import {parse_yaml, stringify_yaml} from "../../../common/node/yaml.util";
 import {FileUtil} from "../file/FileUtil";
+import {FileServiceImpl} from "../file/file.service";
 import {matchGitignore} from "../../../common/StringUtil";
 import {formatDuration, formatFileSize} from "../../../common/ValueUtil";
 import {AsyncPool} from "../../../common/ListUtil";
@@ -963,6 +964,28 @@ export class Ai_agentService {
         // 让 AI 知道当前工作位置：相对路径按此目录拼接，system prompt 里也会展示它。
         const session_cwd = session.file_cwd_path || undefined;
 
+        // 会话目录落在网盘挂载内时，把挂载信息交给 chat_core：
+        // system prompt 里说明当前在网盘内，并注册驱动级的文件操作工具。
+        // 不是挂载路径时保持 undefined，一切行为与原来一致。
+        let mount_prompt: any;
+        if (session_cwd) {
+            // 复用文件页同一个入口：resolveFilePath 会把路径解析成系统路径并做权限校验
+            const sys_path = FileServiceImpl.resolveFilePath(token, session_cwd);
+            const info = await FileServiceImpl.mount_info(sys_path, session_cwd);
+            if (info) {
+                mount_prompt = {
+                    mount_path: info.mount_path,
+                    driver: info.driver,
+                    driver_name: info.driver_name,
+                    credential_note: info.credential_note,
+                    account_note: info.account_note,
+                    note: info.note,
+                    readonly: info.readonly,
+                    root_dir: info.root_dir,
+                };
+            }
+        }
+
         // 最终会话 id（session_id 可能为空，此时用 ensure 出来的 session.id）
         const finalSessionId = session_id || session.id;
 
@@ -1013,6 +1036,8 @@ export class Ai_agentService {
                 session_id: finalSessionId,
                 // 会话配置的工作目录：相对路径解析与 system prompt 展示都用它
                 cwd: session_cwd,
+                // 会话目录在网盘挂载内时的挂载信息：用于 system prompt 与挂载工具注册
+                mount_prompt,
                 // 把共享引用传给 chat()，其内部会实时把本轮消息 push 进来
                 once_messages_list: run_pojo.once_messages_list,
                 // ===== 流式推送：把每个文本片段推送给【订阅了本会话的连接】 =====
@@ -1404,7 +1429,7 @@ export class Ai_agentService {
         return ai_agentMcpService.getToolInfo(toolName, args);
     }
 
-    public async callTool(toolName: string, args: any, user_id: string, session_id?: string, wss?: wss_interface, externalController?: AbortController, command_env?: Record<string, string>) {
+    public async callTool(toolName: string, args: any, user_id: string, session_id?: string, wss?: wss_interface, externalController?: AbortController, command_env?: Record<string, string>, cwd?: string, token?: string) {
         // model tool（调用其他注册为 tool 的 AI 模型）；透传 externalController 使其子模型调用可被外层“暂停”中断
         if (this.isModelTool(toolName)) {
             return this.callModelTool(toolName, args, user_id, session_id, wss, externalController);
@@ -1418,6 +1443,8 @@ export class Ai_agentService {
                 user_id,
                 wss,
                 controller: externalController,
+                cwd,
+                token,
             }, args);
         }
         // 检查是否是插件工具

@@ -930,7 +930,7 @@ export function use_file_capabilities() {
     const git_available = !is_mount || driver === "local" || remote_exec;
     // AI 聊天需要能落到一个真实的服务进程：本地可以，
     // 转发到对端的内网穿透挂载由对端跑，其余网盘没有可执行环境
-    const ai_chat_available = !is_mount || remote_exec;
+    const ai_chat_available = true;
     return {
         /** 当前是否位于挂载目录 */
         is_mount,

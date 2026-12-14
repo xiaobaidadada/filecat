@@ -86,11 +86,11 @@ export class FileController {
 
     /** 取当前目录所在挂载的展示信息（用于列表顶部提示），未挂载返回 null */
     // 废弃
-    @Post('/file/mount_info')
-    async mount_info(@Req() ctx, @Body() data: { param_path: string }) {
-        const sysPath = FileServiceImpl.resolveFilePath(ctx.headers.authorization, data.param_path ?? "");
-        return Sucess(FileServiceImpl.mount_info(sysPath,data.param_path));
-    }
+    // @Post('/file/mount_info')
+    // async mount_info(@Req() ctx, @Body() data: { param_path: string }) {
+    //     const sysPath = FileServiceImpl.resolveFilePath(ctx.headers.authorization, data.param_path ?? "");
+    //     return Sucess(FileServiceImpl.mount_info(sysPath,data.param_path));
+    // }
 
     // @Put('/:path([^"]{0,})')
     // async uploadFile(@Req() ctx, @Param("path") path?: string, @UploadedFile('file', {options: FileServiceImpl.fileUploadOptions}) file?: any) {
