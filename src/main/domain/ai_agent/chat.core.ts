@@ -83,7 +83,7 @@ export function tool_message_content(param: {
 }
 
 /** 会话目录所在网盘挂载的摘要信息，用于 system prompt 展示 */
-export interface MountPromptInfo {
+export interface ChatMountInfo {
     mount_path: string;
     driver: string;
     driver_name: string;
@@ -112,7 +112,7 @@ export interface ChatOptions {
      * 有值时 system prompt 会说明当前在网盘内，并注册驱动级文件操作工具；
      * 为空表示普通本地目录，行为与原来一致。
      */
-    mount_prompt?: MountPromptInfo;
+    mount_info?: ChatMountInfo;
     /** 当前会话 ID，用于后台进程等需要关联会话的功能 */
     session_id?: string;
     /** 可动态传入的 AI 模型配置，不传则使用全局 ai_config */
@@ -154,7 +154,7 @@ function command_env_desc(command_env?: Record<string, string>): string {
  * 把会话目录所在的网盘挂载渲染成一段提示词。
  * 没命中挂载时返回空串，本地目录的行为完全不变。
  */
-function mount_prompt_desc(mount?: MountPromptInfo): string {
+function mount_prompt_desc(mount?: ChatMountInfo): string {
     if (!mount) return "";
     const parts: string[] = [];
     parts.push(`当前会话目录位于网盘挂载内：挂载点 ${mount.mount_path}，驱动 ${mount.driver_name}（${mount.driver}）。`);
@@ -581,7 +581,7 @@ export class ChatCore {
             sys_prompt,
             sys_prompt_id,
             cwd,
-            mount_prompt,
+            mount_info,
             session_id,
             aiConfig,
             aiEnv,
@@ -633,7 +633,7 @@ ${cwd ? `当前会话设置的服务器工作目录（cwd）是 ${cwd} .` : ''}
 当前会话id 为：${session_id}
 ${build_background_process_desc(session_id)}
 ${command_env_desc(env.command_env)}
-${mount_prompt_desc(mount_prompt)}
+${mount_prompt_desc(mount_info)}
 
 你是一个服务器机器人，当前操作系统是 ${os.platform()}，
 你的能力是控制电脑服务器，执行任何可以控制服务器的命令，实现高效的运维，写代码，服务器问答，智能电脑服务器的自动化助手。
@@ -693,20 +693,21 @@ ${user_local_file_prompt}
         }
         // 会话目录在网盘挂载内时，额外注册驱动级的文件操作工具；
         // 本地目录不注册，避免模型误用它们去操作本机文件。
-        if (mount_prompt) {
+        if (mount_info) {
             // ssh/ftp 挂载的命令要在远端执行，本地 exec_cmd 会打到本机，直接不给模型看见
-            if (mount_prompt.driver === "sftp" || mount_prompt.driver === "ftp") {
+            if (mount_info.driver === "sftp" || mount_info.driver === "ftp") {
                 finalTools = finalTools?.filter(it =>
                     it.function.name as Ai_agentTools_type !== "exec_cmd" && it.function.name !== "exec_cmd_background"
                 );
             }
             const names: Ai_agentTools_type[] = [...mount_tools];
             // SSH 走 command_* 会话；filecat 挂载的对端是真 shell，走独立的 filecat_command_*
-            if (mount_prompt.driver === "sftp") {
+            if (mount_info.driver === "sftp") {
                 names.push(...mount_ssh_tools);
-            } else if (mount_prompt.driver === "tcp_proxy") {
+            } else if (mount_info.driver === "tcp_proxy") {
                 names.push(...mount_filecat_tools);
             }
+            // 通用挂载工具
             const mountSchemas = names.map(name => Ai_agentTools[name].schema);
             finalTools = finalTools ? [...finalTools, ...mountSchemas] : [...mountSchemas];
         }

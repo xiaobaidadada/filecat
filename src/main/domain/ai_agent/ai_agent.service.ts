@@ -28,7 +28,7 @@ import {data_common_key, data_dir_tem_name, file_key} from "../data/data_type";
 import {pinyin} from "pinyin-pro";
 import {hash_str_to_number} from "../../../common/node/value.util";
 import {ServerEvent} from "../../other/config";
-import {chat_core, MountPromptInfo} from "./chat.core";
+import {chat_core, ChatMountInfo} from "./chat.core";
 import {require_driver} from "../file/mount_adapter";
 import type {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
 import {aiAgentMemoryService} from "./ai_agent.memory";
@@ -964,7 +964,7 @@ export class Ai_agentService {
         const workMessages = aiAgentMemoryService.build_context_by_session(session, incomingMessages, ai_agentService.opened_ai_config_env);
         const session_cwd = session.file_cwd_path || undefined;
 
-        let mount_prompt: MountPromptInfo;
+        let mount_info: ChatMountInfo;
         if (session_cwd) {
             // 复用文件页同一个入口：resolveFilePath 会把路径解析成系统路径并做权限校验
             const sys_path = FileServiceImpl.resolveFilePath(token, session_cwd);
@@ -983,7 +983,7 @@ export class Ai_agentService {
                     const {driver} = require_driver(info.path_resolution.real_path);
                     remote_cwd = path.join(await driver.get_remote_root!(), info.path_resolution.inner_path);
                 }
-                mount_prompt = {
+                mount_info = {
                     mount_path: info.mount_path,
                     driver: info.driver,
                     driver_name: info.driver_name,
@@ -1048,7 +1048,7 @@ export class Ai_agentService {
                 // 会话配置的工作目录：相对路径解析与 system prompt 展示都用它
                 cwd: session_cwd,
                 // 会话目录在网盘挂载内时的挂载信息：用于 system prompt 与挂载工具注册
-                mount_prompt,
+                mount_info: mount_info,
                 // 把共享引用传给 chat()，其内部会实时把本轮消息 push 进来
                 once_messages_list: run_pojo.once_messages_list,
                 // ===== 流式推送：把每个文本片段推送给【订阅了本会话的连接】 =====
