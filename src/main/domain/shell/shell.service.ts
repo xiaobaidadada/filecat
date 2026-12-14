@@ -543,6 +543,7 @@ export class ShellService {
     async dockerShellLogs(data: WsData<ShellInitPojo>) {
         const socketId = (data.wss as Wss).id;
         const pojo = data.context as ShellInitPojo;
+        SystemUtil.check_docker_id(pojo.dockerId);
         try {
             // 创建
             const exec = spawn('docker', ['logs', `${pojo.dockerId}`, '-f', '-n', 1000]);
@@ -604,6 +605,7 @@ export class ShellService {
     async dockerShellExecOpen(data: WsData<ShellInitPojo>) {
         const socketId = (data.wss as Wss).id;
         const pojo = data.context as ShellInitPojo;
+        SystemUtil.check_docker_id(pojo.dockerId);
         let dshell = "";
 
         // 判断容器内可用的 shell

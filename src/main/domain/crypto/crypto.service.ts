@@ -99,7 +99,7 @@ export class CryptoService {
         const rpath = path.join(this.get_home_path(), name);
         fs.writeFileSync(rpath, context);
         if (getSys() === SysEnum.linux) {
-            await SystemUtil.execAsync(`chmod 600 ${rpath}`) // 保证权限不至于太宽松
+            await SystemUtil.execAsyncArgv("chmod", ["600", rpath]) // 保证权限不至于太宽松
         }
     }
 }

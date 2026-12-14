@@ -5,9 +5,10 @@ import {settingService} from "../setting/setting.service";
 import {SysEnum} from "../../../common/req/user.req";
 import {ShellCommand} from "../ai_agent/tools/utils/shell/shell_command";
 
-const {exec} = require('child_process');
+const {exec, execFile} = require('child_process');
 const util = require('util');
 const exec_async = util.promisify(exec);
+const execFile_async = util.promisify(execFile);
 
 /** 每个 command_id 下正在执行的命令 */
 const command_map: { [key: string]: Set<ShellCommand> } = {};
@@ -146,6 +147,12 @@ export class SystemUtil {
         }
     }
 
+    /** 容器/镜像 ID 只允许十六进制字符，防止以 - 开头被当作 docker 选项 */
+    public static check_docker_id(id: string): string {
+        if (!id || !/^[0-9a-fA-F]+$/.test(id)) throw "error params";
+        return id;
+    }
+
     /**
      * 与 commandIsExist 相同，但不经过 shell，参数以数组形式传入。
      * 命令里含用户可控内容时必须用这个版本，避免 shell 元字符被解释。
@@ -176,9 +183,30 @@ export class SystemUtil {
         }
     }
 
+    // todo 只能后端内部使用 不可用于前端参数注入cmd使用
     public static async execAsync(cmd: string, cwd?: string): Promise<any> {
         const {stdout} = await exec_async(
             cmd,
+            {
+                encoding: "utf8",
+                env: {
+                    ...process.env,
+                    PATH: settingService.get_env_path()
+                },
+                cwd
+            }
+        );
+        return stdout;
+    }
+
+    /**
+     * 与 execAsync 相同，但不经过 shell，参数以数组形式传入。
+     * 命令里含用户可控内容时必须用这个版本。
+     */
+    public static async execAsyncArgv(file: string, args: string[], cwd?: string): Promise<string> {
+        const {stdout} = await execFile_async(
+            file,
+            args,
             {
                 encoding: "utf8",
                 env: {

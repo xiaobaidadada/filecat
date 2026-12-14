@@ -324,6 +324,7 @@ class SysDockerService {
     /** 把前端传来的短 Id 解析成 dockerode 可用的完整 Id */
     private resolve_container_id(id: string): string {
         if (!id) return id;
+        SystemUtil.check_docker_id(id);
         const full = docker_index_order.find(v => v.startsWith(id));
         return full || id;
     }
@@ -367,9 +368,9 @@ class SysDockerService {
             if (data.context.dockerId.includes(" ")) throw new Error("error params");
             try {
                 if (data.context.type === "start") {
-                    await SystemUtil.execAsync(`docker start ${data.context.dockerId}`);
+                    await SystemUtil.execAsyncArgv("docker", ["start", data.context.dockerId]);
                 } else if (data.context.type === "stop") {
-                    await SystemUtil.execAsync(`docker stop ${data.context.dockerId}`);
+                    await SystemUtil.execAsyncArgv("docker", ["stop", data.context.dockerId]);
                 }
             } catch (err) {
                 console.error(`容器 ${id} ${data.context.type} 执行失败`);
@@ -398,11 +399,11 @@ class SysDockerService {
             // fallback exec
             if (data.context.dockerId.includes(" ")) throw new Error("error params");
             try {
-                await SystemUtil.execAsync(`docker stop ${data.context.dockerId}`);
+                await SystemUtil.execAsyncArgv("docker", ["stop", data.context.dockerId]);
             } catch (err) {
             }
             try {
-                await SystemUtil.execAsync(`docker rm ${data.context.dockerId}`);
+                await SystemUtil.execAsyncArgv("docker", ["rm", data.context.dockerId]);
             } catch (err) {
             }
         }
@@ -413,7 +414,7 @@ class SysDockerService {
 
     async check_image_delete(ids: string[]) {
         for (const it of ids) {
-            if (it.includes(" ") || it.includes(";") || it.includes("&") || it.includes("|")) throw "error params";
+            SystemUtil.check_docker_id(it);
         }
 
 
@@ -429,7 +430,7 @@ class SysDockerService {
         } else {
             // fallback: 逐个查询是否有容器在用该镜像
             for (const id of ids) {
-                const stdout = (await SystemUtil.execAsync(`docker ps -a --filter ancestor=${id} --format "{{.ID}}"`)).toString();
+                const stdout = (await SystemUtil.execAsyncArgv("docker", ["ps", "-a", "--filter", `ancestor=${id}`, "--format", "{{.ID}}"])).toString();
                 if (stdout.trim()) not_delete_ids.push(id);
             }
         }
@@ -456,7 +457,7 @@ class SysDockerService {
             // 逐个删除，不拼接成一条命令
             for (const id of ids) {
                 try {
-                    await SystemUtil.execAsync(`docker rmi ${id}`);
+                    await SystemUtil.execAsyncArgv("docker", ["rmi", id]);
                 } catch (err) {
                     console.error(`删除镜像 ${id} 失败`);
                 }

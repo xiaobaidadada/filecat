@@ -22,6 +22,15 @@ let result_list: any = [];
 let service_names:string ="";
 let pid_name_map__ = new Map();
 
+// 单元名白名单：与 restart/enable/delete 里已有校验保持一致
+const UNIT_NAME_RE = /^[a-zA-Z0-9_.@-]+$/;
+function check_unit_name(name: string): string {
+    if (!name || !UNIT_NAME_RE.test(name)) {
+        throw "error unit name";
+    }
+    return name;
+}
+
 //  这个只能用于linux系统
 export class SysSystemdService {
     public  async getAllSystemd() {
@@ -32,6 +41,7 @@ export class SysSystemdService {
         return DataUtil.get(systemd_key) ?? [];
     }
     public async addSystemd(unit_name:string) {
+        check_unit_name(unit_name);
         const names:string[] = DataUtil.get(systemd_key) ?? [];
         for (const name of names) {
             if (name === unit_name) {
@@ -54,6 +64,7 @@ export class SysSystemdService {
         })
     }
     public async deleteSystemd(unit_name:string) {
+        check_unit_name(unit_name);
         const names:string[] = DataUtil.get(systemd_key) ?? [];
         deleteList(names,value=>value === unit_name);
         this.hand_names(names);
@@ -64,15 +75,15 @@ export class SysSystemdService {
         const pid_name_map = new Map();
         const not_pid_names:string[] = [];
         const pids:number[] = [];
-        const grepPattern = serviceNames.map(value => {
+        const patterns = serviceNames.map(value => {
             value = value.trim();
-            if(value.endsWith(".service")) {
-                return value;
-            } else {
-                return value+".service";
-            }
-        }).join('|');
-        const stdoutlist = (await SystemUtil.execAsync(`systemctl list-units --type=service | grep -E '${grepPattern}'`)).toString();
+            const pattern = value.endsWith(".service") ? value : value + ".service";
+            check_unit_name(pattern);
+            return pattern;
+        });
+        // 不经 shell：整表拉回来后在 JS 里按原 grep -E 的语义过滤
+        const list_out = await SystemUtil.execAsyncArgv("systemctl", ["list-units", "--type=service", "--all", "--no-pager"]);
+        const stdoutlist = list_out.split("\n").filter(line => patterns.some(p => line.includes(p))).join("\n");
         // 获取找到的服务列表
         const services = stdoutlist.split('\n').filter(line => line);
         for (const service of services) {
@@ -98,7 +109,7 @@ export class SysSystemdService {
             if (!serviceName) {
                 return;
             }
-            const stdoutpid = (await SystemUtil.execAsync(`systemctl show ${serviceName} --property=MainPID`)).toString();
+            const stdoutpid = (await SystemUtil.execAsyncArgv("systemctl", ["show", check_unit_name(serviceName), "--property=MainPID"])).toString();
             // 提取并显示 PID
             const pid = stdoutpid.split('=')[1].trim();
             if (pid && pid !== '0') {
@@ -199,7 +210,7 @@ export class SysSystemdService {
                     this.clear();
                     return;
                 }
-                const stdoutlist = (await SystemUtil.execAsync(`systemctl is-active  ${service_names}`)).toString();
+                const stdoutlist = (await SystemUtil.execAsyncArgv("systemctl", ["is-active", ...service_names.split(" ")])).toString();
                 const avtives:string[] = stdoutlist.trim().split('\n');
                 for (const wss of processWssSet.values()) {
                     try {
@@ -220,7 +231,8 @@ export class SysSystemdService {
 
 
     async get_systemd_context(name:string) {
-        const sdtout = (await SystemUtil.execAsync(`systemctl show ${name} --property=FragmentPath`)).toString();
+        check_unit_name(name);
+        const sdtout = (await SystemUtil.execAsyncArgv("systemctl", ["show", name, "--property=FragmentPath"])).toString();
         const filePath = sdtout.split("=")[1].replaceAll("\n","");
         const buffer = fs.readFileSync(filePath);
         return {
@@ -260,7 +272,7 @@ export class SysSystemdService {
         if (!name || !/^[a-zA-Z0-9_.@-]+$/.test(name)) {
             throw "error unit name";
         }
-        await SystemUtil.execAsync(`sudo systemctl restart ${name}`);
+        await SystemUtil.execAsyncArgv("sudo", ["systemctl", "restart", name]);
     }
 
     // 对系统上的 systemd 服务设置开机自启并立即启动（新建服务后调用）
@@ -268,8 +280,8 @@ export class SysSystemdService {
         if (!name || !/^[a-zA-Z0-9_.@-]+$/.test(name)) {
             throw "error unit name";
         }
-        await SystemUtil.execAsync(`sudo systemctl enable ${name}`);
-        await SystemUtil.execAsync(`sudo systemctl start ${name}`);
+        await SystemUtil.execAsyncArgv("sudo", ["systemctl", "enable", name]);
+        await SystemUtil.execAsyncArgv("sudo", ["systemctl", "start", name]);
     }
 
 
@@ -279,9 +291,9 @@ export class SysSystemdService {
         }
         // 复用 get_systemd_context 已有的绝对路径获取逻辑
         const filePath = (await this.get_systemd_context(name)).path;
-        await SystemUtil.execAsync(`sudo systemctl stop ${name}`);
-        await SystemUtil.execAsync(`sudo systemctl disable  ${name}`);
-        await SystemUtil.execAsync(`sudo rm ${filePath}`);
+        await SystemUtil.execAsyncArgv("sudo", ["systemctl", "stop", name]);
+        await SystemUtil.execAsyncArgv("sudo", ["systemctl", "disable", name]);
+        await SystemUtil.execAsyncArgv("sudo", ["rm", filePath]);
         await SystemUtil.execAsync(`sudo systemctl daemon-reload`);
         await SystemUtil.execAsync(`sudo systemctl reset-failed`);
         await this.deleteSystemd(name);
@@ -291,6 +303,7 @@ export class SysSystemdService {
     async systemd_logs_get(data: WsData<any>) {
         // const socketId = (data.wss as Wss).id;
         const pojo = data.context;
+        check_unit_name(pojo.unit_name);
         let exec;
         try {
             // 创建

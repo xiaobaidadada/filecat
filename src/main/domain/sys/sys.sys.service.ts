@@ -172,7 +172,7 @@ class SysSystemService {
         }
 
         try {
-            const jsonstr = (await SystemUtil.execAsync(`${await settingService.getSmartctl()} -a --json ${disk}`)).toString();
+            const jsonstr = (await SystemUtil.execAsyncArgv(await settingService.getSmartctl(), ["-a", "--json", disk])).toString();
             pojo = JSON.parse(jsonstr);
         } catch (e: any) {
             if (e.status === 4 && e.stdout) {
@@ -284,7 +284,7 @@ class SysSystemService {
             pojo.pv_cout = item.pv_count;
             pojo.free_size = item.vg_free;
             const pvs = JSON.parse(
-                (await SystemUtil.execAsync(`pvs --select vg_name=${item.vg_name} --reportformat json`))
+                (await SystemUtil.execAsyncArgv("pvs", ["--select", `vg_name=${item.vg_name}`, "--reportformat", "json"]))
                     .toString()
             ).report[0].pv;
             for (const item1 of pvs ??[]) {
@@ -295,7 +295,7 @@ class SysSystemService {
                 })
             }
             const lvs = JSON.parse(
-                (await SystemUtil.execAsync(`lvs  --select vg_name=${item.vg_name} --reportformat json`))
+                (await SystemUtil.execAsyncArgv("lvs", ["--select", `vg_name=${item.vg_name}`, "--reportformat", "json"]))
                     .toString()
             ).report[0].lv;
             for (const item1 of lvs ??[]) {

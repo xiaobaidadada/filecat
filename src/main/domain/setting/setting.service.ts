@@ -1354,7 +1354,7 @@ export class SettingService {
             const item = map.get(pojo.id);
             pojo.path = item?.path
             if (pojo.path) {
-                pojo.installed = SystemUtil.commandIsExist(`${pojo.path}`);
+                pojo.installed = SystemUtil.commandIsExistArgv(pojo.path, []);
             } else {
                 for (const p of env_list) {
                     const v = await FileUtil.get_exe_path_by_env_dir(p, pojo.id)

@@ -10,7 +10,7 @@ import {getProcessAddon} from "../bin/bin";
 import {SysEnum} from "../../../common/req/user.req";
 import WebSocket from "ws";
 import os from "os";
-const { exec } = require('child_process');
+const { exec, execFile } = require('child_process');
 
 let sysJobInterval: any = null;
 
@@ -147,16 +147,19 @@ export class SysProcessService {
     async isIpActive(ip) {
         return new Promise((resolve) => {
             const sys = getSys();
-            let cmd;
+            let args;
             if (sys == SysEnum.win) {
-                cmd = `ping -n 1 -w 1000 ${ip}`;
+                args = ["-n", "1", "-w", "1000", ip];
             } else if (sys == SysEnum.linux) {
-                cmd = `ping -c 1 -W 1 ${ip}`;
+                args = ["-c", "1", "-W", "1", ip];
             } else if (sys == SysEnum.mac) {
-                // macOS: -c 表示次数，-t 是 TTL（不是超时），所以用外部 timeout 包裹
-                cmd = `ping -c 1 -t 1 ${ip}`;
+                // macOS: -c 表示次数，-t 是 TTL（不是超时）
+                args = ["-c", "1", "-t", "1", ip];
+            } else {
+                resolve(false);
+                return;
             }
-            exec(cmd, { timeout: 1500 }, (error, stdout, stderr) => {
+            execFile("ping", args, { timeout: 1500 }, (error, stdout, stderr) => {
                 resolve(!error);
             });
         });
