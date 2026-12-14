@@ -67,13 +67,6 @@ export let ai_config_search_doc = new ai_docs_setting_param()
 /** 注册为 tool 的 model 配置列表 */
 export let ai_tool_models: ai_agent_Item[] = [];
 
-/** 拼接远端（网盘侧）绝对路径：根目录 + 挂载内相对路径 */
-function join_remote_path(root_dir: string | undefined, inner_path: string | undefined): string {
-    const root = root_dir || "/";
-    const inner = String(inner_path ?? "").replace(/^\/+|\/+$/g, "");
-    if (!inner) return root;
-    return root.endsWith("/") ? root + inner : `${root}/${inner}`;
-}
 
 // 判断是否中文
 function isChinese(str: string) {
@@ -990,10 +983,11 @@ export class Ai_agentService {
                     const {driver} = require_driver(info.path_resolution.real_path);
                     const {dirs, index} = await (driver as TcpProxyDriver).get_root_dirs();
                     const peer_root = dirs[index].path;
-                    remote_cwd = join_remote_path(peer_root, info.path_resolution.inner_path);
-                } else if (info.remote_root) {
+                    remote_cwd = path.join(peer_root,info.path_resolution.inner_path)
+                } else if (info.driver === "sftp" || info.driver === "ftp") {
                     // sftp/ftp 的远端根目录由驱动 realpath 得出，直接拼挂载内相对路径
-                    remote_cwd = join_remote_path(info.remote_root, info.path_resolution.inner_path);
+                    const {driver} = require_driver(info.path_resolution.real_path);
+                    remote_cwd =  path.join(driver.remote_root,info.path_resolution.inner_path)
                 }
                 mount_prompt = {
                     mount_path: info.mount_path,
@@ -1004,7 +998,6 @@ export class Ai_agentService {
                     note: info.note,
                     readonly: info.readonly,
                     root_dir: info.root_dir,
-                    remote_root: info.remote_root,
                     remote_cwd,
                 };
             }

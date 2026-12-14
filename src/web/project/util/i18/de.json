@@ -1459,5 +1459,6 @@
   "prt_every": "Everything. Geben Sie die Adresse des Everything-HTTP-Servers (Standardport 80) und ein Konto ein, um den Index zu durchsuchen. Schreibgeschützt, unterstützt die Suche nach Dateinamen auf der gesamten Festplatte.",
   "已取消": "Abgebrochen",
   "冲突文件数": "Konfliktdateien: {{n}}",
-  "清空会话": "Sitzung leeren"
+  "清空会话": "Sitzung leeren",
+  "ses_mounted": "Eingehängt"
 }

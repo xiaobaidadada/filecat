@@ -237,8 +237,6 @@ export class FileService  {
         // 网盘在本地是空壳，深度搜索只能在服务端做，能做的模式由驱动声明
         const {driver} = require_driver(info.path_resolution.real_path);
         info.deep_search_types = driver.deep_search_types;
-        // 远端真实根目录：SFTP 之类要连上才能 realpath 出来，拿不到就回退配置值
-        info.remote_root = (driver as any).remote_root || info.root_dir;
         return info;
     }
 

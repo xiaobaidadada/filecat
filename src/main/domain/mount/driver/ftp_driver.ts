@@ -55,7 +55,7 @@ export class FtpDriver implements FileDriver {
     private readonly idle_timeout = 60 * 1000;
     private idle_timer: NodeJS.Timeout | null = null;
     /** 远端根目录（连接后由 pwd 得到，保证是绝对路径） */
-    private remote_root = "/";
+    public remote_root = "/";
 
     constructor(config: FtpConfig) {
         if (!config?.host) {

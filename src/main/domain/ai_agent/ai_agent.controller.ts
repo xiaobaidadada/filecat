@@ -20,6 +20,7 @@ import {FileUtil} from "../file/FileUtil";
 import {ai_agent_item_dotenv} from "../../../common/req/filecat.ai.pojo";
 import {ai_agentMcpService} from "./ai_agent.mcp";
 import {isAbsolutePath} from "../../../common/path_util";
+import {current_mount_info} from "../file/mount_adapter";
 import path from "path";
 
 @JsonController("/ai_agent")
@@ -51,6 +52,7 @@ export class Ai_AgentController {
             sys_prompt_id,
         ).catch((err) => {
             console.error('ai_chat_ws 异常:', err);
+            wss.notifyError(String(err));
         });
         return ''; // 立即返回空，实际结果通过 ai_chat_msg/ai_chat_end/ai_chat_error 推送
     }
@@ -61,8 +63,13 @@ export class Ai_AgentController {
         userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_page);
         const user = userService.get_user_info_by_token(ctx.headers.authorization);
         const list = aiAgentMemoryService.list(user?.id);
+        // 会话工作目录在挂载内时打上标记，前端在会话行显示挂载标识
+        const with_mount = list.map(it => ({
+            ...it,
+            is_mount: it.file_cwd_path ? current_mount_info(it.file_cwd_path) !== null : false,
+        }));
         // 标记正在执行中的会话（前端据此显示“执行中”旋转动画）
-        return Sucess(list.map(it => ({
+        return Sucess(with_mount.map(it => ({
             ...it,
             running: ai_agentService.isChatRunning(it.id),
         })));

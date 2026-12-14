@@ -9,11 +9,11 @@ import {shellServiceImpl} from "../shell/shell.service";
 import {exec_type} from "pty-shell";
 import * as path from "path";
 import {get_error_str, StringUtil} from "../../../common/StringUtil";
-import { createParser } from 'eventsource-parser';
+import {createParser} from 'eventsource-parser';
 import {ai_tools_search_docs} from "./tools/doc/search_docs"; // 引入库
 import {set_command_env_schema} from "./tools/session/set_command_env";
 import {CmdType, WsData} from "../../../common/frame/WsData";
-import { WsUtil} from "../../../common/frame/ws.server";
+import {WsUtil} from "../../../common/frame/ws.server";
 import {
     ai_agent_Item,
     ai_agent_item_dotenv,
@@ -49,7 +49,7 @@ export interface ChatMsgPayload {
     text: string;
     /** 当前消息块在本次聊天中的序号（从 0 开始递增），前端用它区分不同气泡 */
     chunk_index: number;
-    tool_call_ends?:ai_agent_tool_call_item[];
+    tool_call_ends?: ai_agent_tool_call_item[];
     /**
      * 临时状态提示（如「正在调用 xxx 工具」）。
      * 仅用于前端消除等待期无反馈的问题，不会写入 assistantMessage.content，
@@ -91,8 +91,6 @@ export interface MountPromptInfo {
     note?: string;
     readonly?: boolean;
     root_dir?: string;
-    /** 该挂载在远端（网盘侧）的真实根目录绝对路径 */
-    remote_root?: string;
     /** 会话目录在网盘（远端）侧的实际绝对路径，SSH 挂载执行命令时直接用它作为 cwd */
     remote_cwd?: string;
 }
@@ -100,11 +98,11 @@ export interface MountPromptInfo {
 export interface ChatOptions {
     originMessages: ai_agent_message_list;
     token?: string;
-    user_id:string;
+    user_id: string;
     controller: AbortController;
     /** 流式消息回调，携带分块序号、消息类型等，前端据此创建独立气泡 */
     on_msg: (payload: ChatMsgPayload) => void;
-    on_end: (stats?: on_end_param ) => void;
+    on_end: (stats?: on_end_param) => void;
     sys_prompt?: string;
     sys_prompt_id?: string; // 系统提示词 ID（通过 index 标识）
     cwd?: string;
@@ -120,8 +118,8 @@ export interface ChatOptions {
     aiConfig?: ai_agent_Item;
     /** 可动态传入的环境变量配置，不传则使用全局 ai_config_env */
     aiEnv?: ai_agent_item_dotenv;
-    tools?:ai_agent_params_type[]
-    wss?:wss_interface
+    tools?: ai_agent_params_type[]
+    wss?: wss_interface
     /**
      * 可选的“本轮消息列表”共享引用。
      * 若外部传入一个数组，则 chat() 内部会直接使用该数组（替代内部新建的 once_messages_list），
@@ -188,7 +186,7 @@ function mount_prompt_desc(mount?: MountPromptInfo): string {
         if (mount.driver === "sftp") {
             if (mount.remote_cwd) {
                 parts.push(
-                    `当前目录在远端主机上的实际路径是 ${mount.remote_cwd}；本地挂载点 ${mount.mount_path} 对应远端根目录 ${mount.remote_root || mount.root_dir || "/"}。`,
+                    `当前目录在远端主机上的实际路径是 ${mount.remote_cwd}；本地挂载点 ${mount.mount_path} 对应远端根目录 ${mount.root_dir}。`,
                 );
             }
             parts.push(
@@ -341,7 +339,7 @@ export class ChatCore {
     }
 
     // 检测权限 补充参数
-    private async permission_test(user_id:string, user: UserData, toolName:string, args: any, cwd:string,token?:string,wss?:wss_interface, session_id?:string, on_msg?: (m:any)=>void, tool_call_id?: string) {
+    private async permission_test(user_id: string, user: UserData, toolName: string, args: any, cwd: string, token?: string, wss?: wss_interface, session_id?: string, on_msg?: (m: any) => void, tool_call_id?: string) {
         switch (toolName) {
             case "exec_cmd_background":
             case "exec_cmd": {
@@ -446,12 +444,12 @@ export class ChatCore {
     private handleUpdateLlmPrompt(index: number, args: any): { ok: boolean; message: string } {
         const content = (args?.content ?? "").trim();
         if (!content) {
-            return { ok: false, message: "❌ 更新失败：content 不能为空。请把总结后的提示词内容传入 content 参数。" };
+            return {ok: false, message: "❌ 更新失败：content 不能为空。请把总结后的提示词内容传入 content 参数。"};
         }
         // 每次都重新读取系统提示词数组，按下标定位要更新的列表项
         const prompts = settingService.ai_system_prompts_get();
         if (index < 0 || index >= prompts.length) {
-            return { ok: false, message: `❌ 更新失败：系统提示词下标 ${index} 越界（当前共 ${prompts.length} 项）。` };
+            return {ok: false, message: `❌ 更新失败：系统提示词下标 ${index} 越界（当前共 ${prompts.length} 项）。`};
         }
         // 通过下标更新对应列表项的 llm_prompt 内容
         prompts[index].llm_prompt = content;
@@ -459,10 +457,10 @@ export class ChatCore {
         try {
             settingService.ai_system_prompts_save(prompts);
         } catch (e: any) {
-            return { ok: false, message: `❌ 更新失败：保存系统提示词时出错：${e?.message ?? e}` };
+            return {ok: false, message: `❌ 更新失败：保存系统提示词时出错：${e?.message ?? e}`};
         }
         const message = `✅ 已成功更新所选系统提示词的"LLM编辑提示词"内容（将供之后的新会话沿用）。\n更新后的内容如下：\n\n${content}\n\n${args?.note ? `\n[备注] ${args.note}` : ""}`;
-        return { ok: true, message };
+        return {ok: true, message};
     }
 
     /**
@@ -607,12 +605,12 @@ export class ChatCore {
             throw new Error("API is not configured. Please set up a model API such as Doubao or OpenAI.");
         }
         let user_local_file_prompt = ""
-        if(env.options_local_file_path_prompt_list?.length) {
+        if (env.options_local_file_path_prompt_list?.length) {
             for (const p of env.options_local_file_path_prompt_list) {
                 try {
                     user_local_file_prompt += (await FileUtil.readFileSync(p)).toString();
                 } catch (e) {
-                    console.log(`path_prompt_file提取失败`,e)
+                    console.log(`path_prompt_file提取失败`, e)
                 }
             }
         }
@@ -620,7 +618,7 @@ export class ChatCore {
         const user = userService.get_user_info_by_user_id(user_id);
         const rootPath = settingService.getFileRootPathById(user_id);
 
-                // 构建 system 消息内容。参数 currentLlmEdit 为当前 LLM 编辑提示词内容，
+        // 构建 system 消息内容。参数 currentLlmEdit 为当前 LLM 编辑提示词内容，
         // 在 update_llm_prompt 工具更新后重新调用，可实时刷新注入的内容。
         const buildSystemContent = (currentLlmEdit: string) => `
 filecat 当前软件用户当前所在的根目录是 ${rootPath}，
@@ -672,7 +670,7 @@ ${currentLlmEdit}
 ${user_local_file_prompt}
 `;
 
-const workMessages: ai_agent_message_list = [
+        const workMessages: ai_agent_message_list = [
             {
                 role: "system",
                 content: buildSystemContent(current_llm_edit_prompt)
@@ -702,8 +700,8 @@ const workMessages: ai_agent_message_list = [
 
         const loopEnv = {
             toolLoop: env.tool_call_max,
-            max_call_num:0, // 最大调用别的模型次数
-            init_model:config.model,
+            max_call_num: 0, // 最大调用别的模型次数
+            init_model: config.model,
         };
 
         // 隐式 planner
@@ -731,7 +729,7 @@ const workMessages: ai_agent_message_list = [
             if (ended) return;
             ended = true;
             controller.signal.removeEventListener('abort', onAbort);
-            on_end({ once_messages_list, _interrupted: interrupted, token_stats });
+            on_end({once_messages_list, _interrupted: interrupted, token_stats});
             // 统一清理本会话各工具留下的运行时资源（命令、定时器、文件读取状态等）。
             // 这里不 await：endOnce 是同步函数，清理失败也不应影响对话结束通知。
             cleanup_session(session_id).catch((e) => {
@@ -751,360 +749,367 @@ const workMessages: ai_agent_message_list = [
 
         try {
 
-        while (loopEnv.toolLoop-- > 0) {
+            while (loopEnv.toolLoop-- > 0) {
 
-            // 若已被取消，直接结束本轮（不再发起新的 LLM 请求）
-            if (_interrupted || controller.signal.aborted) {
-                endOnce(_interrupted);
-                return;
-            }
-
-            //  用来拼完整 assistant message
-            let assistantMessage:ai_agent_message_item = {
-                role: "assistant",
-                content: "",
-                tool_call_ends:[]
-            };
-            const toolCallMap = new Map<number, any>();
-
-            //  调用 LLM（流式）
-            const llm_result = await this.callLLSync({
-                tools: finalTools,
-                config:config,
-                env:env,
-                messages:workMessages,
-                // ===== call_data =====
-                call_data:(chunk) => {
-                    if (!chunk) return;
-                    // ===== 1. 普通内容流 =====
-                    if (chunk.content) {
-                        assistantMessage.content += chunk.content;
-                        // 携带 chunk_index，让前端可以区分独立气泡
-                        on_msg({
-                            text: chunk.content,
-                            chunk_index: globalChunkIndex
-                        });
-                    } else if(typeof chunk === 'string') {
-                        assistantMessage.content += chunk;
-                        // 携带 chunk_index，让前端可以区分独立气泡
-                        on_msg({
-                            text: chunk,
-                            chunk_index: globalChunkIndex
-                        });
-                    }
-
-                    // ===== 2. tool_calls 流 =====
-                    if (chunk.tool_calls) {
-                        for (const tc of chunk.tool_calls) {
-                            const idx = tc.index;
-
-                            if (!toolCallMap.has(idx)) {
-                                toolCallMap.set(idx, {
-                                    id: tc.id,
-                                    type: "function",
-                                    function: {
-                                        name: tc.function?.name ?? "",
-                                        arguments: tc.function?.arguments??""
-                                    }
-                                });
-                                // 模型决定调用工具时首个 chunk 就带 name，立刻推一条状态提示。
-                                // 否则这段时间前端完全无输出，用户无法判断是在等模型还是已经卡住。
-                                if (tc.function?.name) {
-                                    on_msg({
-                                        text: `Calling tool ${tc.function.name} ...`,
-                                        chunk_index: globalChunkIndex,
-                                        notice: true
-                                    });
-                                }
-                                continue;
-                            }
-
-                            const call = toolCallMap.get(idx)!;
-
-                            // name 只会来一次
-                            if (tc.function?.name) {
-                                call.function.name += tc.function.name;
-                            }
-                            // arguments 是流式拼接的
-                            if (tc.function?.arguments) {
-                                call.function.arguments += tc.function.arguments;
-                            }
-                        }
-                    }
-                }
-                ,
-                // ===== error_call =====
-                error_call:(e) => {
-                    const str = get_error_str(e)
-                    assistantMessage.content += str
-                    // 携带 chunk_index，让前端可以区分独立气泡
-                    on_msg({
-                        text: str,
-                        chunk_index: globalChunkIndex
-                    });
-                    _interrupted = true;
-                },
-                abort_error_call:(e)=>{
-                    // 主动中断（用户点暂停 / 关闭）：仅标记中断即可，
-                    // 不把 AbortError 的英文堆栈拼进回复内容，避免污染已输出的正常文本。
-                    _interrupted = true
-                },
-                    controller:controller}
-            );
-            if(config.model !== loopEnv.init_model) {
-                loopEnv.max_call_num --;
-                if(loopEnv.max_call_num <= 0) {
-                    config.model = loopEnv.init_model;
-                }
-            }
-
-            // ===== 上下文超限：压缩本轮消息后重试 =====
-            // 与 appendTurn 里的会话压缩不同：
-            //  - 那边是「跨轮」压缩，裁剪已落盘历史并提取长期记忆；
-            //  - 这里是「本轮」压缩，因为本轮还没结束、消息也还没落盘，
-            //    必须在 workMessages 里就地压缩，否则下一次请求仍然超限。
-            // 把本轮（system 之后）的消息中前面 2/3 合成一条摘要消息，
-            // 保留最近 1/3 原样，最大限度保留刚刚发生的事实与工具结果。
-            if (llm_result.error_code === CONTEXT_LENGTH_EXCEEDED) {
-                if (context_compressed) {
-                    // 已经压缩过还超限，说明剩余内容本身过长（如超大工具结果），
-                    // 不能再无限重试，直接按普通错误收尾。
-                    endOnce(true);
+                // 若已被取消，直接结束本轮（不再发起新的 LLM 请求）
+                if (_interrupted || controller.signal.aborted) {
+                    endOnce(_interrupted);
                     return;
                 }
-                context_compressed = true;
-                // 上一次失败请求的 assistant 内容已经 push 进 workMessages，
-                // 但现在 assistantMessage 会被复用，先清空避免把错误文本带进下一轮
-                assistantMessage = {role: "assistant", content: "", tool_call_ends: []};
-                this.compress_in_turn_messages(workMessages);
-                // error_call 已经把中断标记置为 true，这里必须复位，
-                // 否则循环顶部的中断检查会直接收尾，压缩后的重试根本不会发出。
-                _interrupted = false;
+
+                //  用来拼完整 assistant message
+                let assistantMessage: ai_agent_message_item = {
+                    role: "assistant",
+                    content: "",
+                    tool_call_ends: []
+                };
+                const toolCallMap = new Map<number, any>();
+
+                //  调用 LLM（流式）
+                const llm_result = await this.callLLSync({
+                        tools: finalTools,
+                        config: config,
+                        env: env,
+                        messages: workMessages,
+                        // ===== call_data =====
+                        call_data: (chunk) => {
+                            if (!chunk) return;
+                            // ===== 1. 普通内容流 =====
+                            if (chunk.content) {
+                                assistantMessage.content += chunk.content;
+                                // 携带 chunk_index，让前端可以区分独立气泡
+                                on_msg({
+                                    text: chunk.content,
+                                    chunk_index: globalChunkIndex
+                                });
+                            } else if (typeof chunk === 'string') {
+                                assistantMessage.content += chunk;
+                                // 携带 chunk_index，让前端可以区分独立气泡
+                                on_msg({
+                                    text: chunk,
+                                    chunk_index: globalChunkIndex
+                                });
+                            }
+
+                            // ===== 2. tool_calls 流 =====
+                            if (chunk.tool_calls) {
+                                for (const tc of chunk.tool_calls) {
+                                    const idx = tc.index;
+
+                                    if (!toolCallMap.has(idx)) {
+                                        toolCallMap.set(idx, {
+                                            id: tc.id,
+                                            type: "function",
+                                            function: {
+                                                name: tc.function?.name ?? "",
+                                                arguments: tc.function?.arguments ?? ""
+                                            }
+                                        });
+                                        // 模型决定调用工具时首个 chunk 就带 name，立刻推一条状态提示。
+                                        // 否则这段时间前端完全无输出，用户无法判断是在等模型还是已经卡住。
+                                        if (tc.function?.name) {
+                                            on_msg({
+                                                text: `Calling tool ${tc.function.name} ...`,
+                                                chunk_index: globalChunkIndex,
+                                                notice: true
+                                            });
+                                        }
+                                        continue;
+                                    }
+
+                                    const call = toolCallMap.get(idx)!;
+
+                                    // name 只会来一次
+                                    if (tc.function?.name) {
+                                        call.function.name += tc.function.name;
+                                    }
+                                    // arguments 是流式拼接的
+                                    if (tc.function?.arguments) {
+                                        call.function.arguments += tc.function.arguments;
+                                    }
+                                }
+                            }
+                        }
+                        ,
+                        // ===== error_call =====
+                        error_call: (e) => {
+                            const str = get_error_str(e)
+                            assistantMessage.content += str
+                            // 携带 chunk_index，让前端可以区分独立气泡
+                            on_msg({
+                                text: str,
+                                chunk_index: globalChunkIndex
+                            });
+                            _interrupted = true;
+                        },
+                        abort_error_call: (e) => {
+                            // 主动中断（用户点暂停 / 关闭）：仅标记中断即可，
+                            // 不把 AbortError 的英文堆栈拼进回复内容，避免污染已输出的正常文本。
+                            _interrupted = true
+                        },
+                        controller: controller
+                    }
+                );
+                if (config.model !== loopEnv.init_model) {
+                    loopEnv.max_call_num--;
+                    if (loopEnv.max_call_num <= 0) {
+                        config.model = loopEnv.init_model;
+                    }
+                }
+
+                // ===== 上下文超限：压缩本轮消息后重试 =====
+                // 与 appendTurn 里的会话压缩不同：
+                //  - 那边是「跨轮」压缩，裁剪已落盘历史并提取长期记忆；
+                //  - 这里是「本轮」压缩，因为本轮还没结束、消息也还没落盘，
+                //    必须在 workMessages 里就地压缩，否则下一次请求仍然超限。
+                // 把本轮（system 之后）的消息中前面 2/3 合成一条摘要消息，
+                // 保留最近 1/3 原样，最大限度保留刚刚发生的事实与工具结果。
+                if (llm_result.error_code === CONTEXT_LENGTH_EXCEEDED) {
+                    if (context_compressed) {
+                        // 已经压缩过还超限，说明剩余内容本身过长（如超大工具结果），
+                        // 不能再无限重试，直接按普通错误收尾。
+                        endOnce(true);
+                        return;
+                    }
+                    context_compressed = true;
+                    // 上一次失败请求的 assistant 内容已经 push 进 workMessages，
+                    // 但现在 assistantMessage 会被复用，先清空避免把错误文本带进下一轮
+                    assistantMessage = {role: "assistant", content: "", tool_call_ends: []};
+                    this.compress_in_turn_messages(workMessages);
+                    // error_call 已经把中断标记置为 true，这里必须复位，
+                    // 否则循环顶部的中断检查会直接收尾，压缩后的重试根本不会发出。
+                    _interrupted = false;
+                    on_msg({
+                        text: "\n\n[context_length_exceeded] 上下文超限，已压缩本轮前 2/3 的消息，正在重试...\n\n",
+                        chunk_index: globalChunkIndex
+                    });
+                    continue;
+                }
+
+                // 累积真实 token 用量（开启 usage_request_param 且服务商返回 usage 时才有）
+                if (llm_result.usage) {
+                    const u = llm_result.usage;
+                    // prompt_tokens / completion_tokens 是 OpenAI 标准字段，
+                    // 部分服务商只在 *_details 里给细分数据，这里兼容两种写法。
+                    const input = u.prompt_tokens ?? 0;
+                    const output = u.completion_tokens ?? 0;
+                    token_stats.input_tokens = (token_stats.input_tokens ?? 0) + input;
+                    token_stats.output_tokens = (token_stats.output_tokens ?? 0) + output;
+                }
+
+                once_messages_list.push(assistantMessage);
+                assistantMessage.tool_calls = Array.from(toolCallMap.values());
+
+                //  一次 LLM 完整结束，补 push assistant
+                const assistantWorkMessage: ai_agent_message_item = {
+                    role: assistantMessage.role,
+                    content: assistantMessage.content,
+                };
+                if (assistantMessage.tool_calls?.length) {
+                    assistantWorkMessage.tool_calls = assistantMessage.tool_calls;
+                }
+                workMessages.push(assistantWorkMessage);
+
+
+                if (_interrupted || (!assistantMessage.tool_calls || assistantMessage.tool_calls.length === 0)) {
+                    if (_interrupted && assistantMessage.tool_calls?.length) {
+                        // 这些tool调用必须要有返回，不然下次请求llm会报错
+                        for (const tc of assistantMessage.tool_calls) {
+                            // 该 tool_call 是否已产生结果（跳过已完成的）
+                            const hasEnd = (assistantMessage.tool_call_ends ?? [])
+                                .some(end => end.tool_call_id === tc.id);
+                            if (hasEnd) continue;
+                            // 尝试解析参数，失败则保留原始 arguments 字符串
+                            let toolArgs: any = tc.function?.arguments ?? null;
+                            try {
+                                toolArgs = JSON.parse(tc.function?.arguments || "{}");
+                            } catch (e) { /* 保留原样 */
+                            }
+                            assistantMessage.tool_call_ends!.push({
+                                tool_name: tc.function?.name ?? "",
+                                tool_display_name: tc.function?.name ?? "",
+                                tool_args: toolArgs,
+                                success: false,
+                                error: "工具调用因对话被中断而未执行完成（无结果返回）",
+                                tool_result: undefined,
+                                duration_ms: 0,
+                                tool_call_id: tc.id,
+                            });
+                        }
+                    }
+                    endOnce(_interrupted);
+                    return;
+                }
+
+                // 有 tool_calls，开始执行工具
+                // 工具即将开始执行：先把「运行中」的卡片推给前端，
+                // 否则要等 Promise.all 全部跑完（可能几十秒）才第一次推 tool_call_ends，
+                // 表现为工具框过了很久才冒出来、而那时其实早跑完了。
                 on_msg({
-                    text: "\n\n[context_length_exceeded] 上下文超限，已压缩本轮前 2/3 的消息，正在重试...\n\n",
-                    chunk_index: globalChunkIndex
-                });
-                continue;
-            }
-
-            // 累积真实 token 用量（开启 usage_request_param 且服务商返回 usage 时才有）
-            if (llm_result.usage) {
-                const u = llm_result.usage;
-                // prompt_tokens / completion_tokens 是 OpenAI 标准字段，
-                // 部分服务商只在 *_details 里给细分数据，这里兼容两种写法。
-                const input = u.prompt_tokens ?? 0;
-                const output = u.completion_tokens ?? 0;
-                token_stats.input_tokens = (token_stats.input_tokens ?? 0) + input;
-                token_stats.output_tokens = (token_stats.output_tokens ?? 0) + output;
-            }
-
-            once_messages_list.push(assistantMessage);
-            assistantMessage.tool_calls = Array.from(toolCallMap.values());
-
-            //  一次 LLM 完整结束，补 push assistant
-            const assistantWorkMessage: ai_agent_message_item = {
-                role: assistantMessage.role,
-                content: assistantMessage.content,
-            };
-            if (assistantMessage.tool_calls?.length) {
-                assistantWorkMessage.tool_calls = assistantMessage.tool_calls;
-            }
-            workMessages.push(assistantWorkMessage);
-
-
-            if (_interrupted || (!assistantMessage.tool_calls || assistantMessage.tool_calls.length === 0)) {
-               if (_interrupted && assistantMessage.tool_calls?.length) {
-                   // 这些tool调用必须要有返回，不然下次请求llm会报错
-                    for (const tc of assistantMessage.tool_calls) {
-                        // 该 tool_call 是否已产生结果（跳过已完成的）
-                        const hasEnd = (assistantMessage.tool_call_ends ?? [])
-                            .some(end => end.tool_call_id === tc.id);
-                        if (hasEnd) continue;
-                        // 尝试解析参数，失败则保留原始 arguments 字符串
+                    text: "",
+                    chunk_index: globalChunkIndex,
+                    tool_call_ends: assistantMessage.tool_calls.map(tc => {
                         let toolArgs: any = tc.function?.arguments ?? null;
-                        try { toolArgs = JSON.parse(tc.function?.arguments || "{}"); } catch (e) { /* 保留原样 */ }
-                        assistantMessage.tool_call_ends!.push({
+                        try {
+                            toolArgs = JSON.parse(tc.function?.arguments || "{}");
+                        } catch (e) { /* 保留原样 */
+                        }
+                        return {
                             tool_name: tc.function?.name ?? "",
                             tool_display_name: tc.function?.name ?? "",
                             tool_args: toolArgs,
-                            success: false,
-                            error: "工具调用因对话被中断而未执行完成（无结果返回）",
+                            success: true, // todo 其实还没有 可以补个黄色运行中
+                            error: undefined,
                             tool_result: undefined,
                             duration_ms: 0,
                             tool_call_id: tc.id,
-                        });
-                    }
-                }
-                endOnce(_interrupted);
-                return;
-            }
+                            running: true,
+                        } as any;
+                    }),
+                });
+                // 不递增 chunk index：执行完还要用同一个气泡更新成最终结果，
+                // 前端对 tool_call_ends 是整体替换语义。
 
-            // 有 tool_calls，开始执行工具
-            // 工具即将开始执行：先把「运行中」的卡片推给前端，
-            // 否则要等 Promise.all 全部跑完（可能几十秒）才第一次推 tool_call_ends，
-            // 表现为工具框过了很久才冒出来、而那时其实早跑完了。
-            on_msg({
-                text: "",
-                chunk_index: globalChunkIndex,
-                tool_call_ends: assistantMessage.tool_calls.map(tc => {
-                    let toolArgs: any = tc.function?.arguments ?? null;
-                    try { toolArgs = JSON.parse(tc.function?.arguments || "{}"); } catch (e) { /* 保留原样 */ }
-                    return {
-                        tool_name: tc.function?.name ?? "",
-                        tool_display_name: tc.function?.name ?? "",
-                        tool_args: toolArgs,
-                        success: true, // todo 其实还没有 可以补个黄色运行中
-                        error: undefined,
-                        tool_result: undefined,
-                        duration_ms: 0,
-                        tool_call_id: tc.id,
-                        running: true,
-                    } as any;
-                }),
-            });
-            // 不递增 chunk index：执行完还要用同一个气泡更新成最终结果，
-            // 前端对 tool_call_ends 是整体替换语义。
-
-            await Promise.all(assistantMessage.tool_calls.map(call=>{
-                return (async ()=>{
-                    // 防御：即使 name 缺失（流式解析中断等），也确保生成一个 tool 响应，
-                    // 避免「assistant 带 tool_calls 却没有对应 tool 消息」导致 LLM 硬报错而终止对话。
-                    if(!call.function?.name) {
-                        workMessages.push({
-                            role: "tool",
-                            tool_call_id: call?.id ?? `unknown_${Math.random()}`,
-                            content: `工具调用缺少函数名称，已跳过（arguments: ${call?.function?.arguments ?? ""}）。`
-                        });
-                        return;
-                    }
-                    const toolName = call.function.name as string;
-                    let tool_info_value = ai_agentService.getToolInfo(toolName, {}) ?? {
-                        get_name: () => toolName,
-                        get_params: () => ""
-                    };
-                    const startTime = Date.now();
-                    const callItem: ai_agent_tool_call_item = {
-                        tool_name: toolName,
-                        tool_display_name: tool_info_value.get_name?.() ?? toolName,
-                        tool_args: null,
-                        success: false,
-                        error: undefined,
-                        tool_result: undefined,
-                        duration_ms: 0,
-                        tool_call_id: call.id
-                    };
-                    let result;
-                    let resultStr;
-                    /** tool 消息的 content：字符串，或含图片的多模态数组 */
-                    let tool_content: ai_agent_content = "";
-                    /** 本次工具没有真正执行（转为等待用户确认），不生成 tool 消息 */
-                    let ask_pending = false;
-                    try {
-                        const args = JSON.parse(call.function.arguments || "{}");
-                        callItem.tool_args = args;
-                        tool_info_value = ai_agentService.getToolInfo(toolName, args) ?? tool_info_value;
-                        callItem.tool_display_name = tool_info_value.get_name?.() ?? toolName;
-                        // 工具真正开始执行时再推一次状态，覆盖长时间执行期间的空窗
-                        on_msg({
-                            text: `Running ${callItem.tool_display_name} ...`,
-                            chunk_index: globalChunkIndex,
-                            notice: true
-                        });
-                        // 需要用户确认时抛 AskUserPending，本轮由外层结束
-                        await this.permission_test(user_id, user, toolName, args, cwd,token,options.wss, session_id, on_msg, call.id);
-
-                        if (enableLlmEditPrompt && matchedPromptIndex >= 0 && toolName === "update_llm_prompt") {
-                            // 由 chat.core 内部处理：LLM 总结会话内容，通过下标写回系统提示词列表项的 llm_prompt
-                            // 更新后已全局保存，下一次对话会通过 resolveSystemPromptConfig 读取到最新内容，
-                            // 因此无需在本轮实时刷新注入的提示词。
-                            const updateResult = this.handleUpdateLlmPrompt(matchedPromptIndex, args);
-                            resultStr = updateResult.message;
-                        } else {
-                            result = await ai_agentService.callTool(toolName, args, user_id, session_id, options.wss, controller, env.command_env, cwd, options.token);
-                            // 图片类结果：模型支持图片时以 OpenAI 多模态格式（image_url）带给模型，                            // 让模型真正"看到"图；不支持时退化为纯文本说明。
-                            if (is_image_tool_result(result)) {
-                                if (env.image_understanding === false) {
-                                    resultStr = `${result.text}\n（当前模型未开启 image_understanding，无法查看图片内容，图片数据已忽略。）`;
-                                } else {
-                                    tool_content = [
-                                        {type: "text", text: result.text},
-                                        {type: "image_url", image_url: {url: result.data_url}},
-                                    ];
-                                    // 落盘/前端展示用的仍是文字摘要，避免把 base64 存进会话文件
-                                    resultStr = result.text;
-                                }
-                            } else {
-                                resultStr = typeof result === "string" ? result : JSON.stringify(result, null, 2);
-                            }
-                        }
-                        callItem.success = true;
-                        callItem.tool_result = resultStr;
-
-                        // 其他 tool额外处理
-                        if (env.open_pick_model && toolName === "pick_model") {
-                            // 挑选模型
-                            config.model = args.model
-                            loopEnv.max_call_num = args.max_call_num??1
-                        }
-                    } catch (e) {
-                        // 需要用户确认/提问：不是错误，直接向上抛，由外层落盘并结束本轮
-                        if (e instanceof AskUserPending) {
-                            // ask_user 工具是自己抛出来的（不像 permission_test 那样在外面接），
-                            // 所以这里也要把待处理消息补进本轮，否则卡片不会出现在消息流里
-                            ask_pending = true;
-                            once_messages_list.push(e.ask_msg);
-                            // 这条 tool_call 已经写在 assistant 消息里，但暂时没有结果。
-                            // 不补占位结果：让它保持「悬空」，下一轮会自动执行它并补上真正的结果。
-                            _interrupted = true;
-                            throw e;
-                        }
-                        const msg = get_error_str(e)
-                        callItem.success = false;
-                        callItem.error = msg;
-                        console.log('tool执行失败，',`${toolName}，`,config?.model,call?.function?.arguments)
-                    } finally {
-                        callItem.duration_ms = Date.now() - startTime;
-                        if (!ask_pending) {
-                            // tool 消息在这里统一生成：此刻 duration_ms 才完整，
-                            // 成功/失败共用同一段组装逻辑，不必两处各写一遍。
+                await Promise.all(assistantMessage.tool_calls.map(call => {
+                    return (async () => {
+                        // 防御：即使 name 缺失（流式解析中断等），也确保生成一个 tool 响应，
+                        // 避免「assistant 带 tool_calls 却没有对应 tool 消息」导致 LLM 硬报错而终止对话。
+                        if (!call.function?.name) {
                             workMessages.push({
                                 role: "tool",
-                                tool_call_id: call.id,
-                                content: tool_content || tool_message_content({
-                                    success: callItem.success,
-                                    duration_ms: callItem.duration_ms,
-                                    result: callItem.success ? callItem.tool_result : undefined,
-                                    error: callItem.success ? undefined : callItem.error,
-                                })
+                                tool_call_id: call?.id ?? `unknown_${Math.random()}`,
+                                content: `工具调用缺少函数名称，已跳过（arguments: ${call?.function?.arguments ?? ""}）。`
                             });
-                            assistantMessage.tool_call_ends.push(callItem)
+                            return;
                         }
-                    }
-                })()
-            }))
-            if (_interrupted) {
-                // 已经中断
-                endOnce(_interrupted);
-                return
+                        const toolName = call.function.name as string;
+                        let tool_info_value = ai_agentService.getToolInfo(toolName, {}) ?? {
+                            get_name: () => toolName,
+                            get_params: () => ""
+                        };
+                        const startTime = Date.now();
+                        const callItem: ai_agent_tool_call_item = {
+                            tool_name: toolName,
+                            tool_display_name: tool_info_value.get_name?.() ?? toolName,
+                            tool_args: null,
+                            success: false,
+                            error: undefined,
+                            tool_result: undefined,
+                            duration_ms: 0,
+                            tool_call_id: call.id
+                        };
+                        let result;
+                        let resultStr;
+                        /** tool 消息的 content：字符串，或含图片的多模态数组 */
+                        let tool_content: ai_agent_content = "";
+                        /** 本次工具没有真正执行（转为等待用户确认），不生成 tool 消息 */
+                        let ask_pending = false;
+                        try {
+                            const args = JSON.parse(call.function.arguments || "{}");
+                            callItem.tool_args = args;
+                            tool_info_value = ai_agentService.getToolInfo(toolName, args) ?? tool_info_value;
+                            callItem.tool_display_name = tool_info_value.get_name?.() ?? toolName;
+                            // 工具真正开始执行时再推一次状态，覆盖长时间执行期间的空窗
+                            on_msg({
+                                text: `Running ${callItem.tool_display_name} ...`,
+                                chunk_index: globalChunkIndex,
+                                notice: true
+                            });
+                            // 需要用户确认时抛 AskUserPending，本轮由外层结束
+                            await this.permission_test(user_id, user, toolName, args, cwd, token, options.wss, session_id, on_msg, call.id);
+
+                            if (enableLlmEditPrompt && matchedPromptIndex >= 0 && toolName === "update_llm_prompt") {
+                                // 由 chat.core 内部处理：LLM 总结会话内容，通过下标写回系统提示词列表项的 llm_prompt
+                                // 更新后已全局保存，下一次对话会通过 resolveSystemPromptConfig 读取到最新内容，
+                                // 因此无需在本轮实时刷新注入的提示词。
+                                const updateResult = this.handleUpdateLlmPrompt(matchedPromptIndex, args);
+                                resultStr = updateResult.message;
+                            } else {
+                                result = await ai_agentService.callTool(toolName, args, user_id, session_id, options.wss, controller, env.command_env, cwd, options.token);
+                                // 图片类结果：模型支持图片时以 OpenAI 多模态格式（image_url）带给模型，                            // 让模型真正"看到"图；不支持时退化为纯文本说明。
+                                if (is_image_tool_result(result)) {
+                                    if (env.image_understanding === false) {
+                                        resultStr = `${result.text}\n（当前模型未开启 image_understanding，无法查看图片内容，图片数据已忽略。）`;
+                                    } else {
+                                        tool_content = [
+                                            {type: "text", text: result.text},
+                                            {type: "image_url", image_url: {url: result.data_url}},
+                                        ];
+                                        // 落盘/前端展示用的仍是文字摘要，避免把 base64 存进会话文件
+                                        resultStr = result.text;
+                                    }
+                                } else {
+                                    resultStr = typeof result === "string" ? result : JSON.stringify(result, null, 2);
+                                }
+                            }
+                            callItem.success = true;
+                            callItem.tool_result = resultStr;
+
+                            // 其他 tool额外处理
+                            if (env.open_pick_model && toolName === "pick_model") {
+                                // 挑选模型
+                                config.model = args.model
+                                loopEnv.max_call_num = args.max_call_num ?? 1
+                            }
+                        } catch (e) {
+                            // 需要用户确认/提问：不是错误，直接向上抛，由外层落盘并结束本轮
+                            if (e instanceof AskUserPending) {
+                                // ask_user 工具是自己抛出来的（不像 permission_test 那样在外面接），
+                                // 所以这里也要把待处理消息补进本轮，否则卡片不会出现在消息流里
+                                ask_pending = true;
+                                once_messages_list.push(e.ask_msg);
+                                // 这条 tool_call 已经写在 assistant 消息里，但暂时没有结果。
+                                // 不补占位结果：让它保持「悬空」，下一轮会自动执行它并补上真正的结果。
+                                _interrupted = true;
+                                throw e;
+                            }
+                            const msg = get_error_str(e)
+                            callItem.success = false;
+                            callItem.error = msg;
+                            console.log('tool执行失败，', `${toolName}，`, config?.model, call?.function?.arguments)
+                        } finally {
+                            callItem.duration_ms = Date.now() - startTime;
+                            if (!ask_pending) {
+                                // tool 消息在这里统一生成：此刻 duration_ms 才完整，
+                                // 成功/失败共用同一段组装逻辑，不必两处各写一遍。
+                                workMessages.push({
+                                    role: "tool",
+                                    tool_call_id: call.id,
+                                    content: tool_content || tool_message_content({
+                                        success: callItem.success,
+                                        duration_ms: callItem.duration_ms,
+                                        result: callItem.success ? callItem.tool_result : undefined,
+                                        error: callItem.success ? undefined : callItem.error,
+                                    })
+                                });
+                                assistantMessage.tool_call_ends.push(callItem)
+                            }
+                        }
+                    })()
+                }))
+                if (_interrupted) {
+                    // 已经中断
+                    endOnce(_interrupted);
+                    return
+                }
+
+                // 只是发送工具调用
+                on_msg({
+                    text: "",
+                    chunk_index: globalChunkIndex,
+                    tool_call_ends: assistantMessage.tool_call_ends
+                });
+                globalChunkIndex++;
+
             }
 
-            // 只是发送工具调用
+            // while 循环自然结束：触发一次用于提示的前端消息，并幂等结束。
             on_msg({
-                text: "",
-                chunk_index: globalChunkIndex,
-                tool_call_ends: assistantMessage.tool_call_ends
+                text: "超出最大工具调用次数",
+                chunk_index: globalChunkIndex
             });
-            globalChunkIndex++;
-
-        }
-
-        // while 循环自然结束：触发一次用于提示的前端消息，并幂等结束。
-        on_msg({
-            text: "超出最大工具调用次数",
-            chunk_index: globalChunkIndex
-        });
-        // 工具循环耗尽（正常结束）：走 endOnce 收尾，向前端发送 ai_chat_end 并保存会话。
-        endOnce(_interrupted);
+            // 工具循环耗尽（正常结束）：走 endOnce 收尾，向前端发送 ai_chat_end 并保存会话。
+            endOnce(_interrupted);
         } catch (e) {
             // 等待用户确认：本轮正常收尾（已经推过 ai_chat_end 就不重复），
             // 由调用方保存会话即可，不当成错误处理。
@@ -1122,19 +1127,19 @@ const workMessages: ai_agent_message_list = [
 
 
     private async callLLSync(
-        props:{
+        props: {
             config: ai_agent_Item,
             env: ai_agent_item_dotenv,
             messages: ai_agent_message_list,
             call_data: (message: any) => void,
             error_call: (e: any) => void, // 出错抛给上层
-            abort_error_call?: (e:any) => void, // 正常收尾
+            abort_error_call?: (e: any) => void, // 正常收尾
             controller: AbortController,
-            tools:ai_agent_params_type[]
+            tools: ai_agent_params_type[]
         }
     ): Promise<{ error_code?: string; usage?: any }> {
         const tools: ai_agent_params_type[] = [...ai_tools];
-        if(props.env.open_pick_model) {
+        if (props.env.open_pick_model) {
             tools.push(pick_model_schema)
         }
         // 模型支持图片时才注册 read_image：不支持图片的模型看到这个工具会瞎调用，
@@ -1152,15 +1157,15 @@ const workMessages: ai_agent_message_list = [
         tools.push(...ai_agentService.getMcpTools());
         // 合并插件工具
         tools.push(...ai_agentService.getPluginToolSchemas());
-        if(props.tools) {
+        if (props.tools) {
             tools.push(...props.tools);
         }
-        let messages :ai_agent_message_list
-        if(props.env.open_pick_model) {
+        let messages: ai_agent_message_list
+        if (props.env.open_pick_model) {
             messages = [{
                 role: "assistant",
                 content: `当前使用的模型model，也就是你  为${props.config.model}`,
-            },...props.messages]
+            }, ...props.messages]
         } else {
             messages = props.messages
         }
@@ -1198,7 +1203,7 @@ const workMessages: ai_agent_message_list = [
                 } catch {
                     props.error_call(text);
                 }
-                return { error_code: parse_llm_error_code(text) };
+                return {error_code: parse_llm_error_code(text)};
             }
 
             const contentType = res.headers.get("content-type") || "";
@@ -1224,9 +1229,9 @@ const workMessages: ai_agent_message_list = [
                             //  OpenAI 格式
                             if (json.choices) {
                                 for (const choice of json.choices) {
-                                    props.call_data(choice.delta??choice.message);
+                                    props.call_data(choice.delta ?? choice.message);
                                 }
-                            } else if(json.error) {
+                            } else if (json.error) {
                                 // SSE 流内 error：记录错误码和文本，交由外层统一处理
                                 //（上下文超限可由外层触发压缩重试，其他错误按普通异常上报）。
                                 sse_error_text = event.data;
@@ -1273,7 +1278,7 @@ const workMessages: ai_agent_message_list = [
                     console.error("[LLM SSE] 服务端返回错误:", sse_error_text);
                     props.error_call(extract_llm_error_message(sse_error_text));
                 }
-                return sse_error_code ? { error_code: sse_error_code, usage: sse_usage } : { usage: sse_usage };
+                return sse_error_code ? {error_code: sse_error_code, usage: sse_usage} : {usage: sse_usage};
             }
 
             // --- 非 SSE 处理逻辑 ---
@@ -1283,7 +1288,7 @@ const workMessages: ai_agent_message_list = [
             return {};
 
         } catch (e: any) {
-            console.log(`llm请求报错`,e)
+            console.log(`llm请求报错`, e)
             // AbortError 视为正常中断：只标记 _interrupted，不把异常文本拼进回复内容。
             if (e?.name === "AbortError") {
                 props.abort_error_call?.(e);
@@ -1292,7 +1297,7 @@ const workMessages: ai_agent_message_list = [
             }
             // 网络层异常（含超时/连接被重置）也可能带上下文超限的错误体，
             // 异常对象的 message 里同样尝试解析一次。
-            return { error_code: parse_llm_error_code(String(e?.message ?? "")) };
+            return {error_code: parse_llm_error_code(String(e?.message ?? ""))};
         }
     }
 

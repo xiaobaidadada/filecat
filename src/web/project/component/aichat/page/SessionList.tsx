@@ -109,6 +109,10 @@ export default function SessionList({
             className: 'chat-session-meta__owner',
             title: session.owner_name
         },
+        {
+            text: session.is_mount ? t('ses_mounted') : '',
+            className: 'chat-session-meta__mount',
+        },
     ];
 
     /**

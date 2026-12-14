@@ -705,6 +705,9 @@ export class ai_agent_chat_session_meta {
 
     /** 会话属主名（仅超管「所有用户会话」视图由后端附加，普通列表无此字段） */
     owner_name?: string;
+
+    /** 会话工作目录是否位于挂载内（动态标记，不持久化） */
+    is_mount?: boolean;
 }
 
 // ============ 机器人配置 ============

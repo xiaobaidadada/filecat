@@ -71,13 +71,19 @@ export class SftpDriver implements FileDriver {
     private readonly idle_timeout = 5 * 60 * 1000;
     private idle_timer: NodeJS.Timeout | null = null;
     /** 远程根目录（连接后由 realpath 得到） */
-    private remote_root = "";
+    public remote_root = "";
 
     constructor(config: SftpConfig) {
         if (!config?.host || !config?.username) {
             throw new Error("SFTP 挂载缺少主机或用户名");
         }
         this.config = config;
+    }
+
+    /** 取远端真实根目录（确保连接已建立，realpath 才有结果） */
+    async get_remote_root(): Promise<string> {
+        await this.get_sftp();
+        return this.remote_root;
     }
 
     /** 取（必要时建立）可用连接 */

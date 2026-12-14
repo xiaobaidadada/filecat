@@ -105,6 +105,9 @@ export interface FileDriver {
      */
     readonly deep_search_types?: file_deep_search_type[];
 
+    /** 可选：取远端真实根目录绝对路径（需要连接的驱动内部自行确保连接已建立） */
+    get_remote_root?(): Promise<string>;
+
     /**
      * 可选：按文件名递归搜索（挂载点内）。
      * 只有支持服务端搜索的驱动才实现（如百度网盘），

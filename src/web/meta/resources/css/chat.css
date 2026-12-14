@@ -213,6 +213,12 @@
     background: rgba(124, 58, 237, .08);
 }
 
+/* 挂载标签：标记会话目录位于挂载内 */
+.chat-session-item .chat-session-meta > small.chat-session-meta__mount {
+    color: #0891b2;
+    background: rgba(8, 145, 178, .08);
+}
+
 /* 会话正在执行中：标题右侧的旋转 loading 小圆点 */
 /* 用 !important 固定尺寸，避免被 .chat-session-item span 的 display:block / 折叠时 width:100% 等规则覆盖导致圆点被拉伸放大 */
 .chat-session-running {

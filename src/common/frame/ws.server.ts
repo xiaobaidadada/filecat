@@ -1,6 +1,6 @@
 import WebSocket from "ws";
-import {msg, otherRouterHandlerMap, routerHandlerMap} from "./router";
-import {CmdType, protocolIsProto2, WsConnectType, WsData} from "./WsData";
+import {otherRouterHandlerMap, routerHandlerMap} from "./router";
+import {CmdType, WsConnectType, WsData} from "./WsData";
 import {RCode} from "../Result.pojo";
 import {generateRandomHash} from "../StringUtil";
 import {heart_interval, max_heart_interval} from "./constant";
@@ -86,6 +86,13 @@ export class Wss implements wss_interface{
     send(cmdType:CmdType,data:any) {
         const result = new WsData<any>(cmdType);
         result.context = data;
+        this._ws.send(result.encode());
+    }
+
+    notifyError(message:string) {
+        const result = new WsData<any>(CmdType.heart);
+        result.code = RCode.Fail
+        result.message = message;
         this._ws.send(result.encode());
     }
 
