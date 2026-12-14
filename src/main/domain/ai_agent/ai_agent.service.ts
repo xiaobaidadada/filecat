@@ -962,14 +962,8 @@ export class Ai_agentService {
             || formatAttachmentTitle(latestUserMessage?.attachments);
         const session = await aiAgentMemoryService.ensure_session(userId, session_id, sessionTitle);
         const workMessages = aiAgentMemoryService.build_context_by_session(session, incomingMessages, ai_agentService.opened_ai_config_env);
-
-        // 会话级工作目录（file_cwd_path）：作为 cwd 传给 chat_core，
-        // 让 AI 知道当前工作位置：相对路径按此目录拼接，system prompt 里也会展示它。
         const session_cwd = session.file_cwd_path || undefined;
 
-        // 会话目录落在网盘挂载内时，把挂载信息交给 chat_core：
-        // system prompt 里说明当前在网盘内，并注册驱动级的文件操作工具。
-        // 不是挂载路径时保持 undefined，一切行为与原来一致。
         let mount_prompt: MountPromptInfo;
         if (session_cwd) {
             // 复用文件页同一个入口：resolveFilePath 会把路径解析成系统路径并做权限校验

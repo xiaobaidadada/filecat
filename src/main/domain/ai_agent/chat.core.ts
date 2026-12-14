@@ -208,6 +208,8 @@ function mount_prompt_desc(mount?: MountPromptInfo): string {
                 + "它们的 cwd 必填，填对端机器上的真实绝对路径（如上面的路径），不能填本地挂载路径。",
             );
         }
+    } else if (mount.driver === "ftp") {
+        parts.push("该挂载不支持执行命令，也不要试图用本机的 exec_cmd / exec_cmd_background 去操作远端。");
     }
     return parts.join("\n");
 }
@@ -692,6 +694,12 @@ ${user_local_file_prompt}
         // 会话目录在网盘挂载内时，额外注册驱动级的文件操作工具；
         // 本地目录不注册，避免模型误用它们去操作本机文件。
         if (mount_prompt) {
+            // ssh/ftp 挂载的命令要在远端执行，本地 exec_cmd 会打到本机，直接不给模型看见
+            if (mount_prompt.driver === "sftp" || mount_prompt.driver === "ftp") {
+                finalTools = finalTools?.filter(it =>
+                    it.function.name as Ai_agentTools_type !== "exec_cmd" && it.function.name !== "exec_cmd_background"
+                );
+            }
             const names: Ai_agentTools_type[] = [...mount_tools];
             // SSH 走 command_* 会话；filecat 挂载的对端是真 shell，走独立的 filecat_command_*
             if (mount_prompt.driver === "sftp") {
