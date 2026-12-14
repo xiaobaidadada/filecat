@@ -55,8 +55,8 @@ export function TcpProxyClient(props) {
 
     const all_client_headers = [
         {title: t("序号"), maxWidth: "4rem"},
-        {title: t("port"), maxWidth: "5rem"},
-        {title: t("host"),maxWidth: "7rem"},
+        {title: t("port")},
+        {title: t("host")},
         {title: t("名称")},
         {title: t("key")},
         {title: t("在线"), maxWidth: "3.5rem"},

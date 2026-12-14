@@ -288,6 +288,8 @@ export const $stroe = {
     toolbox_ace_height: sync_atomWithStorage<number>("toolbox_ace_height", 32),
     // Studio 右侧 AI 聊天面板宽度（em）
     studio_chat_width: sync_atomWithStorage<number>("studio_chat_width", 33),
+    // Studio 左侧文件树面板宽度（em），用户拖动后记住
+    studio_nav_width: sync_atomWithStorage<number>("studio_nav_width", 16),
     // 目录 → 该目录下当前使用的 AI 会话 id。
     // 文件列表 / Studio 内嵌聊天面板都用它记忆「切回某个目录时用哪个会话」，
     // 存的是映射表（key 为目录路径），与单纯记单个会话不是一个语义。

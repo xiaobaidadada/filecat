@@ -151,7 +151,8 @@ export default function Studio(props) {
     const studioDividerRef = useRef(null);
     const studio_nav_ref = useRef(null);
     const [drag, setShellDrag] = useState(false);
-    const [nav_width, set_nav_width] = useState(16);
+    /** 左侧文件树面板宽度（em），用户拖动后记住 */
+    const [nav_width, set_nav_width] = useAtom($stroe.studio_nav_width);
     const [showPrompt, setShowPrompt] = useAtom($stroe.showPrompt);
     const [prompt_card, set_prompt_card] = useAtom($stroe.prompt_card);
     const {t} = useTranslation();
@@ -298,8 +299,11 @@ export default function Studio(props) {
         return with_tail_slash(p);
     })();
     const folder_path = (() => {
-        return `${path_dirname(target_folder_path)}/`;
+        // 顶层目录时 path_dirname 会返回 "."，得当成空串，路径前缀才是干净的
+        const dir = path_dirname(target_folder_path);
+        return dir === "." ? "" : with_tail_slash(dir);
     })();
+
 
 
     /** 权限校验：AI 聊天页与右侧面板使用同一权限 */
@@ -717,7 +721,7 @@ export default function Studio(props) {
         // @ts-ignore
         const right = 2.25 + studioDividerRef.current.offsetWidth / size;
         if (userPos <= left && userPos >= right) {
-            set_nav_width(parseFloat(userPos.toFixed(2)))
+            set_nav_width(parseFloat(userPos.toFixed(2)));
         }
     }, 32), [])
     const handlePointerDown = () => {
