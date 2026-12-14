@@ -1,3 +1,4 @@
+import {define_tool} from "../ai_agent.tools";
 /**
  * exec_cmd_background tool — 后台执行命令
  *
@@ -9,11 +10,12 @@
  * @param session_id 当前会话 ID
  */
 import { backgroundProcessManager } from "../../background_process.manager";
-import {ai_agent_params_type} from "../ai_agent.tools";
-import { get_shell_name, get_shells} from "../utils/shell/find_shell";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
 
-export const exec_cmd_background_tool = async (
+import { get_shell_name, get_shells} from "../utils/shell/find_shell";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
+
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     { cmd, cwd, shell, use_shell }: { cmd: string | string[]; cwd?: string; shell?: string; use_shell?: boolean },
 ) => {
@@ -41,7 +43,8 @@ export const exec_cmd_background_tool = async (
     );
 };
 
-export const exec_cmd_background_schema: ai_agent_params_type = {
+export const exec_cmd_background_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "exec_cmd_background",
@@ -77,4 +80,10 @@ export const exec_cmd_background_schema: ai_agent_params_type = {
             required: ["cmd","shell"],
         },
     },
-};
+},
+    fn,
+    des: {
+        get_name: () => "exe cmd bg",
+        get_params: args => ` ${args.cmd} at ${args.cwd}`,
+    },
+});

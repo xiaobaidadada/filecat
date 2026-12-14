@@ -1,8 +1,9 @@
 import {ai_agentService} from "../../ai_agent.service";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
+import {define_tool} from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
-
-export const ai_tools_search_docs = {
+export const search_docs_tool = define_tool({
+    schema: {
     type: "function",
     function: {
         name: "search_docs",
@@ -21,11 +22,15 @@ export const ai_tools_search_docs = {
             required: ["keywords"]
         }
     }
-}
-
-export const search_docs_tool = async (
+},
+    fn: async (
     ctx: Ai_agent_tool_ctx,
     { keywords }: { keywords: string[] },
 ) => {
     return ai_agentService.search_docs({keywords})
-}
+},
+    des: {
+        get_name: () => "search docs",
+        get_params: args => `keys： ${args.keywords?.join(" ")}`,
+    },
+});

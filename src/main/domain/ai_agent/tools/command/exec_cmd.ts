@@ -1,8 +1,9 @@
+import {define_tool} from "../ai_agent.tools";
 import {SystemUtil} from "../../../sys/sys.utl";
 import {register_session_cleaner} from "../session/session_cleanup";
-import {ai_agent_params_type} from "../ai_agent.tools";
+
 import { get_shell_name, get_shells} from "../utils/shell/find_shell";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
 type exec_cmd_args = {
     cmd: string | string[];
@@ -11,7 +12,18 @@ type exec_cmd_args = {
     shell?: string;
     use_shell?: boolean;
 };
-export const exec_cmd_tool = async (
+
+/** 可用 shell 的描述，例如 bash(.exe 路径)、cmd 等 */
+function shell_list_desc(): string {
+    const all = get_shells();
+    if (!all.length) {
+        return "当前系统没有探测到任何可用的 shell，只能用 use_shell=false 直接执行可执行文件";
+    }
+    return all.map((p) => p.type).join("、");
+}
+
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     { cmd, cwd, timeout, shell, use_shell }: exec_cmd_args,
 ) => {
@@ -32,16 +44,8 @@ register_session_cleaner("exec_cmd", (session_id) => {
     SystemUtil.kill_command(session_id);
 });
 
-/** 可用 shell 的描述，例如 bash(.exe 路径)、cmd 等 */
-function shell_list_desc(): string {
-    const all = get_shells();
-    if (!all.length) {
-        return "当前系统没有探测到任何可用的 shell，只能用 use_shell=false 直接执行可执行文件";
-    }
-    return all.map((p) => p.type).join("、");
-}
-
-export const exec_cmd_schema:ai_agent_params_type = {
+export const exec_cmd_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "exec_cmd",
@@ -92,4 +96,10 @@ export const exec_cmd_schema:ai_agent_params_type = {
             required: ["cmd","shell"]
         }
     }
-}
+},
+    fn,
+    des: {
+        get_name: () => "exe cmd",
+        get_params: args => ` ${args.cmd} at ${args.cwd}`,
+    },
+});

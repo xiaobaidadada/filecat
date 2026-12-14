@@ -1,3 +1,4 @@
+import {define_tool} from "../ai_agent.tools";
 /**
  * get_background_process_output tool — 获取某个后台进程的输出
  *
@@ -6,10 +7,11 @@
  */
 import { backgroundProcessManager, decode_output } from "../../background_process.manager";
 import {FileUtil} from "../../../file/FileUtil";
-import {ai_agent_params_type} from "../ai_agent.tools";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
-export const get_background_process_output_tool = async (
+
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     { pid }: { pid: number },
 ) => {
@@ -60,7 +62,8 @@ export const get_background_process_output_tool = async (
     );
 };
 
-export const get_background_process_output_schema: ai_agent_params_type = {
+export const get_background_process_output_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "get_background_process_output",
@@ -77,4 +80,10 @@ export const get_background_process_output_schema: ai_agent_params_type = {
             required: ["pid"],
         },
     },
-};
+},
+    fn,
+    des: {
+        get_name: () => "get bg output",
+        get_params: args => ` pid=${args.pid}`,
+    },
+});

@@ -1,10 +1,34 @@
-import {ai_agent_params_type} from "../../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+import {define_tool} from "../../../ai_agent.tools";
+
+
 import {commandSessionManager} from "../../../utils/command_session";
 import {register_session_cleaner} from "../../../session/session_cleanup";
 import {remote_command_support} from "./command_common";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
 
-export const command_start_schema: ai_agent_params_type = {
+// 会话结束时把还没结束的命令全部终止，避免远端留下孤儿进程
+register_session_cleaner("command_start", (session_id) => {
+    commandSessionManager.cleanup(session_id, true);
+});
+
+
+const fn = async (
+    ctx: Ai_agent_tool_ctx,
+    {command, cwd}: {command: string; cwd: string},
+) => {
+    const support = remote_command_support(ctx);
+    const channel = await support.driver.open_command!(String(command), String(cwd).trim(), ctx.token);
+    const session = commandSessionManager.create(ctx.session_id, String(command), channel);
+    return JSON.stringify({
+        session_id: session.id,
+        status: session.status,
+        command: session.command,
+        cwd: String(cwd).trim(),
+    });
+};
+
+export const command_start_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "command_start",
@@ -26,30 +50,10 @@ export const command_start_schema: ai_agent_params_type = {
             required: ["command", "cwd"],
         },
     },
-};
-
-export const command_start_tool = async (
-    ctx: Ai_agent_tool_ctx,
-    {command, cwd}: {command: string; cwd: string},
-) => {
-    if (!command || !String(command).trim()) {
-        throw new Error("command is required");
-    }
-    if (!cwd || !String(cwd).trim()) {
-        throw new Error("cwd is required");
-    }
-    const support = remote_command_support(ctx);
-    const channel = await support.driver.open_command!(String(command), String(cwd).trim(), ctx.token);
-    const session = commandSessionManager.create(ctx.session_id, String(command), channel);
-    return JSON.stringify({
-        session_id: session.id,
-        status: session.status,
-        command: session.command,
-        cwd: String(cwd).trim(),
-    });
-};
-
-// 会话结束时把还没结束的命令全部终止，避免远端留下孤儿进程
-register_session_cleaner("command_start", (session_id) => {
-    commandSessionManager.cleanup(session_id, true);
+},
+    fn,
+    des: {
+        get_name: () => "start command",
+        get_params: args => ` ${args.command}`,
+    },
 });

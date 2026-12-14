@@ -1,8 +1,21 @@
-import type {ai_agent_params_type} from "../../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
-import {remote_filecat_mount} from "./common";
+import {define_tool} from "../../../ai_agent.tools";
 
-export const filecat_command_kill_schema: ai_agent_params_type = {
+
+import {remote_filecat_mount} from "./common";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+
+
+const fn = async (
+    ctx: Ai_agent_tool_ctx,
+    {pid}: {pid: number},
+) => {
+    const {driver} = remote_filecat_mount(ctx);
+    const res = await driver.kill_background_process(ctx.token, pid);
+    return res?.message || `已关闭进程 pid=${pid}`;
+};
+
+export const filecat_command_kill_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "filecat_command_kill",
@@ -15,13 +28,10 @@ export const filecat_command_kill_schema: ai_agent_params_type = {
             required: ["pid"],
         },
     },
-};
-
-export const filecat_command_kill_tool = async (
-    ctx: Ai_agent_tool_ctx,
-    {pid}: {pid: number},
-) => {
-    const {driver} = remote_filecat_mount(ctx);
-    const res = await driver.kill_background_process(ctx.token, pid);
-    return res?.message || `已关闭进程 pid=${pid}`;
-};
+},
+    fn,
+    des: {
+        get_name: () => "kill command on filecat mount",
+        get_params: args => ` ${args.pid}`,
+    },
+});

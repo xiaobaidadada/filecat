@@ -1,8 +1,24 @@
-import {ai_agent_params_type} from "../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
-import {driver_of, resolve_mount_path} from "./common";
+import {define_tool} from "../../ai_agent.tools";
 
-export const mount_move_schema: ai_agent_params_type = {
+
+import {driver_of, resolve_mount_path} from "./common";
+import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
+
+
+const fn = async (ctx: Ai_agent_tool_ctx, {from, to}: {from: string; to: string}) => {
+    const src = resolve_mount_path(ctx, from, true);
+    const dst = resolve_mount_path(ctx, to, true);
+    if (src.resolved.match.mount.id !== dst.resolved.match.mount.id) {
+        throw new Error("from and to must be in the same mount");
+    }
+    const driver = driver_of(ctx, src.resolved, true);
+    if (!driver.caps.move) throw new Error("this mount does not support move");
+    await driver.move(src.resolved.inner_path, dst.resolved.inner_path);
+    return JSON.stringify({from, to, moved: true});
+};
+
+export const mount_move_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "mount_move",
@@ -16,16 +32,10 @@ export const mount_move_schema: ai_agent_params_type = {
             required: ["from", "to"],
         },
     },
-};
-
-export const mount_move_tool = async (ctx: Ai_agent_tool_ctx, {from, to}: {from: string; to: string}) => {
-    const src = resolve_mount_path(ctx, from, true);
-    const dst = resolve_mount_path(ctx, to, true);
-    if (src.resolved.match.mount.id !== dst.resolved.match.mount.id) {
-        throw new Error("from and to must be in the same mount");
-    }
-    const driver = driver_of(ctx, src.resolved, true);
-    if (!driver.caps.move) throw new Error("this mount does not support move");
-    await driver.move(src.resolved.inner_path, dst.resolved.inner_path);
-    return JSON.stringify({from, to, moved: true});
-};
+},
+    fn,
+    des: {
+        get_name: () => "move in mount",
+        get_params: args => ` ${args.from} -> ${args.to}`,
+    },
+});

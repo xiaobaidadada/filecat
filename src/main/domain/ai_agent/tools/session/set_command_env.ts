@@ -1,6 +1,7 @@
-import {ai_agent_params_type} from "../ai_agent.tools";
+import {define_tool} from "../ai_agent.tools";
+
 import {ai_agentService} from "../../ai_agent.service";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
 type set_command_env_args = {
     /** 要设置的变量，k-v 形式 */
@@ -13,14 +14,17 @@ type set_command_env_args = {
  * 修改当前生效供应商的命令环境变量。
  * 只作用于当前供应商，不写全局配置，避免影响其它供应商。
  */
-export const set_command_env_tool = async (
+
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     {env, replace}: set_command_env_args,
 ) => {
     return ai_agentService.set_command_env(env ?? {}, replace === true);
 }
 
-export const set_command_env_schema: ai_agent_params_type = {
+export const set_command_env_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "set_command_env",
@@ -45,4 +49,10 @@ export const set_command_env_schema: ai_agent_params_type = {
             required: ["env"],
         },
     },
-};
+},
+    fn,
+    des: {
+        get_name: () => "set command env",
+        get_params: args => Object.keys(args?.env ?? {}).join(", "),
+    },
+});

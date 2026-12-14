@@ -1,26 +1,8 @@
 import {readFile} from "fs/promises";
 import pathModule from "path";
 
-import {ai_agent_params_type} from "../ai_agent.tools";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
-
-export const read_image_schema: ai_agent_params_type = {
-    "type": "function",
-    "function": {
-        "name": "read_image",
-        "description": "把本地文件当作图片读取，让模型直接看到图片内容（可用于分析截图、界面布局、报错信息、图表等）。只要是图片格式的文件都能读，不限于常见后缀。如果文件内容本身就是 data:image/xxx;base64,... 形式的文本，也会被识别为图片。注意：只有当前模型开启了 image_understanding 才真正能看到图片。",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "path": {
-                    "type": "string",
-                    "description": "图片文件路径（也支持直接传 data:image/xxx;base64,xxx 形式的图片文本）"
-                }
-            },
-            "required": ["path"]
-        }
-    }
-}
+import {define_tool} from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
 /** data URL 形如 data:image/png;base64,xxxx */
 const data_url_re = /^data:(image\/[\w.+-]+);base64,([\s\S]+)$/;
@@ -103,7 +85,26 @@ export interface image_tool_result {
  *   1. 文件路径                   → 读文件，按内容魔数判断类型，转 base64
  *   2. data:image/...;base64, 文本 → 直接透传
  */
-export const read_image_tool = async (
+
+export const read_image_tool = define_tool({
+schema: {
+    "type": "function",
+    "function": {
+        "name": "read_image",
+        "description": "把本地文件当作图片读取，让模型直接看到图片内容（可用于分析截图、界面布局、报错信息、图表等）。只要是图片格式的文件都能读，不限于常见后缀。如果文件内容本身就是 data:image/xxx;base64,... 形式的文本，也会被识别为图片。注意：只有当前模型开启了 image_understanding 才真正能看到图片。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "图片文件路径（也支持直接传 data:image/xxx;base64,xxx 形式的图片文本）"
+                }
+            },
+            "required": ["path"]
+        }
+    }
+    },
+    fn: async (
     ctx: Ai_agent_tool_ctx,
     { path }: { path: string },
 ): Promise<image_tool_result | string> => {
@@ -144,7 +145,12 @@ export const read_image_tool = async (
         path: input,
         size: buffer.length,
     };
-}
+},
+    des: {
+        get_name: () => "read image",
+        get_params: args => ` ${String(args.path ?? "").slice(0, 60)}`,
+    },
+});
 
 /** 判断一个工具返回值是否是图片结果 */
 export function is_image_tool_result(v: any): v is image_tool_result {

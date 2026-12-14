@@ -1,3 +1,4 @@
+import {define_tool} from "../ai_agent.tools";
 /**
  * list_background_processes tool — 获取所有后台进程列表
  *
@@ -5,10 +6,11 @@
  * @param session_id 当前会话 ID（从 callTool 透传）
  */
 import { backgroundProcessManager } from "../../background_process.manager";
-import {ai_agent_params_type} from "../ai_agent.tools";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
-export const list_background_processes_tool = async (
+
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     _args: Record<string, never>,
 ) => {
@@ -45,7 +47,8 @@ export const list_background_processes_tool = async (
     );
 };
 
-export const list_background_processes_schema: ai_agent_params_type = {
+export const list_background_processes_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "list_background_processes",
@@ -58,4 +61,10 @@ export const list_background_processes_schema: ai_agent_params_type = {
             required: [],
         },
     },
-};
+},
+    fn,
+    des: {
+        get_name: () => "list bg proc",
+        get_params: () => "",
+    },
+});

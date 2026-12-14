@@ -1,4 +1,6 @@
-import {ai_agent_params_type} from "../ai_agent.tools";
+import {define_tool} from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx, ai_agent_params_type} from "../ai_agent.tools";
+import {settingService} from "../../../setting/setting.service";
 
 /**
  * "更新 LLM 编辑提示词"工具。
@@ -8,11 +10,8 @@ import {ai_agent_params_type} from "../ai_agent.tools";
  *   会在当前对话中向 LLM 注册本工具。
  * - LLM 在对话中可以对当前会话内容进行总结，通过调用本工具把总结结果写入
  *   所选系统提示词列表项的 `llm_prompt` 字段（全局保存），供之后的新会话沿用。
- * - 该工具的执行逻辑在 chat.core.ts 的 chat() 方法内部处理（因为需要定位到
- *   用户当前所选的具体系统提示词列表项），本文件只负责生成注册给 LLM 的 schema。
- *
- * 用户在设置页填写的"编辑规则"（llm_prompt_tip）会通过 llmPromptTip 参数传入，
- * 注入到工具的 description 与参数说明中，例如限制总结的 token 数量等。
+ * - 用户在设置页填写的"编辑规则"（llm_prompt_tip）会通过 ctx.llm_prompt_tip 传入，
+ *   注入到工具的 description 与参数说明中，例如限制总结的 token 数量等。
  */
 
 /**
@@ -50,3 +49,30 @@ export function create_update_llm_prompt_schema(llmPromptTip?: string): ai_agent
         }
     };
 }
+
+/** 该工具的 schema 依赖用户配置的编辑规则，需按上下文生成 */
+export const update_llm_prompt_tool = define_tool({
+    schema: create_update_llm_prompt_schema(),
+    fn: (ctx: Ai_agent_tool_ctx, args: any) => {
+        const index = ctx.llm_prompt_index;
+        const content = (args?.content ?? "").trim();
+        if (!content) {
+            return "❌ 更新失败：content 不能为空。请把总结后的提示词内容传入 content 参数。";
+        }
+        const prompts = settingService.ai_system_prompts_get();
+        if (index < 0 || index >= prompts.length) {
+            return `❌ 更新失败：系统提示词下标 ${index} 越界（当前共 ${prompts.length} 项）。`;
+        }
+        prompts[index].llm_prompt = content;
+        try {
+            settingService.ai_system_prompts_save(prompts);
+        } catch (e: any) {
+            return `❌ 更新失败：保存系统提示词时出错：${e?.message ?? e}`;
+        }
+        return `✅ 已成功更新所选系统提示词的"LLM编辑提示词"内容（将供之后的新会话沿用）。\n更新后的内容如下：\n\n${content}\n\n${args?.note ? `\n[备注] ${args.note}` : ""}`;
+    },
+    des: {
+        get_name: () => "update llm prompt",
+        get_params: args => args?.content ? `更新提示词：${(args.content || "").slice(0, 50)}...` : "",
+    },
+});

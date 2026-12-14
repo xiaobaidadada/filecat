@@ -1,13 +1,16 @@
+import {define_tool} from "../ai_agent.tools";
 import fg from "fast-glob";
 import {readFile} from "fs/promises";
 import {spawnSync} from "child_process";
 import {FileUtil} from "../../../file/FileUtil";
 import {get_rg_path} from "../../../file/ripgrep";
-import {ai_agent_params_type} from "../ai_agent.tools";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
+
 
 const RG_PATH = get_rg_path();
-export const search_in_files_tool = async (
+
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     {
         pattern,
@@ -157,7 +160,8 @@ export const search_in_files_tool = async (
     }, null, 2);
 };
 
-export const search_in_files_schema: ai_agent_params_type = {
+export const search_in_files_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "search_in_files",
@@ -179,4 +183,10 @@ export const search_in_files_schema: ai_agent_params_type = {
             required: ["pattern", "path"]
         }
     }
-};
+},
+    fn,
+    des: {
+        get_name: () => "search in file",
+        get_params: args => `path： ${args.path} pattern ${args.pattern}`,
+    },
+});

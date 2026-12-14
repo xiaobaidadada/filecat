@@ -1,3 +1,4 @@
+import {define_tool} from "../ai_agent.tools";
 /**
  * ask_user tool — AI 主动向用户提问
  *
@@ -5,8 +6,9 @@
  * 用户在卡片上填写后重新发起一轮，chat() 检测到悬空的 tool_call 会重新调用本工具，
  * 这次带上用户的答案直接返回结果 —— 对模型来说就是一次普通的工具调用。
  */
-import {Ai_agent_tool_ctx, ai_agent_params_type} from "../ai_agent.tools";
+
 import {AskUserPending} from "../../ask_user.pending";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
 /**
  * AI 主动向用户提问。
@@ -18,7 +20,9 @@ import {AskUserPending} from "../../ask_user.pending";
  *
  * 工具本身不接答案：答案由 chat() 在恢复悬空调用时读回来，通过 ctx.ask_answer 传入。
  */
-export const ask_user_tool = async (
+
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     args: {
         title?: string;
@@ -53,7 +57,8 @@ export const ask_user_tool = async (
     });
 };
 
-export const ask_user_schema: ai_agent_params_type = {
+export const ask_user_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "ask_user",
@@ -116,4 +121,10 @@ export const ask_user_schema: ai_agent_params_type = {
             required: ["title", "fields"],
         },
     },
-};
+},
+    fn,
+    des: {
+        get_name: () => "ask user",
+        get_params: args => ` ${args.title ?? ""}`,
+    },
+});

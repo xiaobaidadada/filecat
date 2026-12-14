@@ -1,12 +1,15 @@
+import {define_tool} from "../ai_agent.tools";
 /** 关闭当前会话指定后台进程（含子进程），使用 node-process-watcher 递归杀进程树 */
 import { backgroundProcessManager } from "../../background_process.manager";
 // import { getProcessAddon } from "../../../bin/bin";
 import {SystemUtil} from "../../../sys/sys.utl";
-import {ai_agent_params_type, ai_tools} from "../ai_agent.tools";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
+
+
 // const kill_proc = getProcessAddon();
 
-export const kill_background_processes_tool = async (
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     args: { pid: number },
 ) => {
@@ -35,7 +38,8 @@ export const kill_background_processes_tool = async (
     }
 };
 
-export const kill_background_processes_schema: ai_agent_params_type = {
+export const kill_background_processes_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "kill_background_processes",
@@ -52,6 +56,10 @@ export const kill_background_processes_schema: ai_agent_params_type = {
             required: ["pid"],
         },
     },
-};
-
-
+},
+    fn,
+    des: {
+        get_name: () => "kill background processes",
+        get_params: args => args?.pid,
+    },
+});

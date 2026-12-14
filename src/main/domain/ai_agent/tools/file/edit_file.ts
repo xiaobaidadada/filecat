@@ -1,8 +1,9 @@
+import {define_tool} from "../ai_agent.tools";
 import { readFile, writeFile } from "fs/promises";
-import { ai_agent_params_type } from "../ai_agent.tools";
+
 import { detect_eol, normalize_line_endings, restore_line_endings } from "../utils/file_read_core";
 import { enqueue_file_task } from "../utils/file_queue";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
 /**
  * 生成简单的行级 diff，让模型确认这次改了什么。
@@ -15,25 +16,8 @@ function build_diff(old_string: string, new_string: string): string {
     return lines.join('\n');
 }
 
-export const edit_schema: ai_agent_params_type = {
-    type: "function",
-    function: {
-        name: "edit_file",
-        description: "编辑文件，用 oldString 精确匹配文件中唯一的片段并替换成 newString。oldString 必须与文件内容完全一致（含缩进、空行、引号），建议先 read_file 拿到原文后照抄。匹配不到或出现多次都会失败。只支持 UTF-8 编码。",
-        parameters: {
-            type: "object",
-            properties: {
-                path: { type: "string", description: "文件的绝对路径" },
-                oldString: { type: "string", description: "需要被替换的旧代码段，必须与文件内容逐字符一致（含准确缩进）" },
-                newString: { type: "string", description: "替换后的新代码段" },
-                replaceAll: { type: "boolean", description: "是否替换所有匹配项" }
-            },
-            required: ["path", "oldString", "newString"]
-        }
-    }
-};
 
-export const edit_file_tool = async (
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     { path, oldString, newString, replaceAll = false }: {
         path: string;
@@ -84,3 +68,28 @@ export const edit_file_tool = async (
         }
     });
 };
+
+export const edit_file_tool = define_tool({
+schema: {
+    type: "function",
+    function: {
+        name: "edit_file",
+        description: "编辑文件，用 oldString 精确匹配文件中唯一的片段并替换成 newString。oldString 必须与文件内容完全一致（含缩进、空行、引号），建议先 read_file 拿到原文后照抄。匹配不到或出现多次都会失败。只支持 UTF-8 编码。",
+        parameters: {
+            type: "object",
+            properties: {
+                path: { type: "string", description: "文件的绝对路径" },
+                oldString: { type: "string", description: "需要被替换的旧代码段，必须与文件内容逐字符一致（含准确缩进）" },
+                newString: { type: "string", description: "替换后的新代码段" },
+                replaceAll: { type: "boolean", description: "是否替换所有匹配项" }
+            },
+            required: ["path", "oldString", "newString"]
+        }
+    }
+},
+    fn,
+    des: {
+        get_name: () => "edit file",
+        get_params: args => ` ${args.path} `,
+    },
+});

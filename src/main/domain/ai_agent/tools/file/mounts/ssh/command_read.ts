@@ -1,8 +1,33 @@
-import {ai_agent_params_type} from "../../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
-import {commandSessionManager} from "../../../utils/command_session";
+import {define_tool} from "../../../ai_agent.tools";
 
-export const command_read_schema: ai_agent_params_type = {
+
+import {commandSessionManager} from "../../../utils/command_session";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+
+
+const fn = async (
+    ctx: Ai_agent_tool_ctx,
+    {session_id, wait_timeout, max_bytes}: {session_id: string; wait_timeout?: number; max_bytes?: number},
+) => {
+    const session = commandSessionManager.get(ctx.session_id, session_id);
+    if (!session) {
+        throw new Error(`session not found: ${session_id}`);
+    }
+    const wait = Math.min(Math.max(Number(wait_timeout) || 3000, 0), 30000);
+    const limit = Math.min(Math.max(Number(max_bytes) || 16384, 1024), 1024 * 1024);
+    const out = await session.read(wait, limit);
+    return JSON.stringify({
+        session_id: session.id,
+        status: session.status,
+        exit_code: session.exit_code,
+        stdout: out.stdout,
+        stderr: out.stderr,
+        dropped_bytes: out.dropped,
+    });
+};
+
+export const command_read_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "command_read",
@@ -27,25 +52,10 @@ export const command_read_schema: ai_agent_params_type = {
             required: ["session_id"],
         },
     },
-};
-
-export const command_read_tool = async (
-    ctx: Ai_agent_tool_ctx,
-    {session_id, wait_timeout, max_bytes}: {session_id: string; wait_timeout?: number; max_bytes?: number},
-) => {
-    const session = commandSessionManager.get(ctx.session_id, session_id);
-    if (!session) {
-        throw new Error(`session not found: ${session_id}`);
-    }
-    const wait = Math.min(Math.max(Number(wait_timeout) || 3000, 0), 30000);
-    const limit = Math.min(Math.max(Number(max_bytes) || 16384, 1024), 1024 * 1024);
-    const out = await session.read(wait, limit);
-    return JSON.stringify({
-        session_id: session.id,
-        status: session.status,
-        exit_code: session.exit_code,
-        stdout: out.stdout,
-        stderr: out.stderr,
-        dropped_bytes: out.dropped,
-    });
-};
+},
+    fn,
+    des: {
+        get_name: () => "read command output",
+        get_params: args => ` ${args.session_id}`,
+    },
+});

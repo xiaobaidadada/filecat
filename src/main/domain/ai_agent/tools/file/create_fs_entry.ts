@@ -1,42 +1,12 @@
+import {define_tool} from "../ai_agent.tools";
 import {mkdir, writeFile} from "fs/promises";
 import pathLib from "path"; // 导入 path 模块
-import {ai_agent_params_type} from "../ai_agent.tools";
+
 import {enqueue_file_task} from "../utils/file_queue";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
-
-export const create_fs_entry_schema: ai_agent_params_type = {
-    type: "function",
-    function: {
-        name: "create_fs_entry",
-        description: "创建文件或目录，支持初始化文件内容和递归创建目录",
-        parameters: {
-            type: "object",
-            properties: {
-                path: {
-                    type: "string",
-                    description: "绝对路径的文件或目录"
-                },
-                type: {
-                    type: "string",
-                    enum: ["file", "dir"],
-                    description: "创建类型：file=文件，dir=目录"
-                },
-                content: {
-                    type: "string",
-                    description: "文件初始内容，仅在 type=file 时生效"
-                },
-                recursive: {
-                    type: "boolean",
-                    description: "是否递归创建目录，仅在 type=dir 时生效，默认 true"
-                }
-            },
-            required: ["path", "type"]
-        }
-    }
-}
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
 
-export const create_fs_entry_tool = async (
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     {
         path,
@@ -85,3 +55,42 @@ export const create_fs_entry_tool = async (
         throw new Error("invalid type: must be file or dir");
     });
 }
+
+
+export const create_fs_entry_tool = define_tool({
+schema: {
+    type: "function",
+    function: {
+        name: "create_fs_entry",
+        description: "创建文件或目录，支持初始化文件内容和递归创建目录",
+        parameters: {
+            type: "object",
+            properties: {
+                path: {
+                    type: "string",
+                    description: "绝对路径的文件或目录"
+                },
+                type: {
+                    type: "string",
+                    enum: ["file", "dir"],
+                    description: "创建类型：file=文件，dir=目录"
+                },
+                content: {
+                    type: "string",
+                    description: "文件初始内容，仅在 type=file 时生效"
+                },
+                recursive: {
+                    type: "boolean",
+                    description: "是否递归创建目录，仅在 type=dir 时生效，默认 true"
+                }
+            },
+            required: ["path", "type"]
+        }
+    }
+},
+    fn,
+    des: {
+        get_name: () => "create file",
+        get_params: args => `path： ${args.path}`,
+    },
+});

@@ -1,4 +1,4 @@
-import {Ai_agentTools_type} from "../ai_agent.tools";
+import type {Ai_agentTools_type} from "../tool_registry";
 
 /**
  * 工具会话清理登记表。

@@ -4,14 +4,12 @@ import {settingService} from "../setting/setting.service";
 import os from "os";
 import {ai_agentService} from "./ai_agent.service";
 import {llmPostStream} from "./llm_request";
-import {UserAuth, UserData} from "../../../common/req/user.req";
+import {UserData} from "../../../common/req/user.req";
 import {shellServiceImpl} from "../shell/shell.service";
 import {exec_type} from "pty-shell";
 import * as path from "path";
 import {get_error_str, StringUtil} from "../../../common/StringUtil";
 import {createParser} from 'eventsource-parser';
-import {ai_tools_search_docs} from "./tools/doc/search_docs"; // 引入库
-import {set_command_env_schema} from "./tools/session/set_command_env";
 import {CmdType, WsData} from "../../../common/frame/WsData";
 import {WsUtil} from "../../../common/frame/ws.server";
 import {
@@ -27,21 +25,15 @@ import {
 } from "../../../common/req/filecat.ai.pojo";
 import {wss_interface} from "../../../common/frame/type";
 import {FileUtil} from "../file/FileUtil";
-import {pick_model_schema} from "./tools/session/pick_next_model";
 import {backgroundProcessManager} from "./background_process.manager";
 import {AskUserPending} from "./ask_user.pending";
-import {create_update_llm_prompt_schema} from "./tools/session/update_llm_prompt";
-import {is_image_tool_result, read_image_schema} from "./tools/file/read_image";
+import {is_image_tool_result} from "./tools/file/read_image";
+import {build_tools} from "./tools/tool_env";
+import {run_tool_guard} from "./tool_guard";
 import {aiAgentMemoryService} from "./ai_agent.memory";
 import {cleanup_session} from "./tools/session/session_cleanup";
 import {
-    Ai_agentTools,
-    Ai_agentTools_type,
     ai_agent_params_type,
-    ai_tools,
-    mount_filecat_tools,
-    mount_ssh_tools,
-    mount_tools
 } from "./tools/ai_agent.tools";
 
 /** on_msg 回调的参数结构：支持分块序号、消息类型等，让前端可以分多个独立气泡渲染 */
@@ -314,158 +306,31 @@ const CONTEXT_LENGTH_EXCEEDED = "context_length_exceeded";
 export class ChatCore {
 
     /**
-     * 命令执行前向用户确认。
+     * 执行本机命令前向用户确认。
      *
-     * 返回三种结果：
-     *  - 'allow'：直接允许（免确认配置 / 无 wss 连接 / 会话已开自动允许），命令立即执行
-     *  - 'pending'：需要用户确认。此时把一条 ask_user 消息写进本轮消息列表，本轮到此结束
-     *               （_interrupted = true）。用户下次确认后，命令会作为新一轮重新发起。
-     *
-     * 注意：这里不做任何等待、不存内存状态 —— 确认结果完全靠持久化的消息传递，
-     * 所以重启、刷新之后依然可以继续确认。
-     *
-     * @param session_id 当前会话 ID（用于判断该会话是否开启了命令免确认）
+     * 需要确认时抛 AskUserPending，本轮到此结束，用户确认后下一轮自动补上执行结果。
      */
-    private async waitForCmdConfirm(user_id: string, cmd: string, wss?: wss_interface, session_id?: string): Promise<'allow' | 'pending'> {
-        // 如果 dotenv 配置了直接执行，或者没有 wss 连接，跳过确认
-        if (ai_agentService.opened_ai_config_env?.allow_exec_cmd_directly || wss == null) {
-            return 'allow';
-        }
-
+    private async confirm_cmd(user_id: string, cmd: string, wss?: wss_interface, session_id?: string, tool_call_id?: string): Promise<void> {
+        // dotenv 配置了直接执行，或者没有 wss 连接，跳过确认
+        if (ai_agentService.opened_ai_config_env?.allow_exec_cmd_directly || wss == null) return;
         if (session_id) {
             const session = await aiAgentMemoryService.get_session(user_id, session_id);
-            // 该会话开启了“命令免确认”（cmd_auto_allow），直接允许
-            if (session?.cmd_auto_allow) {
-                return 'allow';
-            }
+            if (session?.cmd_auto_allow) return;
         }
-
-        return 'pending';
-    }
-
-    // 检测权限 补充参数
-    private async permission_test(user_id: string, user: UserData, toolName: string, args: any, cwd: string, token?: string, wss?: wss_interface, session_id?: string, on_msg?: (m: any) => void, tool_call_id?: string) {
-        switch (toolName) {
-            case "exec_cmd_background":
-            case "exec_cmd": {
-                args.cwd = args.cwd || cwd || process.cwd()// 默认这个就是允许的 工作目录 一次性的不会变得
-                // 不对命令做用户设置的命令检测了，因为ai执行的不仅仅是命令而是一个bash脚本，暂时无法高质量的有效限制脚本使用的所有风险语
-                // 执行命令前需要用户确认
-                // todo 未来添加对bash pwsh cmd 的语法树解析 目前没有好用的开源库以后应该会有
-                const confirm = await this.waitForCmdConfirm(user_id, args.cmd, wss, session_id);
-                if (confirm === 'pending') {
-                    // 暂停：这条 tool_call 已经发在 assistant 消息里，暂时不给结果。
-                    // 落盘后用户确认，下一轮会检测到这个悬空的 tool_call 并真正执行它。
-                    throw new AskUserPending({
-                        role: "assistant",
-                        message_type: "ask_user",
-                        content: "",
-                        _interrupted: true,
-                        ask_user: {
-                            ask_id: `confirm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-                            kind: "confirm_cmd",
-                            cmd: args.cmd,
-                            title: "",
-                            fields: [],
-                            confirmed: false,
-                        },
-                    }, tool_call_id ? [tool_call_id] : []);
-                }
-                break;
-            }
-
-            case "list_files":
-            case "read_file":
-            case "read_image":
-            case "search_in_files":
-                if (cwd != null && !path.isAbsolute(args.path)) {
-                    args.path = path.join(cwd, args.path);
-                }
-                // read_image 支持直接传 data url 文本，那种情况不是路径，无需校验
-                if (toolName !== "read_image" || !String(args.path ?? "").startsWith("data:")) {
-                    userService.check_user_path_by_user_id(user_id, args.path);
-                }
-                break;
-
-            case "edit_file":
-            case "create_fs_entry":
-            case "rename_file":
-                if (cwd != null && !path.isAbsolute(args.path)) {
-                    args.path = path.join(cwd, args.path);
-                }
-                userService.check_user_path_by_user_id(user_id, args.path);
-                if (toolName === "rename_file") {
-                    userService.check_user_auth_by_user_id(
-                        user_id,
-                        UserAuth.filecat_file_delete_cut_rename,
-                        {
-                            auto_throw: true,
-                            root_check: true
-                        }
-                    );
-                } else {
-                    userService.check_user_auth_by_user_id(
-                        user_id,
-                        UserAuth.filecat_file_context_update_upload_created_copy_decompression,
-                        {
-                            auto_throw: true,
-                            root_check: true
-                        }
-                    );
-                }
-                break;
-
-            // 网盘挂载工具自己用 userService.check_user_path 校验，这里不重复
-            case "mount_list_dir":
-            case "mount_read_file":
-            case "mount_write_file":
-            case "mount_mkdir":
-            case "mount_remove":
-            case "mount_move":
-            case "mount_copy":
-            case "command_start":
-            case "command_read":
-            case "command_write":
-            case "command_stop":
-                break;
-        }
-
-    }
-
-
-    /**
-     * 处理 "update_llm_prompt" 工具调用。
-     * LLM 对当前会话进行总结后，调用本工具把总结内容写入所选的系统提示词列表项的
-     * `llm_prompt` 字段（全局保存），并供之后的新会话沿用。
-     *
-     * 通过数组下标 index 来定位并更新列表项：
-     * 每次调用都重新读取系统提示词数组，再按下标定位更新并保存，
-     * 避免持有过期的对象引用，也更符合全局设置"按位置更新"的管理方式。
-     *
-     * @param index 系统提示词列表项的数组下标
-     * @param args 工具参数 { content, note }
-     * @returns { ok: 是否成功; message: 展示给 LLM 的提示信息 }
-     */
-    private handleUpdateLlmPrompt(index: number, args: any): { ok: boolean; message: string } {
-        const content = (args?.content ?? "").trim();
-        if (!content) {
-            return {ok: false, message: "❌ 更新失败：content 不能为空。请把总结后的提示词内容传入 content 参数。"};
-        }
-        // 每次都重新读取系统提示词数组，按下标定位要更新的列表项
-        const prompts = settingService.ai_system_prompts_get();
-        if (index < 0 || index >= prompts.length) {
-            return {ok: false, message: `❌ 更新失败：系统提示词下标 ${index} 越界（当前共 ${prompts.length} 项）。`};
-        }
-        // 通过下标更新对应列表项的 llm_prompt 内容
-        prompts[index].llm_prompt = content;
-        // 保存到全局设置
-        try {
-            settingService.ai_system_prompts_save(prompts);
-        } catch (e: any) {
-            return {ok: false, message: `❌ 更新失败：保存系统提示词时出错：${e?.message ?? e}`};
-        }
-        const message = `✅ 已成功更新所选系统提示词的"LLM编辑提示词"内容（将供之后的新会话沿用）。\n更新后的内容如下：\n\n${content}\n\n${args?.note ? `\n[备注] ${args.note}` : ""}`;
-        return {ok: true, message};
+        throw new AskUserPending({
+            role: "assistant",
+            message_type: "ask_user",
+            content: "",
+            _interrupted: true,
+            ask_user: {
+                ask_id: `confirm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                kind: "confirm_cmd",
+                cmd,
+                title: "",
+                fields: [],
+                confirmed: false,
+            },
+        }, tool_call_id ? [tool_call_id] : []);
     }
 
     /**
@@ -684,33 +549,17 @@ ${user_local_file_prompt}
         ];
 
 
-        // 如果用户选择的系统提示词开启了 LLM 编辑开关（llm_prompt_enable），
-        // 则向 LLM 注册"编辑当前会话提示词"工具，允许其总结会话并写回系统提示词列表项的 llm_prompt。
-        let finalTools = tools;
-        if (enableLlmEditPrompt) {
-            const updatePromptSchema = create_update_llm_prompt_schema(editPromptTip);
-            finalTools = finalTools ? [...finalTools, updatePromptSchema] : [updatePromptSchema];
-        }
-        // 会话目录在网盘挂载内时，额外注册驱动级的文件操作工具；
-        // 本地目录不注册，避免模型误用它们去操作本机文件。
-        if (mount_info) {
-            // ssh/ftp 挂载的命令要在远端执行，本地 exec_cmd 会打到本机，直接不给模型看见
-            if (mount_info.driver === "sftp" || mount_info.driver === "ftp") {
-                finalTools = finalTools?.filter(it =>
-                    it.function.name as Ai_agentTools_type !== "exec_cmd" && it.function.name !== "exec_cmd_background"
-                );
-            }
-            const names: Ai_agentTools_type[] = [...mount_tools];
-            // SSH 走 command_* 会话；filecat 挂载的对端是真 shell，走独立的 filecat_command_*
-            if (mount_info.driver === "sftp") {
-                names.push(...mount_ssh_tools);
-            } else if (mount_info.driver === "tcp_proxy") {
-                names.push(...mount_filecat_tools);
-            }
-            // 通用挂载工具
-            const mountSchemas = names.map(name => Ai_agentTools[name].schema);
-            finalTools = finalTools ? [...finalTools, ...mountSchemas] : [...mountSchemas];
-        }
+        // 本次对话可用工具统一由 build_tools 按运行环境计算：
+        // 全局开关（模型能力 / 知识库 / 环境变量）、挂载驱动决定的文件工具与远端命令工具。
+        const finalTools = build_tools({
+            open_pick_model: !!env.open_pick_model,
+            image_understanding: env.image_understanding,
+            docs_enabled: ai_agentService.docs_switch_get(),
+            command_env_tool: !!env.command_env_tool,
+            mount_driver: mount_info?.driver,
+            llm_edit_prompt: enableLlmEditPrompt,
+            llm_prompt_tip: editPromptTip,
+        });
 
         const loopEnv = {
             toolLoop: env.tool_call_max,
@@ -1029,32 +878,27 @@ ${user_local_file_prompt}
                                 chunk_index: globalChunkIndex,
                                 notice: true
                             });
-                            // 需要用户确认时抛 AskUserPending，本轮由外层结束
-                            await this.permission_test(user_id, user, toolName, args, cwd, token, options.wss, session_id, on_msg, call.id);
+                            // 工具的入参归一、权限校验、命令确认都由工具自己的 guard 声明（见 tools/tool_guard.ts）
+                            await run_tool_guard(toolName, {user_id, user, token, cwd, args, session_id, tool_call_id: call.id, wss: options.wss},
+                                cmd => this.confirm_cmd(user_id, cmd, options.wss, session_id, call.id));
 
-                            if (enableLlmEditPrompt && matchedPromptIndex >= 0 && toolName === "update_llm_prompt") {
-                                // 由 chat.core 内部处理：LLM 总结会话内容，通过下标写回系统提示词列表项的 llm_prompt
-                                // 更新后已全局保存，下一次对话会通过 resolveSystemPromptConfig 读取到最新内容，
-                                // 因此无需在本轮实时刷新注入的提示词。
-                                const updateResult = this.handleUpdateLlmPrompt(matchedPromptIndex, args);
-                                resultStr = updateResult.message;
-                            } else {
-                                result = await ai_agentService.callTool(toolName, args, user_id, session_id, options.wss, controller, env.command_env, cwd, options.token);
-                                // 图片类结果：模型支持图片时以 OpenAI 多模态格式（image_url）带给模型，                            // 让模型真正"看到"图；不支持时退化为纯文本说明。
-                                if (is_image_tool_result(result)) {
-                                    if (env.image_understanding === false) {
-                                        resultStr = `${result.text}\n（当前模型未开启 image_understanding，无法查看图片内容，图片数据已忽略。）`;
-                                    } else {
-                                        tool_content = [
-                                            {type: "text", text: result.text},
-                                            {type: "image_url", image_url: {url: result.data_url}},
-                                        ];
-                                        // 落盘/前端展示用的仍是文字摘要，避免把 base64 存进会话文件
-                                        resultStr = result.text;
-                                    }
+                            // update_llm_prompt 需要知道所选系统提示词的下标，随 ctx 一起传下去
+                            result = await ai_agentService.callTool(toolName, args, user_id, session_id, options.wss, controller, env.command_env, cwd, options.token, matchedPromptIndex);
+                            // 图片类结果：模型支持图片时以 OpenAI 多模态格式（image_url）带给模型，
+                            // 让模型真正"看到"图；不支持时退化为纯文本说明。
+                            if (is_image_tool_result(result)) {
+                                if (env.image_understanding === false) {
+                                    resultStr = `${result.text}\n（当前模型未开启 image_understanding，无法查看图片内容，图片数据已忽略。）`;
                                 } else {
-                                    resultStr = typeof result === "string" ? result : JSON.stringify(result, null, 2);
+                                    tool_content = [
+                                        {type: "text", text: result.text},
+                                        {type: "image_url", image_url: {url: result.data_url}},
+                                    ];
+                                    // 落盘/前端展示用的仍是文字摘要，避免把 base64 存进会话文件
+                                    resultStr = result.text;
                                 }
+                            } else {
+                                resultStr = typeof result === "string" ? result : JSON.stringify(result, null, 2);
                             }
                             callItem.success = true;
                             callItem.tool_result = resultStr;
@@ -1068,7 +912,7 @@ ${user_local_file_prompt}
                         } catch (e) {
                             // 需要用户确认/提问：不是错误，直接向上抛，由外层落盘并结束本轮
                             if (e instanceof AskUserPending) {
-                                // ask_user 工具是自己抛出来的（不像 permission_test 那样在外面接），
+                                // ask_user 工具是自己抛出来的，
                                 // 所以这里也要把待处理消息补进本轮，否则卡片不会出现在消息流里
                                 ask_pending = true;
                                 once_messages_list.push(e.ask_msg);
@@ -1152,28 +996,8 @@ ${user_local_file_prompt}
             tools: ai_agent_params_type[]
         }
     ): Promise<{ error_code?: string; usage?: any }> {
-        const tools: ai_agent_params_type[] = [...ai_tools];
-        if (props.env.open_pick_model) {
-            tools.push(pick_model_schema)
-        }
-        // 模型支持图片时才注册 read_image：不支持图片的模型看到这个工具会瞎调用，
-        // 调用后又拿不到图片（只会得到一句文字说明），反而浪费一轮对话。
-        if (props.env.image_understanding !== false) {
-            tools.push(read_image_schema);
-        }
-        if (ai_agentService.docs_switch_get()) {
-            tools.push(ai_tools_search_docs);
-        }
-        // 开启 command_env_tool 后，AI 才能自己改命令环境变量
-        if (props.env.command_env_tool) {
-            tools.push(set_command_env_schema);
-        }
-        tools.push(...ai_agentService.getMcpTools());
-        // 合并插件工具
-        tools.push(...ai_agentService.getPluginToolSchemas());
-        if (props.tools) {
-            tools.push(...props.tools);
-        }
+        // 本轮的最终工具列表已在上面由 build_tools 算好，这里只合并 MCP / 插件工具
+        const tools: ai_agent_params_type[] = [...(props.tools ?? []), ...ai_agentService.getMcpTools(), ...ai_agentService.getPluginToolSchemas()];
         let messages: ai_agent_message_list
         if (props.env.open_pick_model) {
             messages = [{

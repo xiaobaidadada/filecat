@@ -1,10 +1,11 @@
+import {define_tool} from "../ai_agent.tools";
 import {CommonUtil} from "../../../../../common/common.util";
 import {register_session_cleaner} from "./session_cleanup";
-import {ai_agent_params_type} from "../ai_agent.tools";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
 
-export const sleep_tool = async (
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     { sleep_length }: { sleep_length: number },
 ) => {
@@ -15,7 +16,8 @@ export const sleep_tool = async (
 // 会话结束时释放这个会话里还在 sleep 的定时器
 register_session_cleaner("sleep", (session_id) => CommonUtil.sleep_delete_by_id(session_id));
 
-export const sleep_schema:ai_agent_params_type = {
+export const sleep_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "sleep",
@@ -31,4 +33,10 @@ export const sleep_schema:ai_agent_params_type = {
             required: ["sleep_length"]
         }
     }
-}
+},
+    fn,
+    des: {
+        get_name: () => "sleep",
+        get_params: args => `sleep length： ${args.sleep_length}`,
+    },
+});

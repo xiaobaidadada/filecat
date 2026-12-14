@@ -1,8 +1,24 @@
-import type {ai_agent_params_type} from "../../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
-import {remote_filecat_mount} from "./common";
+import {define_tool} from "../../../ai_agent.tools";
 
-export const filecat_command_bg_schema: ai_agent_params_type = {
+
+import {remote_filecat_mount} from "./common";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+
+
+const fn = async (
+    ctx: Ai_agent_tool_ctx,
+    {command, cwd}: {command: string; cwd: string},
+) => {
+    const {driver} = remote_filecat_mount(ctx);
+    const info = await driver.exec_command_background(cwd, String(command), ctx.token, {
+        session_id: ctx.session_id,
+        extra_env: ctx.command_env,
+    });
+    return JSON.stringify(info, null, 2);
+};
+
+export const filecat_command_bg_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "filecat_command_bg",
@@ -22,22 +38,10 @@ export const filecat_command_bg_schema: ai_agent_params_type = {
             required: ["command", "cwd"],
         },
     },
-};
-
-export const filecat_command_bg_tool = async (
-    ctx: Ai_agent_tool_ctx,
-    {command, cwd}: {command: string; cwd: string},
-) => {
-    if (!command || !String(command).trim()) {
-        throw new Error("command is required");
-    }
-    if (!cwd || !String(cwd).trim()) {
-        throw new Error("cwd is required");
-    }
-    const {driver} = remote_filecat_mount(ctx);
-    const info = await driver.exec_command_background(cwd, String(command), ctx.token, {
-        session_id: ctx.session_id,
-        extra_env: ctx.command_env,
-    });
-    return JSON.stringify(info, null, 2);
-};
+},
+    fn,
+    des: {
+        get_name: () => "run bg command on filecat mount",
+        get_params: args => ` ${args.command}`,
+    },
+});

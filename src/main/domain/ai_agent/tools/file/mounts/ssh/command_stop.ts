@@ -1,23 +1,11 @@
-import {ai_agent_params_type} from "../../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+import {define_tool} from "../../../ai_agent.tools";
+
+
 import {commandSessionManager} from "../../../utils/command_session";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
 
-export const command_stop_schema: ai_agent_params_type = {
-    type: "function",
-    function: {
-        name: "command_stop",
-        description: "终止 SSH 挂载远端主机上的命令会话并把它从会话列表移除。已经跑完的命令调用它也能正常返回。",
-        parameters: {
-            type: "object",
-            properties: {
-                session_id: {type: "string", description: "command_start 返回的 session_id"},
-            },
-            required: ["session_id"],
-        },
-    },
-};
 
-export const command_stop_tool = async (
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     {session_id}: {session_id: string},
 ) => {
@@ -35,3 +23,25 @@ export const command_stop_tool = async (
         exit_code: session.exit_code,
     });
 };
+
+export const command_stop_tool = define_tool({
+schema: {
+    type: "function",
+    function: {
+        name: "command_stop",
+        description: "终止 SSH 挂载远端主机上的命令会话并把它从会话列表移除。已经跑完的命令调用它也能正常返回。",
+        parameters: {
+            type: "object",
+            properties: {
+                session_id: {type: "string", description: "command_start 返回的 session_id"},
+            },
+            required: ["session_id"],
+        },
+    },
+},
+    fn,
+    des: {
+        get_name: () => "stop command",
+        get_params: args => ` ${args.session_id}`,
+    },
+});

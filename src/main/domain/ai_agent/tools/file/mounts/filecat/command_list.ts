@@ -1,8 +1,18 @@
-import type {ai_agent_params_type} from "../../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
-import {remote_filecat_mount} from "./common";
+import {define_tool} from "../../../ai_agent.tools";
 
-export const filecat_command_list_schema: ai_agent_params_type = {
+
+import {remote_filecat_mount} from "./common";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+
+
+const fn = async (ctx: Ai_agent_tool_ctx) => {
+    const {driver} = remote_filecat_mount(ctx);
+    const list = await driver.list_background_processes(ctx.token, ctx.session_id);
+    return JSON.stringify(list, null, 2);
+};
+
+export const filecat_command_list_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "filecat_command_list",
@@ -13,10 +23,10 @@ export const filecat_command_list_schema: ai_agent_params_type = {
             required: [],
         },
     },
-};
-
-export const filecat_command_list_tool = async (ctx: Ai_agent_tool_ctx) => {
-    const {driver} = remote_filecat_mount(ctx);
-    const list = await driver.list_background_processes(ctx.token, ctx.session_id);
-    return JSON.stringify(list, null, 2);
-};
+},
+    fn,
+    des: {
+        get_name: () => "list commands on filecat mount",
+        get_params: () => "",
+    },
+});

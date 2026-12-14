@@ -2,7 +2,8 @@ import {AiToolItem} from "../../../plugin";
 import {Response} from "express";
 import {Readable} from "stream";
 import os from "os";
-import {ai_agent_params_type, Ai_agentTools, Ai_agentTools_type, tools_des_map} from "./tools/ai_agent.tools";
+import {ai_agent_params_type} from "./tools/ai_agent.tools";
+import {Ai_agentTools, Ai_agentTools_type} from "./tools/tool_registry";
 import {settingService} from "../setting/setting.service";
 import {ai_agentMcpService} from "./ai_agent.mcp";
 import path from "path";
@@ -1424,29 +1425,23 @@ export class Ai_agentService {
                 get_params: () => args?.prompt ? `"${args.prompt?.slice(0, 50)}..."` : ""
             };
         }
-        // LLM 动态提示词更新工具（由 chat.core 内部处理，这里仅提供显示信息）
-        if (toolName === "update_llm_prompt") {
+        const builtin = Ai_agentTools[toolName];
+        if (builtin) {
             return {
-                get_name: () => "update llm prompt",
-                get_params: () => args?.content ? `更新提示词：${(args.content || "").slice(0, 50)}...` : ""
-            };
-        }
-        if (Ai_agentTools[toolName as Ai_agentTools_type]) {
-            return {
-                get_name: () => tools_des_map[toolName as Ai_agentTools_type]?.get_name?.() ?? toolName,
-                get_params: () => tools_des_map[toolName as Ai_agentTools_type]?.get_params?.(args) ?? ""
+                get_name: () => builtin.des.get_name(),
+                get_params: () => builtin.des.get_params(args),
             };
         }
         return ai_agentMcpService.getToolInfo(toolName, args);
     }
 
-    public async callTool(toolName: string, args: any, user_id: string, session_id?: string, wss?: wss_interface, externalController?: AbortController, command_env?: Record<string, string>, cwd?: string, token?: string) {
+    public async callTool(toolName: string, args: any, user_id: string, session_id?: string, wss?: wss_interface, externalController?: AbortController, command_env?: Record<string, string>, cwd?: string, token?: string, llm_prompt_index?: number) {
         // model tool（调用其他注册为 tool 的 AI 模型）；透传 externalController 使其子模型调用可被外层“暂停”中断
         if (this.isModelTool(toolName)) {
             return this.callModelTool(toolName, args, user_id, session_id, wss, externalController);
         }
         // 内置工具统一调用：第一个参数是运行上下文，第二个是工具自身参数
-        const builtinTool = Ai_agentTools[toolName as Ai_agentTools_type];
+        const builtinTool = Ai_agentTools[toolName];
         if (builtinTool) {
             return builtinTool.fn({
                 session_id,
@@ -1456,6 +1451,7 @@ export class Ai_agentService {
                 controller: externalController,
                 cwd,
                 token,
+                llm_prompt_index,
             }, args);
         }
         // 检查是否是插件工具

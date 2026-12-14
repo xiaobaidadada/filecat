@@ -1,26 +1,13 @@
-import {ai_agent_params_type} from "../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
+import {define_tool} from "../../ai_agent.tools";
+
+
 import {driver_of, resolve_mount_path} from "./common";
+import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
 
 const DEFAULT_MAX_CHARS = 4000000;
 
-export const mount_read_file_schema: ai_agent_params_type = {
-    type: "function",
-    function: {
-        name: "mount_read_file",
-        description: "读取网盘挂载内的文本文件。路径必须在挂载点内，本地文件请用 read_file。",
-        parameters: {
-            type: "object",
-            properties: {
-                path: {type: "string", description: "挂载点内的绝对路径"},
-                max_chars: {type: "number", description: `最多返回的字符数，不传默认 ${DEFAULT_MAX_CHARS}`},
-            },
-            required: ["path"],
-        },
-    },
-};
 
-export const mount_read_file_tool = async (
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     {path: target, max_chars}: {path: string; max_chars?: number},
 ) => {
@@ -43,3 +30,26 @@ export const mount_read_file_tool = async (
     if (truncated) text = text.slice(0, limit);
     return JSON.stringify({file_path: target, truncated, file_content: text});
 };
+
+export const mount_read_file_tool = define_tool({
+schema: {
+    type: "function",
+    function: {
+        name: "mount_read_file",
+        description: "读取网盘挂载内的文本文件。路径必须在挂载点内，本地文件请用 read_file。",
+        parameters: {
+            type: "object",
+            properties: {
+                path: {type: "string", description: "挂载点内的绝对路径"},
+                max_chars: {type: "number", description: `最多返回的字符数，不传默认 ${DEFAULT_MAX_CHARS}`},
+            },
+            required: ["path"],
+        },
+    },
+},
+    fn,
+    des: {
+        get_name: () => "read mount file",
+        get_params: args => ` ${args.path}`,
+    },
+});

@@ -1,33 +1,13 @@
+import {define_tool} from "../ai_agent.tools";
 import {rename} from "fs/promises";
 import pathLib from "path";
 import {access} from "fs/promises";
+import type {Ai_agent_tool_ctx} from "../ai_agent.tools";
 
-import {ai_agent_params_type} from "../ai_agent.tools";
-import type { Ai_agent_tool_ctx } from "../ai_agent.tools";
 
-export const rename_file_schema: ai_agent_params_type = {
-    type: "function",
-    function: {
-        name: "rename_file",
-        description: "重命名或移动文件/目录。源路径和目标路径的父目录必须存在。",
-        parameters: {
-            type: "object",
-            properties: {
-                path: {
-                    type: "string",
-                    description: "源文件或目录的绝对路径"
-                },
-                newPath: {
-                    type: "string",
-                    description: "目标新路径（绝对路径）"
-                }
-            },
-            required: ["path", "newPath"]
-        }
-    }
-};
 
-export const rename_file_tool = async (
+
+const fn = async (
     ctx: Ai_agent_tool_ctx,
     { path, newPath }: { path: string; newPath: string },
 ) => {
@@ -52,3 +32,32 @@ export const rename_file_tool = async (
         return {ok: false, message: `重命名失败: ${e.message}`};
     }
 };
+
+export const rename_file_tool = define_tool({
+schema: {
+    type: "function",
+    function: {
+        name: "rename_file",
+        description: "重命名或移动文件/目录。源路径和目标路径的父目录必须存在。",
+        parameters: {
+            type: "object",
+            properties: {
+                path: {
+                    type: "string",
+                    description: "源文件或目录的绝对路径"
+                },
+                newPath: {
+                    type: "string",
+                    description: "目标新路径（绝对路径）"
+                }
+            },
+            required: ["path", "newPath"]
+        }
+    }
+},
+    fn,
+    des: {
+        get_name: () => "rename file",
+        get_params: args => ` ${args.path} → ${args.newPath}`,
+    },
+});

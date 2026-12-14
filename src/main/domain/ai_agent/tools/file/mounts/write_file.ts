@@ -1,9 +1,24 @@
+import {define_tool} from "../../ai_agent.tools";
 import {Readable} from "stream";
-import {ai_agent_params_type} from "../../ai_agent.tools";
-import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
-import {driver_of, resolve_mount_path} from "./common";
 
-export const mount_write_file_schema: ai_agent_params_type = {
+
+import {driver_of, resolve_mount_path} from "./common";
+import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
+
+
+const fn = async (
+    ctx: Ai_agent_tool_ctx,
+    {path: target, content}: {path: string; content: string},
+) => {
+    const {resolved} = resolve_mount_path(ctx, target, true);
+    const driver = driver_of(ctx, resolved, true);
+    const buf = Buffer.from(content ?? "", "utf-8");
+    await driver.write(resolved.inner_path, Readable.from(buf), buf.length);
+    return JSON.stringify({file_path: target, bytes: buf.length});
+};
+
+export const mount_write_file_tool = define_tool({
+schema: {
     type: "function",
     function: {
         name: "mount_write_file",
@@ -17,15 +32,10 @@ export const mount_write_file_schema: ai_agent_params_type = {
             required: ["path", "content"],
         },
     },
-};
-
-export const mount_write_file_tool = async (
-    ctx: Ai_agent_tool_ctx,
-    {path: target, content}: {path: string; content: string},
-) => {
-    const {resolved} = resolve_mount_path(ctx, target, true);
-    const driver = driver_of(ctx, resolved, true);
-    const buf = Buffer.from(content ?? "", "utf-8");
-    await driver.write(resolved.inner_path, Readable.from(buf), buf.length);
-    return JSON.stringify({file_path: target, bytes: buf.length});
-};
+},
+    fn,
+    des: {
+        get_name: () => "write mount file",
+        get_params: args => ` ${args.path}`,
+    },
+});
