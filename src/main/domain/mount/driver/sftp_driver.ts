@@ -1,6 +1,6 @@
 import {Readable} from "stream";
 import {pipeline} from "stream/promises";
-import {FileDriver, DriverCaps, MountDriverType, MountShell, MountExecResult} from "./file_driver";
+import {FileDriver, DriverCaps, MountDriverType, MountShell, MountCommand} from "./file_driver";
 import {FileItemData} from "../../../../common/file.pojo";
 import {getFileFormat} from "../../../../common/FileMenuType";
 import {driver_item_to_file_item, norm_mount_path, mount_join} from "./file_driver_type";
@@ -380,11 +380,13 @@ export class SftpDriver implements FileDriver {
     }
 
     /**
-     * 在远端一次性执行命令并收集输出。
+     * 在远端启动一条命令并返回会话通道，命令跑多久都不管，由调用方决定何时终止。
+     * 用 exec 通道（不申请 PTY），stdout/stderr 天然分开，输出干净无回显。
      * 和 open_shell 复用同一条 SSH 连接，只多开一条 exec 通道。
+     * local_token 用不上（SFTP 直连远端），签名里保留是为了和接口一致。
      */
-    exec(command: string, cwd: string, timeout_ms = 120000): Promise<MountExecResult> {
-        return this.get_sftp().then(() => new Promise<MountExecResult>((resolve, reject) => {
+    open_command(command: string, cwd: string, _local_token?: string): Promise<MountCommand> {
+        return this.get_sftp().then(() => new Promise<MountCommand>((resolve, reject) => {
             const client = this.client;
             // ssh2 的 exec 没有 cwd 选项，用 cd 前置到命令里
             const full = cwd ? `cd '${String(cwd).replace(/'/g, `'\\''`)}' && ${command}` : command;
@@ -393,32 +395,51 @@ export class SftpDriver implements FileDriver {
                     reject(err);
                     return;
                 }
-                const out: Buffer[] = [];
-                const err_out: Buffer[] = [];
-                let timed_out = false;
-                const timer = setTimeout(() => {
-                    timed_out = true;
-                    try {
-                        stream.close();
-                    } catch (e) {
-                        // 通道可能已关闭
+                const exit_runs: ((code: number) => void)[] = [];
+                const output_runs: ((chunk: {stdout?: string; stderr?: string}) => void)[] = [];
+                let exited = false;
+                const emit_exit = (code: number) => {
+                    if (exited) {
+                        return;
                     }
-                }, timeout_ms);
-                stream.on("data", (chunk: Buffer) => out.push(chunk));
-                stream.stderr.on("data", (chunk: Buffer) => err_out.push(chunk));
-                stream.on("close", (code: number) => {
-                    clearTimeout(timer);
-                    resolve({
-                        code: typeof code === "number" ? code : -1,
-                        stdout: Buffer.concat(out).toString("utf-8"),
-                        stderr: Buffer.concat(err_out).toString("utf-8"),
-                        timed_out,
-                    });
+                    exited = true;
+                    exit_runs.forEach(fn => fn(code));
+                };
+                stream.on("data", (chunk: Buffer) => {
+                    const stdout = chunk.toString("utf-8");
+                    output_runs.forEach(fn => fn({stdout}));
                 });
-                stream.on("error", (e: any) => {
-                    clearTimeout(timer);
-                    reject(e);
+                stream.stderr.on("data", (chunk: Buffer) => {
+                    const stderr = chunk.toString("utf-8");
+                    output_runs.forEach(fn => fn({stderr}));
                 });
+                stream.on("close", (code: number) => emit_exit(typeof code === "number" ? code : -1));
+                stream.on("error", () => emit_exit(-1));
+                resolve({
+                    on_exit: (run) => exit_runs.push(run),
+                    on_output: (run) => output_runs.push(run),
+                    write: (input) => {
+                        try {
+                            stream.write(input);
+                        } catch (e) {
+                            // 通道已关闭
+                        }
+                    },
+                    kill: () => {
+                        try {
+                            // 先发 SIGINT 让命令自己收尾，再关通道兜底
+                            stream.signal("INT");
+                        } catch (e) {
+                            // 通道不支持 signal
+                        }
+                        try {
+                            stream.close();
+                        } catch (e) {
+                            // 通道已关闭
+                        }
+                        emit_exit(-1);
+                    },
+                } as MountCommand);
             });
         }));
     }

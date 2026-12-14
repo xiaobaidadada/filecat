@@ -308,7 +308,7 @@ export type ws_cmd_type_map = {
 }
 
 export enum WsConnectType {
-    data,
+    data = 0,
     other
 }
 

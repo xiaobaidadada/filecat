@@ -28,7 +28,10 @@ import {mount_mkdir_schema, mount_mkdir_tool} from "./file/mounts/mkdir";
 import {mount_remove_schema, mount_remove_tool} from "./file/mounts/remove";
 import {mount_move_schema, mount_move_tool} from "./file/mounts/move";
 import {mount_copy_schema, mount_copy_tool} from "./file/mounts/copy";
-import {mount_exec_schema, mount_exec_tool} from "./file/mounts/exec";
+import {command_start_schema, command_start_tool} from "./file/mounts/command_start";
+import {command_read_schema, command_read_tool} from "./file/mounts/command_read";
+import {command_write_schema, command_write_tool} from "./file/mounts/command_write";
+import {command_stop_schema, command_stop_tool} from "./file/mounts/command_stop";
 
 
 /**
@@ -108,7 +111,10 @@ export type Ai_agentTools_type =
     | "mount_remove"
     | "mount_move"
     | "mount_copy"
-    | "mount_exec"
+    | "command_start"
+    | "command_read"
+    | "command_write"
+    | "command_stop"
     ;
 
 /**
@@ -162,7 +168,10 @@ export const Ai_agentTools: Record<Ai_agentTools_type, Ai_agent_tool_item> = {
     mount_remove: {fn: mount_remove_tool, schema: mount_remove_schema},
     mount_move: {fn: mount_move_tool, schema: mount_move_schema},
     mount_copy: {fn: mount_copy_tool, schema: mount_copy_schema},
-    mount_exec: {fn: mount_exec_tool, schema: mount_exec_schema},
+    command_start: {fn: command_start_tool, schema: command_start_schema},
+    command_read: {fn: command_read_tool, schema: command_read_schema},
+    command_write: {fn: command_write_tool, schema: command_write_schema},
+    command_stop: {fn: command_stop_tool, schema: command_stop_schema},
 };
 
 export const tools_des_map: Record<Ai_agentTools_type, {
@@ -303,9 +312,21 @@ export const tools_des_map: Record<Ai_agentTools_type, {
         get_name: () => "copy in mount",
         get_params: (args) => ` ${args.from} -> ${args.to}`
     },
-    mount_exec: {
-        get_name: () => "exec on ssh mount",
+    command_start: {
+        get_name: () => "start command",
         get_params: (args) => ` ${args.command}`
+    },
+    command_read: {
+        get_name: () => "read command output",
+        get_params: (args) => ` ${args.session_id}`
+    },
+    command_write: {
+        get_name: () => "write to command",
+        get_params: (args) => ` ${args.session_id}`
+    },
+    command_stop: {
+        get_name: () => "stop command",
+        get_params: (args) => ` ${args.session_id}`
     },
 };
 
@@ -320,7 +341,8 @@ export const tools_des_map: Record<Ai_agentTools_type, {
 const dynamic_tools: Ai_agentTools_type[] = [
     "pick_model", "read_image", "search_docs", "set_command_env",
     "mount_list_dir", "mount_read_file", "mount_write_file", "mount_mkdir", "mount_remove",
-    "mount_move", "mount_copy", "mount_exec",
+    "mount_move", "mount_copy",
+    "command_start", "command_read", "command_write", "command_stop",
 ];
 
 /** 网盘挂载相关工具，会话目录不在挂载内时不应暴露给模型 */
@@ -329,8 +351,10 @@ export const mount_tools: Ai_agentTools_type[] = [
     "mount_move", "mount_copy",
 ];
 
-/** 只有远端是可登录主机的挂载（SSH）才额外提供远程执行命令 */
-export const mount_ssh_tools: Ai_agentTools_type[] = ["mount_exec"];
+/** 只有远端是可登录主机的挂载（SSH、filecat）才额外提供远程命令会话 */
+export const mount_ssh_tools: Ai_agentTools_type[] = [
+    "command_start", "command_read", "command_write", "command_stop",
+];
 
 export const ai_tools: ai_agent_params_type[] = Object.entries(Ai_agentTools)
     .filter(([name]) => !dynamic_tools.includes(name as Ai_agentTools_type))

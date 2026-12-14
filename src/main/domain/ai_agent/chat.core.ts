@@ -175,20 +175,33 @@ function mount_prompt_desc(mount?: MountPromptInfo): string {
         "  mount_copy          复制",
         "这些工具的 path 一律填绝对路径，只支持文本内容，二进制文件不做处理。",
     );
-    // SSH 挂载的对端是可登录主机，可以直接在远端跑命令
-    if (mount.driver === "sftp") {
+    // 远端是可登录主机时可以起命令会话
+    if (mount.driver === "sftp" || mount.driver === "tcp_proxy") {
         parts.push(
-            "该挂载是 SSH 远端主机，可以用 mount_exec 在远端执行 shell 命令（参数 command、cwd，可选 timeout）。",
+            "该挂载的远端是一台可登录主机，可以用命令会话执行命令，生命周期与本次调用无关：",
+            "  command_start   启动命令，立即返回 session_id，命令继续在后台运行",
+            "  command_read    读取自上次读取之后的新输出，没有新输出时最多等 wait_timeout 毫秒",
+            "  command_write   向命令的 stdin 写输入（交互式程序用）",
+            "  command_stop    终止命令",
+            "持续输出（tail -f、journalctl -f、docker logs -f）和交互式程序都用这套工具，不要试图等它自己结束。",
         );
-        if (mount.remote_cwd) {
+        if (mount.driver === "sftp") {
+            if (mount.remote_cwd) {
+                parts.push(
+                    `当前目录在远端主机上的实际路径是 ${mount.remote_cwd}；本地挂载点 ${mount.mount_path} 对应远端根目录 ${mount.remote_root || mount.root_dir || "/"}。`,
+                );
+            }
             parts.push(
-                `当前目录在远端主机上的实际路径是 ${mount.remote_cwd}；本地挂载点 ${mount.mount_path} 对应远端根目录 ${mount.remote_root || mount.root_dir || "/"}。`,
+                "command_start 的 cwd 必填，填远端主机上的真实绝对路径（如上面的路径），不能填本地挂载路径。",
+                "命令里的路径同样用远端绝对路径；不要用本机的 exec_cmd 去操作远端。",
+            );
+        } else {
+            // filecat 对端是另一个 filecat，它的 shell 根目录是它自己的用户根目录
+            parts.push(
+                "该挂载对端是一个 FileCat 服务，command_start 的 cwd 必填，填对端用户根目录下的路径（即挂载内路径，如 /tmp），不要填本机盘符路径。",
+                "命令在对端 FileCat 所在的主机上执行。",
             );
         }
-        parts.push(
-            "cwd 必填，且必须填远端主机上的真实绝对路径（如上面的路径），不能填本地挂载路径。",
-            "命令里的路径同样用远端绝对路径；不能用本机的 exec_cmd 去操作远端。",
-        );
     }
     return parts.join("\n");
 }
@@ -402,7 +415,10 @@ export class ChatCore {
             case "mount_remove":
             case "mount_move":
             case "mount_copy":
-            case "mount_exec":
+            case "command_start":
+            case "command_read":
+            case "command_write":
+            case "command_stop":
                 break;
         }
 
@@ -671,8 +687,8 @@ const workMessages: ai_agent_message_list = [
         // 本地目录不注册，避免模型误用它们去操作本机文件。
         if (mount_prompt) {
             const names: Ai_agentTools_type[] = [...mount_tools];
-            // 只有远端是可登录主机的挂载（SSH）才能远程执行命令
-            if (mount_prompt.driver === "sftp") {
+            // 远端是可登录主机的挂载（SSH、filecat）才能起命令会话
+            if (mount_prompt.driver === "sftp" || mount_prompt.driver === "tcp_proxy") {
                 names.push(...mount_ssh_tools);
             }
             const mountSchemas = names.map(name => Ai_agentTools[name].schema);

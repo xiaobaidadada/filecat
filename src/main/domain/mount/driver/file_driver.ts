@@ -141,11 +141,12 @@ export interface FileDriver {
     local_real_path?(inner: string): string | null;
 
     /**
-     * 可选：在远端一次性执行命令并拿到输出（区别于 open_shell 的交互式终端）。
-     * 只有「远端本身就是一台可登录的主机」的驱动才实现（目前是 SFTP）；
-     * 未实现表示该挂载不能远程执行命令。
+     * 可选：在远端启动一条命令并返回会话通道（exec 通道，无 PTY）。
+     * 命令的生命周期由调用方通过通道控制，不随一次请求结束而终止。
+     * local_token 是本机登录 token，filecat 挂载要靠它走 FilecatProxy 的 ws 穿透转发。
+     * 只有「远端本身就是一台可登录主机」的驱动才实现（目前是 SFTP 和 filecat 挂载）。
      */
-    exec?(command: string, cwd: string, timeout_ms?: number): Promise<MountExecResult>;
+    open_command?(command: string, cwd: string, local_token: string): Promise<MountCommand>;
 
     /**
      * 可选：在远端开一个交互式 shell。
@@ -156,15 +157,20 @@ export interface FileDriver {
 }
 
 /**
- * 远端一次性执行命令的结果，语义对齐 exec：
- *  - code 为退出码，拿不到时为 -1
- *  - stdout / stderr 是已解码的文本
+ * 驱动提供的远端命令会话通道。
+ *
+ * 与 MountShell 的区别：exec 通道（不申请 PTY），stdout/stderr 分开，
+ * 适合跑一次性命令和 tail -f 这类持续输出但不需要交互的程序。
  */
-export interface MountExecResult {
-    code: number;
-    stdout: string;
-    stderr: string;
-    timed_out: boolean;
+export interface MountCommand {
+    /** 命令结束时回调（只回调一次），code 拿不到时为 -1 */
+    on_exit(run: (code: number) => void): void;
+    /** 收到输出时回调，已区分 stdout / stderr */
+    on_output(run: (chunk: {stdout?: string; stderr?: string}) => void): void;
+    /** 写入 stdin */
+    write(input: string): void;
+    /** 终止命令 */
+    kill(): void;
 }
 
 /**
