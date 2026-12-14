@@ -1,4 +1,4 @@
-import {execSync} from "child_process";
+import {execSync, execFileSync} from "child_process";
 import {sysType} from "../shell/shell.service";
 import {getProcessAddon} from "../bin/bin";
 import {settingService} from "../setting/setting.service";
@@ -146,6 +146,19 @@ export class SystemUtil {
         }
     }
 
+    /**
+     * 与 commandIsExist 相同，但不经过 shell，参数以数组形式传入。
+     * 命令里含用户可控内容时必须用这个版本，避免 shell 元字符被解释。
+     */
+    public static commandIsExistArgv(file: string, args: string[]): boolean {
+        try {
+            execFileSync(file, args, {stdio: 'pipe'});
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
     public static killProcess(pid): void {
         if (!pid) return;
         const addon = getProcessAddon()
@@ -153,10 +166,13 @@ export class SystemUtil {
             addon.kill_process(pid, true);
             return;
         }
+        const pid_str = String(pid).trim();
+        // pid 只允许正整数，防止拼接命令时被注入
+        if (!/^\d+$/.test(pid_str)) return;
         if (sysType === SysEnum.win) {
-            SystemUtil.commandIsExist(`taskkill /pid ${pid} /f /t`)
+            SystemUtil.commandIsExistArgv("taskkill", ["/pid", pid_str, "/f", "/t"])
         } else {
-            SystemUtil.commandIsExist(`kill -9 ${pid} `)
+            SystemUtil.commandIsExistArgv("kill", ["-9", pid_str])
         }
     }
 

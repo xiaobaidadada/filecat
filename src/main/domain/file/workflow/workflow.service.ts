@@ -557,6 +557,7 @@ export class WorkflowService {
         const pojo = data.context as WorkflowReq;
         const root_path = settingService.getFileRootPath(token);
         const file_path = path.join(root_path, decodeURIComponent(pojo.path));
+        userService.check_user_path(token, file_path)
         const user_info = userService.get_user_info_by_token(token);
         if (pojo.run_type === WorkRunType.start) {
             await this.exec_file(file_path, user_info, pojo.inputs);

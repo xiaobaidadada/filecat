@@ -2592,6 +2592,7 @@ export class FileService  {
         const sysPath = path.join(root_path, decodeURIComponent(data.name));
         userService.check_user_path(token, sysPath)
         const sysPathNew = path.join(root_path, decodeURIComponent(data.newName));
+        userService.check_user_path(token, sysPathNew)
 
         // 挂载接管
         const mount_res = resolve_local_path(sysPath);

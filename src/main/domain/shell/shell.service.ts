@@ -635,9 +635,9 @@ export class ShellService {
             }
         } else {
             // Windows / fallback
-            if (SystemUtil.commandIsExist(`docker exec  ${pojo.dockerId} bash`)) {
+            if (SystemUtil.commandIsExistArgv("docker", ["exec", pojo.dockerId, "bash"])) {
                 dshell = "bash";
-            } else if (SystemUtil.commandIsExist(`docker exec  ${pojo.dockerId} sh`)) {
+            } else if (SystemUtil.commandIsExistArgv("docker", ["exec", pojo.dockerId, "sh"])) {
                 dshell = "sh";
             }
         }
