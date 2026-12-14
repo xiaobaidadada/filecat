@@ -217,6 +217,15 @@ export class Ai_AgentController {
         return Sucess("")
     }
 
+    /** 清空会话内的聊天记录（会话本身保留） */
+    @Post("/session/clear_messages")
+    async session_clear_messages(@Req() ctx, @Body() data: any) {
+        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_page);
+        const user = userService.get_user_info_by_token(ctx.headers.authorization);
+        await aiAgentMemoryService.clear_session_messages(user?.id, data?.session_id);
+        return Sucess("");
+    }
+
     @Post("/session/messages")
     async session_messages(@Req() ctx, @Body() data: any) {
         userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_page);
@@ -361,6 +370,12 @@ export class Ai_AgentController {
                 const sessionId = `${data?.session_id ?? ""}`;
                 const ownerId = owner_of(sessionId);
                 return Sucess(mem.get_usage_stats(ownerId, sessionId));
+            }
+            case 'clear_messages': {
+                const sessionId = `${data?.session_id ?? ""}`;
+                const ownerId = owner_of(sessionId);
+                await mem.clear_session_messages(ownerId, sessionId);
+                return Sucess("ok");
             }
             case 'message_delete': {
                 const sessionId = `${data?.session_id ?? ""}`;

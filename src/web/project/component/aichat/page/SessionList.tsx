@@ -22,6 +22,7 @@ export default function SessionList({
                                         onReorderSessions,
                                         onRenameSession,
                                         onDeleteSession,
+                                        onClearSessionMessages,
                                         onToggleCmdAuto,
                                         onShowUsageStats,
                                         onShowSessionSetting,
@@ -48,6 +49,8 @@ export default function SessionList({
     onReorderSessions?: (from_id: string, to_id: string) => void;
     onRenameSession: (id: string, title: string) => void;
     onDeleteSession: (id: string) => void;
+    /** 清空会话内的聊天内容（保留会话本身） */
+    onClearSessionMessages?: (id: string) => void;
     onToggleCmdAuto?: (id: string, allow: boolean) => void;
     onShowUsageStats: (id: string) => void;
     /** 打开「会话设置」弹框（配置该会话的服务器工作目录） */
@@ -154,6 +157,7 @@ export default function SessionList({
         items.push(
             {r: t('字符消耗统计'), v: 'usage', run: () => onShowUsageStats(session.id)},
             {r: t('设置'), v: 'setting', run: () => onShowSessionSetting?.(session.id)},
+            {r: t('清空会话'), v: 'clear', run: () => onClearSessionMessages?.(session.id)},
             {r: t('删除'), v: 'delete', run: () => onDeleteSession(session.id)},
         );
         return items;

@@ -208,7 +208,7 @@ export function useSessionManager(options: Options) {
 
     const deleteSession = (sessionId: string) => {
         confirm_dell_all({
-            sub_title: "确认删除这个会话吗?",
+            sub_title: "清空会话",
             confirm_fun: async () => {
                 const ownerId = owner_of_session(sessionId);
                 if (ownerId) {
@@ -219,6 +219,25 @@ export function useSessionManager(options: Options) {
                 if (activeSessionId === sessionId) {
                     setActiveSessionId("");
                     await loadSessions(null);
+                } else {
+                    await loadSessions(activeSessionId);
+                }
+            }
+        });
+    };
+
+    /** 清空会话内的聊天内容（会话本身保留） */
+    const clearSessionMessages = (sessionId: string) => {
+        confirm_dell_all({
+            confirm_fun: async () => {
+                const ownerId = owner_of_session(sessionId);
+                if (ownerId) {
+                    await admin_call("clear_messages", { session_id: sessionId, user_id: ownerId });
+                } else {
+                    await ai_agentHttp.post("session/clear_messages", { session_id: sessionId });
+                }
+                if (activeSessionId === sessionId) {
+                    await loadSessions(sessionId);
                 } else {
                     await loadSessions(activeSessionId);
                 }
@@ -366,7 +385,7 @@ export function useSessionManager(options: Options) {
         loadSession, loadSessions, createSession,
         locate_session_by_cwd, init_active_session,
         // 会话操作
-        reorderSessions, deleteSession, renameSession, toggleCmdAuto,
+        reorderSessions, deleteSession, clearSessionMessages, renameSession, toggleCmdAuto,
         batchDeleteSessions, clearAllSessions, toggleAllUsersMode,
         changeSystemPrompt,
     };

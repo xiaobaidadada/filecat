@@ -67,6 +67,6 @@ export async function ai_forward_middleware(req: Request, res: Response, next: N
         }
         res.send(rsp.body);
     } catch (e: any) {
-        res.json({code: 1, message: e?.message ?? String(e)});
+        res.status(502).json({code: 1, message: e?.message ?? String(e)});
     }
 }

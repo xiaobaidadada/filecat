@@ -571,6 +571,7 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
                         onReorderSessions={session_api.reorderSessions}
                         onRenameSession={session_api.renameSession}
                         onDeleteSession={session_api.deleteSession}
+                        onClearSessionMessages={session_api.clearSessionMessages}
                         onToggleCmdAuto={session_api.toggleCmdAuto}
                         onShowUsageStats={showUsageStatsPopup}
                         onShowSessionSetting={showSessionSettingPopup}

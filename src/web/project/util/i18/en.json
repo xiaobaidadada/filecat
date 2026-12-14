@@ -1462,5 +1462,6 @@
   "prtftp": "Access a directory on a remote FTP server, with optional explicit FTPS encryption. Useful for mounting FTP storage or legacy devices.",
   "prt_every": "Everything. Enter the Everything HTTP server address (default port 80) and an account to browse its index. Read-only, supports full-disk search by file name. Install Everything from the official site and enable its HTTP server first.",
   "已取消": "Cancelled",
-  "冲突文件数": "Conflicting files: {{n}}"
+  "冲突文件数": "Conflicting files: {{n}}",
+  "清空会话": "Clear session"
 }

@@ -509,6 +509,23 @@ export class AiAgentMemoryService {
     }
 
     /**
+     * 清空会话内的聊天内容（保留会话本身，标题/系统提示词/工作目录等配置不变）
+     */
+    public async clear_session_messages(userId: string, sessionId: string) {
+        const store = this.read_index_of_session();
+        const meta = this.user_meta_index_by_store(store, userId).sessions.find(it => it.id === sessionId);
+        if (!meta) return;
+        const session = await this.read_session(userId, meta);
+        if (!session) return;
+        session.messages = [];
+        session.summary = "";
+        session.long_term_memory = "";
+        session.updated_at = Date.now();
+        const fileName = await this.writeSession(userId, session, meta.file_name);
+        this.upsertMeta(store, userId, session, fileName);
+    }
+
+    /**
      * 增量删除会话中的指定消息（按索引删除，避免整体覆盖导致请求体过大）
      * @param userId 用户 ID
      * @param sessionId 会话 ID
