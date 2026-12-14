@@ -12,11 +12,15 @@ import {Env} from "../../../../common/node/Env";
 import {CmdType, WsData} from "../../../../common/frame/WsData";
 import {RCode} from "../../../../common/Result.pojo";
 
+/** 心跳间隔：半分钟一次 */
+const HEART_INTERVAL = 30_000;
+
 /** WsConnection 用的是浏览器 WebSocket，node 下没有，这里用 ws 包做同样的收发 */
 export class TcpProxyRemoteCmd {
     private ws: WebSocket | null = null;
     private connecting: Promise<WebSocket> | null = null;
     private pending = new Map<string, {resolve: (v: any) => void; reject: (e: any) => void; timer: any}>();
+    private heart_timer: any = null;
 
     constructor(
         private readonly client_num_id: number | string,
@@ -62,6 +66,7 @@ export class TcpProxyRemoteCmd {
         const on_close = () => {
             if (this.ws === ws) {
                 this.ws = null;
+                this.stop_heart();
             }
             for (const [, item] of this.pending) {
                 clearTimeout(item.timer);
@@ -79,6 +84,7 @@ export class TcpProxyRemoteCmd {
             ws.once("open", () => {
                 clearTimeout(timer);
                 this.ws = ws;
+                this.start_heart(ws);
                 resolve(ws);
             });
             ws.once("error", (e) => {
@@ -113,7 +119,31 @@ export class TcpProxyRemoteCmd {
         });
     }
 
+    private start_heart(ws: WebSocket) {
+        this.stop_heart();
+        this.heart_timer = setInterval(() => {
+            if (this.ws !== ws || ws.readyState !== WebSocket.OPEN) {
+                return;
+            }
+            try {
+                const data = new WsData<any>(CmdType.heart);
+                data.context = {};
+                ws.send(data.encode());
+            } catch {
+                // 发送失败交给 close 事件
+            }
+        }, HEART_INTERVAL);
+    }
+
+    private stop_heart() {
+        if (this.heart_timer !== null) {
+            clearInterval(this.heart_timer);
+            this.heart_timer = null;
+        }
+    }
+
     close() {
+        this.stop_heart();
         try {
             this.ws?.close();
         } catch {

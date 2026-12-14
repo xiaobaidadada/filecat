@@ -16,7 +16,7 @@ import {GlobalContext} from "../../GlobalProvider";
 import {editor_data, use_auth_check} from "../../util/store.util";
 import {UserAuth} from "../../../../common/req/user.req";
 import {useNavigate} from "react-router-dom";
-import {ws} from "../../util/ws";
+import {ai_ws} from "../../util/ws";
 import {CmdType, WsData} from "../../../../common/frame/WsData";
 import {parse_mcp_import} from "./mcp_import";
 import {export_agent_items, parse_agent_import} from "./agent_import";
@@ -129,11 +129,11 @@ export default function AIAgentChatSetting() {
             set_global_cfg(g.data ?? {});
         }
 
-        await ws.addMsg(CmdType.ai_load_info, (data:WsData<ai_docs_load_info>)=>{
+        await ai_ws.addMsg(CmdType.ai_load_info, (data:WsData<ai_docs_load_info>)=>{
             // console.log(data)
             set_load_info(data.context)
         })
-        const info = await ws.sendData(CmdType.ai_load_info, {})
+        const info = await ai_ws.sendData(CmdType.ai_load_info, {})
         // console.log(info)
         if(info?.context)
             set_load_info(info.context)
@@ -173,7 +173,7 @@ export default function AIAgentChatSetting() {
 
     // 监听 MCP 加载状态推送（ws），实时更新每台的 加载中/成功/失败
     useEffect(() => {
-        ws.addMsg(CmdType.mcp_status, (data: WsData<{
+        ai_ws.addMsg(CmdType.mcp_status, (data: WsData<{
             status: {index: number; state: string; error?: string; tool_count?: number}[];
             done: boolean;
         }>) => {
@@ -357,7 +357,7 @@ export default function AIAgentChatSetting() {
             mcp_update_tag.current = false;
             // 保存成功后通过 WS 触发 MCP 重新加载（不用 HTTP，避免慢启动阻塞保存接口）
             // 加载状态由 mcp_status 实时推送回来
-            ws.sendData(CmdType.mcp_reload, {});
+            ai_ws.sendData(CmdType.mcp_reload, {});
         }
     }
     const loadMcpTools = async () => {

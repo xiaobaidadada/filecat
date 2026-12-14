@@ -9,7 +9,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { CmdType } from "../../../../../common/frame/WsData";
-import { ws } from "../../../util/ws";
+import { ai_ws } from "../../../util/ws";
 import { ai_chat_send_message, ai_agent_message_item } from "../../../../../common/req/filecat.ai.pojo";
 import { Message } from "./chatTypes";
 import { toUiMessages, next_placeholder_id } from "./messageUtils";
@@ -135,7 +135,7 @@ export function useChatSubscription(deps: Deps) {
                 set_active_session_running(false);
                 // 后端已无该会话运行登记，退订避免残留
                 if (subscribed_ref.current === sessionId) {
-                    ws.sendData(CmdType.ai_chat_subscribe, { session_id: sessionId, subscribe: false });
+                    ai_ws.sendData(CmdType.ai_chat_subscribe, { session_id: sessionId, subscribe: false });
                     subscribed_ref.current = null;
                 }
                 // 本地发起、且正在由 useChatStream 收尾 → 这里必须让路。
@@ -187,17 +187,17 @@ export function useChatSubscription(deps: Deps) {
             handleEnd(ctx.session_id, ctx.once_messages_list, true);
         };
 
-        ws.addMsg(CmdType.ai_chat_msg, handleChatMsg);
-        ws.addMsg(CmdType.ai_chat_end, handleChatEnd);
-        ws.addMsg(CmdType.ai_chat_error, handleChatError);
+        ai_ws.addMsg(CmdType.ai_chat_msg, handleChatMsg);
+        ai_ws.addMsg(CmdType.ai_chat_end, handleChatEnd);
+        ai_ws.addMsg(CmdType.ai_chat_error, handleChatError);
 
         return () => {
-            ws.off_message(`message_${CmdType.ai_chat_msg}`, handleChatMsg);
-            ws.off_message(`message_${CmdType.ai_chat_end}`, handleChatEnd);
-            ws.off_message(`message_${CmdType.ai_chat_error}`, handleChatError);
+            ai_ws.off_message(`message_${CmdType.ai_chat_msg}`, handleChatMsg);
+            ai_ws.off_message(`message_${CmdType.ai_chat_end}`, handleChatEnd);
+            ai_ws.off_message(`message_${CmdType.ai_chat_error}`, handleChatError);
             // 卸载时退订正在绑定的会话
             if (subscribed_ref.current) {
-                ws.sendData(CmdType.ai_chat_subscribe, { session_id: subscribed_ref.current, subscribe: false });
+                ai_ws.sendData(CmdType.ai_chat_subscribe, { session_id: subscribed_ref.current, subscribe: false });
                 subscribed_ref.current = null;
             }
         };

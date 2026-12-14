@@ -27,7 +27,7 @@ import {
     ai_system_prompt_item, ai_agent_usage_stats, ai_agent_chat_session_item,
 } from "../../../../../common/req/filecat.ai.pojo";
 import { formatTokenCount } from "../../../../../common/token_counter";
-import { ws } from "../../../util/ws";
+import { ai_ws } from "../../../util/ws";
 import { CmdType } from "../../../../../common/frame/WsData";
 import { NotySuccess } from "../../../util/noty";
 
@@ -160,7 +160,7 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
             // 刷新页面后 ws 是全新连接，旧的订阅关系已随旧连接销毁，
             // 不重新订阅就再也收不到后续流式内容（页面卡在当前内容不再更新）。
             if (session.running) {
-                ws.sendData(CmdType.ai_chat_subscribe, { session_id: session.id, subscribe: true });
+                ai_ws.sendData(CmdType.ai_chat_subscribe, { session_id: session.id, subscribe: true });
                 subscribed_session_ref.current = session.id;
             }
             apply_session_ref.current(session);
@@ -523,11 +523,11 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
             const count = data?.context?.count;
             if (typeof count === 'number') setBgProcessCount(count);
         };
-        ws.addMsg(CmdType.ai_bg_process_count_notify, handle_bg_count);
+        ai_ws.addMsg(CmdType.ai_bg_process_count_notify, handle_bg_count);
 
         return () => {
             // 只移除自己的 handler，不能清空该类型全部监听（多实例会误伤）
-            ws.off_message(`message_${CmdType.ai_bg_process_count_notify}`, handle_bg_count);
+            ai_ws.off_message(`message_${CmdType.ai_bg_process_count_notify}`, handle_bg_count);
         };
     }, []);
 

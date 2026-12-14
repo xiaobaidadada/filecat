@@ -7,7 +7,7 @@
  * 3. 处理聊天结束 / 错误，自动清理 WS 监听
  */
 import React, {useRef, useState} from "react";
-import {ws} from "../../../util/ws";
+import {ai_ws} from "../../../util/ws";
 import {CmdType, WsData} from "../../../../../common/frame/WsData";
 import {ai_agent_message_item} from "../../../../../common/req/filecat.ai.pojo";
 import {Message} from "./chatTypes";
@@ -250,18 +250,18 @@ export function useChatStream(opts: UseChatStreamOptions) {
 
         // 清理 WS 监听
         const cleanup = () => {
-            ws.off_message(`message_${CmdType.ai_chat_msg}`, handleChatMsg);
-            ws.off_message(`message_${CmdType.ai_chat_end}`, handleChatEnd);
-            ws.off_message(`message_${CmdType.ai_chat_error}`, handleChatError);
+            ai_ws.off_message(`message_${CmdType.ai_chat_msg}`, handleChatMsg);
+            ai_ws.off_message(`message_${CmdType.ai_chat_end}`, handleChatEnd);
+            ai_ws.off_message(`message_${CmdType.ai_chat_error}`, handleChatError);
         };
 
         // 注册 WS 监听
-        ws.addMsg(CmdType.ai_chat_msg, handleChatMsg);
-        ws.addMsg(CmdType.ai_chat_end, handleChatEnd);
-        ws.addMsg(CmdType.ai_chat_error, handleChatError);
+        ai_ws.addMsg(CmdType.ai_chat_msg, handleChatMsg);
+        ai_ws.addMsg(CmdType.ai_chat_end, handleChatEnd);
+        ai_ws.addMsg(CmdType.ai_chat_error, handleChatError);
 
         // 发起请求
-        ws.sendData(CmdType.ai_chat_req, {
+        ai_ws.sendData(CmdType.ai_chat_req, {
             messages: buildRequestMessages(userMsg),
             session_id: sessionId,
             sys_prompt_id: getSelectedSysPromptId(),
@@ -276,7 +276,7 @@ export function useChatStream(opts: UseChatStreamOptions) {
         // 所以这里绝不能清 sending，否则按钮会立刻变回"发送"，
         // 和后端还在跑的真实状态不一致。改为标记 pausing，
         // 等 ai_chat_end 到达（handleEnd）再统一清掉。
-        ws.sendData(CmdType.ai_chat_abort, { session_id: sid });
+        ai_ws.sendData(CmdType.ai_chat_abort, { session_id: sid });
         abortRef.current = null;
         setPausing(true);
     };
@@ -294,7 +294,7 @@ export function useChatStream(opts: UseChatStreamOptions) {
         // 不设 local_owner：确认后由后端续跑，本轮结束时不走 useChatStream 收尾，
         // 而是让订阅层用 reload_session 重载完整会话（含已补的工具结果）
         setSending(sid);
-        ws.sendData(CmdType.ai_chat_confirm, { session_id: sid, ask_id, answer });
+        ai_ws.sendData(CmdType.ai_chat_confirm, { session_id: sid, ask_id, answer });
     };
 
     return {

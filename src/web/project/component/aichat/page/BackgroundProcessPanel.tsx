@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useAtom } from "jotai";
 import { $stroe } from "../../../util/store";
 import { ActionButton } from "../../../../meta/component/Button";
-import { ws } from "../../../util/ws";
+import { ai_ws } from "../../../util/ws";
 import { CmdType, WsData } from "../../../../../common/frame/WsData";
 import { NotySuccess, NotyFail } from "../../../util/noty";
 
@@ -63,7 +63,7 @@ const BackgroundProcessPanel: React.FC<BackgroundProcessPanelProps> = function B
         try {
             const wsd = new WsData(CmdType.ai_bg_process_list_req);
             wsd.context = {};
-            const result = await ws.send(wsd);
+            const result = await ai_ws.send(wsd);
             if (result?.context?.processes) {
                 setProcesses(result.context.processes);
                 props.panelRef?.current?.onCountChange?.(result.context.processes.length);
@@ -87,7 +87,7 @@ const BackgroundProcessPanel: React.FC<BackgroundProcessPanelProps> = function B
         try {
             const wsd = new WsData(CmdType.ai_bg_process_output_req);
             wsd.context = { pid };
-            const result = await ws.send(wsd);
+            const result = await ai_ws.send(wsd);
             setOutputData(result.context);
         } catch (e) {
             console.error("获取进程输出失败", e);
@@ -101,7 +101,7 @@ const BackgroundProcessPanel: React.FC<BackgroundProcessPanelProps> = function B
         try {
             const wsd = new WsData(CmdType.ai_bg_process_kill_req);
             wsd.context = { pid };
-            const result = await ws.send(wsd);
+            const result = await ai_ws.send(wsd);
             if (result?.context?.success) {
                 NotySuccess(t("进程已终止"));
                 fetchProcessList();
