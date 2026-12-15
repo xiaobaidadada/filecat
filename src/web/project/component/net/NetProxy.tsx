@@ -244,7 +244,7 @@ export function NetProxy(props) {
         <Row>
 
             {
-                user_base_info.sys === SysEnum.win && <Column widthPer={33}>
+                user_base_info.sys === SysEnum.win && <Column widthPer={33} maxWidth={"50rem"}>
                     <Card title={"Http Proxy"}
                           rightBottomCom={<ButtonText text={t('保存')} clickFun={save_http_proxy_win}/>}>
                         <InputText placeholder={"ip (default localhost) "} value={ip} handleInputChange={(d) => {
@@ -285,7 +285,7 @@ export function NetProxy(props) {
             }
 
             {
-                user_base_info.sys === SysEnum.mac && <Column>
+                user_base_info.sys === SysEnum.mac && <Column maxWidth={"30rem"}>
                     {mac_proxies.map((proxy, index1) => <CardFull key={index1} self_title={<span
                         className={" div-row "}><h2>{proxy.name}</h2> </span>}
                                                                   rightTopCom={<div><ActionButton
@@ -319,7 +319,7 @@ export function NetProxy(props) {
                 </Column>
             }
 
-            <Column>
+            <Column maxWidth={"50rem"}>
                 <CardFull self_title={<span className={" div-row "}><h2>{t("Tcp Proxy")}</h2> </span>}
                           rightTopCom={<div><ActionButton icon={"add"} title={t("添加")} onClick={tcp_add}/><ActionButton
                               icon={"save"} title={t("保存")} onClick={save_outside_software}/></div>}>

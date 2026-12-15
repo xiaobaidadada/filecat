@@ -89,6 +89,14 @@ export default function GitStudio() {
     const studioDividerRef = useRef(null);
     const studioNavRef = useRef(null);
 
+    // 左侧面板开关：移动端是抽屉形式默认收起，PC 端是固定分栏默认展开
+    const [show_nav, set_show_nav] = useState(() => window.innerWidth > 736);
+    useEffect(() => {
+        const on_resize = () => set_show_nav(window.innerWidth > 736);
+        window.addEventListener("resize", on_resize);
+        return () => window.removeEventListener("resize", on_resize);
+    }, []);
+
     // ===== diff 面板 =====
     const [diffTarget, setDiffTarget] = useState<DiffTarget | null>(null);
     const [diffMode, setDiffMode] = useState<'unified' | 'split'>('unified');
@@ -575,6 +583,8 @@ export default function GitStudio() {
                         <ActionButton key={"close"} title={t("取消")} icon={"close"} onClick={cancel}/>,
                         <span key={"title"}>{dirName}</span>,
                     ]}>
+                <ActionButton title={"侧边栏"} icon={"list"} onClick={() => set_show_nav(v => !v)}
+                              selected={show_nav}/>
                 <ActionButton icon={"refresh"} title={t("刷新")} onClick={() => {
                     loadStatus(); loadLog(); loadBranches(); loadUserConfig(); loadProxy();
                 }}/>
@@ -598,8 +608,12 @@ export default function GitStudio() {
                 </div>
             ) : (
                 <div className={"studio-body"} ref={studioNavRef}>
+                    {/* 移动端抽屉遮罩：PC 端由 CSS 隐藏，只在移动端展开面板时出现，点它收起面板 */}
+                    <div className={"studio-nav-overlay" + (show_nav ? " studio-nav-overlay--show" : "")}
+                         onClick={() => set_show_nav(false)}/>
                     {/* 左侧面板：使用项目标准 .menu 二级菜单样式 */}
-                    <div className={"studio-nav studio-nav--git"} style={{width: `${navWidth - 1}em`}}>
+                    <div className={"studio-nav studio-nav--git"}
+                         style={{display: show_nav ? undefined : "none", width: `${navWidth - 1}em`}}>
                         <div className="menu git-menu not-select-div">
                             <div className="wrapper">
                                 <ul>
@@ -653,8 +667,8 @@ export default function GitStudio() {
                         )}
                     </div>
 
-                    <div className={"studio__divider"} ref={studioDividerRef} onPointerDown={handlePointerDown}
-                         onPointerUp={handlePointerUp}/>
+                    {show_nav && <div className={"studio__divider"} ref={studioDividerRef} onPointerDown={handlePointerDown}
+                         onPointerUp={handlePointerUp}/>}
                     {drag && <div className="shell__overlay" onPointerUp={handlePointerUp}/>}
 
                     {/* 右侧区域 */}

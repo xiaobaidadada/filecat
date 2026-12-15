@@ -123,6 +123,39 @@
     .studio--file .studio__divider {
         display: none;
     }
+
+    /* GitStudio 左栏：同样是抽屉，规则与文件页一致 */
+    .studio .studio-nav--git {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1001;
+        width: 16em !important;
+        max-width: 85%;
+        display: flex !important;
+        transform: translateX(-100%);
+        transition: transform .2s ease;
+        box-shadow: 0 0 .6em rgba(0, 0, 0, .15);
+    }
+
+    .studio .studio-nav--git[style*="display: none"] {
+        transform: translateX(-100%);
+        pointer-events: none;
+    }
+
+    .studio .studio-nav--git:not([style*="display: none"]) {
+        transform: translateX(0);
+    }
+
+    /* 抽屉覆盖在内容上，不需要拖拽分隔条 */
+    .studio .studio__divider {
+        display: none;
+    }
+
+    /* 移动端右侧内容区不再留出被挤占的空间 */
+    .studio-editor {
+        margin: 0;
+    }
 }
 
 .studio-nav .studio-item{
@@ -602,6 +635,7 @@
 .git-btn-row {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: .2rem;
 }
 .git-btn-gap {
