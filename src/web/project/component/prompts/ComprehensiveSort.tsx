@@ -27,6 +27,7 @@ const RULE_LABEL: Record<ComprehensiveSortKey, string> = {
     [ComprehensiveSortKey.hidden]: "综合排序-隐藏文件",
     [ComprehensiveSortKey.common]: "综合排序-常见工程文件",
     [ComprehensiveSortKey.ext]: "综合排序-按后缀归组",
+    [ComprehensiveSortKey.file_type]: "综合排序-按文件类型归组",
 };
 
 export function ComprehensiveSort() {

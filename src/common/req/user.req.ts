@@ -297,6 +297,7 @@ export enum ComprehensiveSortKey {
     hidden = "hidden",     // 隐藏文件（点开头）
     common = "common",     // 常见工程文件名
     ext = "ext",           // 按后缀归组排序
+    file_type = "file_type", // 按文件类型归组排序
 }
 
 // 综合排序默认优先级，与内置行为保持一致
@@ -307,6 +308,7 @@ export const COMPREHENSIVE_SORT_DEFAULT: ComprehensiveSortRule[] = [
     {key: ComprehensiveSortKey.hidden, enable: true},
     {key: ComprehensiveSortKey.common, enable: true},
     {key: ComprehensiveSortKey.ext, enable: false},
+    {key: ComprehensiveSortKey.file_type, enable: false},
 ];
 
 // 返回给前端的用户数据（不含密码等敏感字段）

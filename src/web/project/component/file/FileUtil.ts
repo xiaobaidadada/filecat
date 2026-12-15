@@ -118,15 +118,17 @@ function rule_key(key: ComprehensiveSortKey, item: FileItemData): string | numbe
             return COMMON_FILE_NAMES.has(lower) || (dot > 0 && COMMON_FILE_EXTS.has(lower.slice(dot))) ? 0 : 1;
         case ComprehensiveSortKey.ext:
             return ext_of(item.name);
+        case ComprehensiveSortKey.file_type:
+            return item.type ?? "";
         default:
             return 0;
     }
 }
 
-/** 按 rules 从上到下的顺序逐条重排：从最后一条开始，每条都对同一批数据排一次 */
+/** 按 rules 顺序 从上到下 规则依次生效 每条都在上一条的结果之上重排 */
 function sort_by_rules<T extends FileItemData>(list: T[], rules: ComprehensiveSortRule[]): T[] {
     const enabled = rules.filter(v => v.enable);
-    for (let i = enabled.length - 1; i >= 0; i--) {
+    for (let i = 0 ; i <  enabled.length ; i++) {
         const key = enabled[i].key;
         list.sort((a, b) => {
             const ka = rule_key(key, a);
