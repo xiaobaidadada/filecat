@@ -4,6 +4,10 @@
   --surfacePrimary: #1e1e1e;
   --surfaceSecondary: #2d2d2d;
   --divider: rgba(255, 255, 255, 0.12);
+  /* 滚动条：深色下用低对比度灰，避免亮条扎眼 */
+  --scrollbarThumb: rgba(255, 255, 255, 0.16);
+  --scrollbarThumbHover: rgba(255, 255, 255, 0.28);
+  --scrollbarTrackHover: rgba(255, 255, 255, 0.04);
   /* 深色下边框和悬浮态必须用白色透明，否则沿用根部的黑色值，在深色背景上几乎不可见 */
   --borderPrimary: rgba(255, 255, 255, 0.12);
   --borderSecondary: rgba(255, 255, 255, 0.2);

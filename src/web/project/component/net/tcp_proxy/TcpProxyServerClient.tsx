@@ -233,7 +233,7 @@ export function TcpProxyServerClient() {
                                 { edit_client && <span>{`${edit_client.client_name}${edit_client.note?`(${edit_client.note})`:''}`}</span>}
             </HeaderPortal>
         <Row>
-        <Column widthPer={55}>
+        <Column widthPer={60}>
             <Dashboard>
 
                 <CardFull self_title={<span className={" div-row "} >

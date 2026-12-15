@@ -59,6 +59,12 @@ export class Client {
 		this.render = new Mstsc.Canvas.create(this.canvas);
 		// this.socket = null;
 		this.activeSession = false;
+		// 记录挂在 window 上的键盘/鼠标监听，close 时要摘掉
+		this.window_listeners = [];
+		// 记录挂在 canvas 上的鼠标监听，close 时要摘掉
+		this.canvas_listeners = [];
+		// 记录本次连接注册的 ws 监听，重连前要先摘掉，否则旧实例也会跟着收到消息
+		this.ws_listeners = [];
 		this.install();
 	}
 
@@ -76,12 +82,21 @@ export class Client {
 
 	close(){
 		this.activeSession = false;
+		// 摘掉 window 监听，否则旧实例在后台继续收键盘、把按键发到新会话
+		this.off_window();
+		// 摘掉 canvas 监听，避免同一 canvas 上叠加多份鼠标事件
+		this.off_canvas();
+		// 摘掉本次连接注册的 ws 监听，避免旧实例跟着收到 rdp_connect 被重新激活
+		for (const item of this.ws_listeners) {
+			ws.off_message(`message_${item.cmdType}`, item.handler);
+		}
+		this.ws_listeners = [];
 	}
 
 	install () {
 		var self = this;
 		// bind mouse move event
-		this.canvas.addEventListener('mousemove', function (e) {
+		this.on_canvas('mousemove', function (e) {
 
 			var p = self.pos(e);
 			ws.sendData(CmdType.mouse,{
@@ -93,7 +108,7 @@ export class Client {
 			e.preventDefault || !self.activeSession();
 			return false;
 		});
-		this.canvas.addEventListener('mousedown', function (e) {
+		this.on_canvas('mousedown', function (e) {
 
 			var p = self.pos(e);
 			ws.sendData(CmdType.mouse,{
@@ -105,7 +120,7 @@ export class Client {
 			e.preventDefault();
 			return false;
 		});
-		this.canvas.addEventListener('mouseup', function (e) {
+		this.on_canvas('mouseup', function (e) {
 			if ( !self.activeSession) return;
 			var p = self.pos(e);
 			ws.sendData(CmdType.mouse,{
@@ -117,7 +132,7 @@ export class Client {
 			e.preventDefault();
 			return false;
 		});
-		this.canvas.addEventListener('contextmenu', function (e) {
+		this.on_canvas('contextmenu', function (e) {
 			if (  !self.activeSession) return;
 
 			var p = self.pos(e);
@@ -130,7 +145,7 @@ export class Client {
 			e.preventDefault();
 			return false;
 		});
-		this.canvas.addEventListener('DOMMouseScroll', function (e) {
+		this.on_canvas('DOMMouseScroll', function (e) {
 			if (!self.activeSession) return;
 
 			var isHorizontal = false;
@@ -148,7 +163,7 @@ export class Client {
 			e.preventDefault();
 			return false;
 		});
-		this.canvas.addEventListener('mousewheel', function (e) {
+		this.on_canvas('mousewheel', function (e) {
 			if (!self.activeSession) return;
 
 			var isHorizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
@@ -168,7 +183,7 @@ export class Client {
 		});
 
 		// bind keyboard event
-		window.addEventListener('keydown', function (e) {
+		this.on_window('keydown', function (e) {
 			if (!self.activeSession) return;
 			ws.sendData(CmdType.scancode,{
 				code:Mstsc.scancode(e),
@@ -178,7 +193,7 @@ export class Client {
 			e.preventDefault();
 			return false;
 		});
-		window.addEventListener('keyup', function (e) {
+		this.on_window('keyup', function (e) {
 			if ( !self.activeSession) return;
 			ws.sendData(CmdType.scancode,{
 				code:Mstsc.scancode(e),
@@ -189,6 +204,34 @@ export class Client {
 		});
 
 		return this;
+	}
+
+	/** 挂一个 window 监听并记下来，close 时统一摘掉 */
+	on_window(type, handler) {
+		window.addEventListener(type, handler);
+		this.window_listeners.push({type, handler});
+	}
+
+	/** 摘掉所有 window 监听 */
+	off_window() {
+		for (const item of this.window_listeners) {
+			window.removeEventListener(item.type, item.handler);
+		}
+		this.window_listeners = [];
+	}
+
+	/** 挂一个 canvas 监听并记下来，close 时统一摘掉 */
+	on_canvas(type, handler) {
+		this.canvas.addEventListener(type, handler);
+		this.canvas_listeners.push({type, handler});
+	}
+
+	/** 摘掉所有 canvas 监听 */
+	off_canvas() {
+		for (const item of this.canvas_listeners) {
+			this.canvas.removeEventListener(item.type, item.handler);
+		}
+		this.canvas_listeners = [];
 	}
 	/**
 	 * connect
@@ -203,21 +246,30 @@ export class Client {
 
 		// start connection
 		var self = this;
-		ws.addMsg(CmdType.rdp_connect,(wsData)=>{
+		// 先摘掉上一次连接注册的监听，避免同一实例多次 connect 时重复收消息
+		for (const item of this.ws_listeners) {
+			ws.off_message(`message_${item.cmdType}`, item.handler);
+		}
+		this.ws_listeners = [];
+		const on = (cmdType, handler) => {
+			this.ws_listeners.push({cmdType, handler});
+			ws.addMsg(cmdType, handler);
+		};
+		on(CmdType.rdp_connect,(wsData)=>{
 			console.log('[mstsc.js] connected');
 			self.activeSession = true;
 		});
-		ws.addMsg(CmdType.rdp_bitmap,(wsData)=>{
+		on(CmdType.rdp_bitmap,(wsData)=>{
 			const bitmap = wsData.context;
 			bitmap.data = wsData.bin_context;
 			self.render.update(bitmap);
 		});
-		ws.addMsg(CmdType.rdp_close,(wsData)=>{
+		on(CmdType.rdp_close,(wsData)=>{
 			next(null);
 			console.log('[mstsc.js] close');
 			self.activeSession = false;
 		});
-		ws.addMsg(CmdType.rdp_error,(wsData)=>{
+		on(CmdType.rdp_error,(wsData)=>{
 			// next(err);
 			// console.log('[mstsc.js] error : ' + err.code + '(' + err.message + ')');
 			self.activeSession = false;

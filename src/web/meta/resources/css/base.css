@@ -192,14 +192,14 @@ li:hover {
 
 /* 滚动条滑块 */
 ::-webkit-scrollbar-thumb {
-  background: rgb(210, 211, 212); /* 滑块颜色改为蓝色 */
+  background: var(--scrollbarThumb, rgb(210, 211, 212)); /* 滑块颜色走主题变量，默认浅色 */
   border-radius: 0; /* 滑块圆角 */
 
 }
 
 /* 滚动条滑块悬停状态 */
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(210, 211, 212); /* 悬停时滑块颜色 */
+  background: var(--scrollbarThumbHover, rgb(190, 192, 194)); /* 悬停时滑块颜色 */
 }
 
 /* 修改滚动条轨道背景 */
@@ -209,7 +209,7 @@ li:hover {
 }
 /* 鼠标悬停时，滚动条轨道变成灰色 */
 ::-webkit-scrollbar-track:hover {
-  background: #f0f0f0; /* 灰色 */
+  background: var(--scrollbarTrackHover, #f0f0f0); /* 灰色 */
 }
 
 /* body 体*/

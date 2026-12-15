@@ -296,7 +296,7 @@ export function TcpProxyClient(props) {
 
             {
                 !!client_sync_task_list?.length &&
-                <Column widthPer={40} maxWidth={"40rem"}>
+                <Column widthPer={50} maxWidth={"60rem"}>
                     <Card title={t("文件同步列表")}>
                         <Table headers={client_sync_task_headers}
                                rows={client_sync_task_list.map((item, index) => {
