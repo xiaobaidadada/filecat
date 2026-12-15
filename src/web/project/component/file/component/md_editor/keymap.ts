@@ -379,22 +379,51 @@ export const exit_container_on_enter: Command = (state, dispatch) => {
 export const exit_empty_list_item: Command = (state, dispatch) => {
     const {$from} = state.selection;
     const {list_item, paragraph} = state.schema.nodes;
-    // doc > list_item > paragraph，正好 depth 3 才可能是顶层列表里的光标
-    if ($from.depth !== 3) {
+    // 光标必须在一个空段落里，且该段落直接位于 list_item 内
+    if ($from.parent.type !== paragraph || $from.parent.content.size !== 0) {
         return false;
     }
-    if ($from.node(-1).type !== list_item || $from.parent.type !== paragraph) {
+    // 往上找最近的 list_item（支持嵌套列表），光标段落必须直接包在它里面
+    let item_depth = -1;
+    for (let d = $from.depth; d > 0; d--) {
+        if ($from.node(d).type === list_item) {
+            item_depth = d;
+            break;
+        }
+    }
+    if (item_depth < 0 || item_depth !== $from.depth - 1) {
         return false;
     }
-    // 当前段落必须为空，否则是在正常写法里换行，不能抢
-    if ($from.parent.content.size !== 0) {
+    // 该项除了这个空段落不该有别的内容（多段落的项要正常拆分）
+    if ($from.node(item_depth).childCount !== 1) {
         return false;
     }
-    // 该列表项里除了这个空段落不该有别的内容（多段落的项要正常拆分）
-    if ($from.node(-1).childCount !== 1) {
+    const list_depth = item_depth - 1;
+    const list = $from.node(list_depth);
+    // 只处理最后一项：中间项回车是正常拆项，由 splitListItem 负责
+    if ($from.index(list_depth) !== list.childCount - 1) {
         return false;
     }
-    return liftListItem(list_item)(state, dispatch);
+    // 列表里只有这一项：整块退出列表，空项变回普通段落
+    if (list.childCount === 1) {
+        return liftListItem(list_item)(state, dispatch);
+    }
+
+    if (dispatch) {
+        const tr = state.tr;
+        const item_start = $from.before(item_depth);
+        const item_end = $from.after(item_depth);
+        // 列表结束位置：新段落要插在列表外，插在列表内会变成列表项里的段落
+        const list_end = $from.after(list_depth);
+        tr.delete(item_start, item_end);
+        // 空列表项退出成列表后面的普通段落，该行位置不变，光标留在这行（Typora 的行为）
+        const at = tr.mapping.map(list_end);
+        tr.insert(at, paragraph.create());
+        tr.setSelection(TextSelection.create(tr.doc, at + 1));
+        tr.scrollIntoView();
+        dispatch(tr);
+    }
+    return true;
 };
 
 /** 列表项操作（Tab 缩进 / Shift-Tab 反缩进 / Enter 拆分） */

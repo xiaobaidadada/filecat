@@ -31,7 +31,6 @@ import {path_join} from "pty-shell/dist/path_util";
 import {SysEnum, UserAuth, UserBaseInfo} from "../../../../../common/req/user.req";
 import {RCode} from "../../../../../common/Result.pojo";
 import {routerConfig} from "../../../../../common/RouterConfig";
-import {Http} from "../../../util/http";
 import QrCodeView from "../../file/component/QrCodeView";
 import {formatFileSize} from "../../../../../common/ValueUtil";
 import {formatDate, formatPermissions} from "../../../../../common/StringUtil";
@@ -549,7 +548,8 @@ export function FileMenu() {
             case common_menu_type.url_qrcode: {
                 // .url 文件内容就是一行网址，读出来整段画成二维码
                 const dir = getRouterAfter('file', getRouterPath());
-                const target_url = (await Http.get(`/api/file/${dir}${showPrompt.data.filename}`)).trim();
+                const rsq = await fileHttp.get(`${dir}${showPrompt.data.filename}`);
+                const target_url = rsq.data.trim();
                 if (!target_url) {
                     NotyFail(t("不能为空"));
                     break;

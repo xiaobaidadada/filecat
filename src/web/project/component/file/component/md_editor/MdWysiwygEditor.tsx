@@ -347,8 +347,8 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
                         newlineInCode,
                         // 表格内回车跳格 / 跳出表格，必须在通用跳出之前处理
                         table_enter,
-                        exit_container_on_enter,
                         exit_empty_list_item,
+                        exit_container_on_enter,
                         list_commands.split,
                         createParagraphNear,
                         liftEmptyBlock,
