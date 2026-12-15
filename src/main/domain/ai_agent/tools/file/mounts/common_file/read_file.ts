@@ -1,8 +1,8 @@
-import {define_tool} from "../../ai_agent.tools";
+import {define_tool} from "../../../ai_agent.tools";
 
 
 import {driver_of, resolve_mount_path} from "./common";
-import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
 
 const DEFAULT_MAX_CHARS = 4000000;
 

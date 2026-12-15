@@ -475,7 +475,7 @@ export class UserService {
     public check_user_path_by_user_id(id: string, path: string,auto_throw = true) {
         if(!path) {
             if(auto_throw  ) {
-                throw "path is invalid"
+                throw "file access path is invalid"
             } else return false;
         }
         const user_data = userService.get_user_info_by_user_id(id);
@@ -483,7 +483,7 @@ export class UserService {
         // 检测是否是非法路径
         for (const item of user_data.not_access_dirs ?? []) {
             if (this.isSubPath(item, path)) {
-                if(auto_throw) throw "path is invalid"
+                if(auto_throw) throw "file access path is invalid"
                 return false;
             }
         }
@@ -503,7 +503,7 @@ export class UserService {
                 break;
             }
         }
-        if(auto_throw && !ok) throw "path is invalid"
+        if(auto_throw && !ok) throw "file access path is invalid"
         return ok;
     }
 

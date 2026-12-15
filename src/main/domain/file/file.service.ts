@@ -2798,7 +2798,7 @@ export class FileService  {
         return !!st?.isDirectory()
     }
 
-    async download_for_public(ctx) {
+    async download_for_share_public(ctx) {
         const file = ctx.query.file;
         // file 是相对分享根目录的路径；单文件分享时为空（即根节点本身），不能因此判 404
         const cache = ctx.query['cache'];
@@ -2841,14 +2841,14 @@ export class FileService  {
             const rel = typeof p === "string" ? decodeURIComponent(p) : "";
             const sys_path = rel === "" || rel === "." ? root_path : path.join(root_path, rel);
             if (!userService.isSubPath(root_path, sys_path)) {
-                throw "path is invalid";
+                throw "share path is invalid";
             }
             return sys_path;
         };
         if (Array.isArray(file)) {
-            this.download({file: file.map(check_one), cache, show, range, res})
+            this.download({file: file.map(check_one), cache, show, range, res}).catch(console.error);
         } else {
-            this.download({file: check_one(file), cache, show, range, res})
+            this.download({file: check_one(file), cache, show, range, res}).catch(console.error);
         }
     }
 
@@ -3621,7 +3621,7 @@ export class FileService  {
         const sub = dir ? decodeURIComponent(dir) : "";
         const sysPath = sub === "" ? root_path : path.join(root_path, sub);
         if (!userService.isSubPath(root_path, sysPath)) {
-            throw "path is invalid";
+            throw "share path is invalid";
         }
         result.dir = sub;
 

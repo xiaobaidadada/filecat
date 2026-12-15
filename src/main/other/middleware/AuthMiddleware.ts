@@ -82,7 +82,7 @@ export class AuthMiddleware implements ExpressMiddlewareInterface {
         }
         // 下载拦截
         if(req.originalUrl.startsWith(share_download_start_pre)) {
-            FileServiceImpl.download_for_public(req).catch(e => {
+            FileServiceImpl.download_for_share_public(req).catch(e => {
                 if (!res.headersSent) res.status(500).send("download error");
                 console.error("download_for_public error:", e);
             });

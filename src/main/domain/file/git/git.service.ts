@@ -66,7 +66,7 @@ export class GitServiceImpl {
         // 用 resolve 而非 join：能正确处理 .. 和绝对路径，并得到规范化结果
         const target = path.resolve(root, relativePath ? decodeURIComponent(relativePath) : ".");
         // 路径穿越防护：必须落在用户根目录内
-        if (!userService.isSubPath(root, target)) throw "path is invalid";
+        if (!userService.isSubPath(root, target)) throw "git path is invalid";
         // 用户访问权限校验（access_dirs / not_access_dirs）
         userService.check_user_path(token, target);
         return this.to_real_path(target);

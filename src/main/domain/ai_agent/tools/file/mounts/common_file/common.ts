@@ -1,7 +1,7 @@
 import * as path from "path";
-import type {Ai_agent_tool_ctx} from "../../ai_agent.tools";
-import {userService} from "../../../../user/user.service";
-import {require_driver, resolve_local_path} from "../../../../file/mount_adapter";
+import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
+import {userService} from "../../../../../user/user.service";
+import {require_driver, resolve_local_path} from "../../../../../file/mount_adapter";
 
 /**
  * 网盘挂载工具共用的路径处理。
@@ -32,7 +32,7 @@ export function resolve_mount_path(
     write = false,
 ) {
     const abs = abs_of(ctx, p);
-    if (!abs || !path.isAbsolute(abs)) throw new Error("path is invalid");
+    if (!abs || !path.isAbsolute(abs)) throw new Error("mount access path is invalid");
     // 用户权限校验：路径必须在用户可访问目录内
     userService.check_user_path(ctx.token, abs, true);
     if (write) {

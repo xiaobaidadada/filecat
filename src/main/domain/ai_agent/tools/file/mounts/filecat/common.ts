@@ -1,7 +1,6 @@
 import type {Ai_agent_tool_ctx} from "../../../ai_agent.tools";
-import {require_driver} from "../../../../../file/mount_adapter";
+import {require_driver, resolve_local_path} from "../../../../../file/mount_adapter";
 import {register_session_cleaner} from "../../../session/session_cleanup";
-import {resolve_mount_path} from "../common";
 import type {TcpProxyDriver} from "../../../../../mount/driver/tcp_proxy_driver";
 
 type FilecatMount = { driver: TcpProxyDriver; inner_path: string; };
@@ -11,7 +10,8 @@ const session_mounts = new Map<string, Map<TcpProxyDriver, string>>();
 
 /** 解析当前会话目录所在的 filecat 挂载，非 filecat 挂载直接报错 */
 export function remote_filecat_mount(ctx: Ai_agent_tool_ctx): FilecatMount {
-    const {resolved} = resolve_mount_path(ctx, ctx.cwd || "");
+    // 只按会话配置的 cwd 找挂载，不使用 AI 传入的 cwd
+    const resolved = resolve_local_path(ctx.cwd);
     if (!resolved.match || resolved.match.mount.driver !== "tcp_proxy") {
         throw new Error("current directory is not in a filecat mount");
     }
