@@ -67,6 +67,7 @@ const format_map = new Map<string, FileTypeEnum>([
     ["draw",FileTypeEnum.excalidraw],
 ]);
 // const txt = new Set(["txt","ts","js","act","py","text","log","bash","sh","java"]);
+// 能格式化的文件
 const ExtBeautify = new Set(["js","mjs","json","html","htm","css","xml"]);
 
 // 返回文件格式

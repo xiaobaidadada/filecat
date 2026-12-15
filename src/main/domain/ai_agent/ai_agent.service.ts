@@ -793,7 +793,8 @@ export class Ai_agentService {
                     content = typeof answer === "string" ? answer : JSON.stringify(answer, null, 2);
                     success = true;
                 } else if (answer === 'allow') {
-                    const result = await this.callTool(d.name, d.args, userId, sessionId, wss, undefined, this.opened_ai_config_env?.command_env);
+                    const session = await aiAgentMemoryService.get_session(userId, sessionId);
+                    const result = await this.callTool(d.name, d.args, userId, sessionId, wss, undefined, this.opened_ai_config_env?.command_env, session?.file_cwd_path, wss?.token);
                     content = typeof result === "string" ? result : JSON.stringify(result, null, 2);
                     success = true;
                 } else {

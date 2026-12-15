@@ -122,6 +122,12 @@ export function is_text_file(name: string): boolean {
         case "gni":
         case "gn":
         case "svg":
+        case "cs":
+        case 'ps1':
+        case "cmd":
+        case "service":
+        case "cfg":
+        case "tmpl":
             return true;
         default:
             return false;
