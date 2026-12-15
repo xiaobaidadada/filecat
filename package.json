@@ -47,7 +47,7 @@
     "@xiaobaidadada/ssh2-prebuilt": "^1.16.0",
     "7zip-min": "^3.0.3",
     "better-sqlite3": "^12.6.2",
-    "node-libsmb2": "1.4.2",
+    "node-libsmb2": "1.4.3",
     "node-process-watcher": "^1.7.7"
   },
   "devDependencies": {
