@@ -242,6 +242,8 @@ export interface MountFormValue {
     color: string;
     readonly: boolean;
     ai_forward_to_remote: boolean;
+    /** 是否定时检测挂载可用性 */
+    check_status: boolean;
 }
 
 /** 新建时的默认值 */
@@ -256,6 +258,7 @@ export function empty_mount_form(): MountFormValue {
         color: DEFAULT_COLOR,
         readonly: false,
         ai_forward_to_remote: false,
+        check_status: false,
     };
 }
 
@@ -374,6 +377,11 @@ export default function MountForm(props: Props) {
                     onChange={(v) => onChange({...value, ai_forward_to_remote: v})}
                     title={t("ftr2rmt_tip")}/>
         </InputRow>}
+        <InputRow label={t("stdet")} label_width={"6rem"}>
+            <Switch checked={Boolean(value.check_status)}
+                    onChange={(v) => onChange({...value, check_status: v})}
+                    title={t("stdet_tip")}/>
+        </InputRow>
         {/* 内网穿透对端是另一台 FileCat，这个账号在对端有自己的根目录 */}
         {value.driver === "tcp_proxy" && <InputRow label={t("根目录")} label_width={"6rem"}>
             <RemoteRootDir credential_id={value.credential_id} account_id={value.account_id}/>

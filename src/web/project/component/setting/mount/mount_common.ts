@@ -3,6 +3,9 @@
 // 凭据类型与字段元信息前后端共用，定义在 src/common，这里转发出来供挂载组件使用
 export * from "../../../../../common/credential.pojo";
 
+// 仅取类型，不产生运行时循环依赖
+import type {MountFormValue} from "./MountForm";
+
 /** 凭据下的子账号（百度网盘、内网穿透 FileCat 使用「一凭据多账号」） */
 export interface MountAccountRow {
     /** 账号唯一 id（百度用 uk，内网穿透用生成 id） */
@@ -87,6 +90,8 @@ export interface MountRow {
     enabled?: boolean;
     /** 转发到对端：该挂载目录下的终端、workflow 等请求在对端 FileCat 执行 */
     ai_forward_to_remote?: boolean;
+    /** 检测挂载可用性 */
+    check_status?: boolean;
     /** 前端标记：新加的行，尚未保存 */
     is_new?: boolean;
 }
@@ -157,6 +162,36 @@ export function need_account_of(credential_id: string, creds: CredentialRow[]) {
 
 /** 挂载目录默认标识色 */
 export const DEFAULT_COLOR = "#4a9eff";
+
+/**
+ * 组装挂载保存请求体（设置页与右键弹窗共用）。
+ * @param id 编辑时传挂载 id，新增传空
+ * @param mount_path 挂载点绝对路径
+ * @param form 表单值
+ * @param need_account 该凭据是否需要选账号；不需要时不提交 account_id
+ */
+export function build_mount_save_body(
+    id: string,
+    mount_path: string,
+    form: MountFormValue,
+    need_account: boolean,
+) {
+    return {
+        id: id || undefined,
+        driver: form.driver,
+        mount_path,
+        credential_id: form.credential_id,
+        account_id: need_account ? form.account_id || undefined : undefined,
+        root_dir: form.root_dir,
+        note: form.note,
+        color: form.color,
+        readonly: form.readonly,
+        enabled: true,
+        // 非内网穿透驱动不支持转发，切走时显式置 false，避免残留脏值
+        ai_forward_to_remote: form.driver === "tcp_proxy" && Boolean(form.ai_forward_to_remote),
+        check_status: Boolean(form.check_status),
+    };
+}
 
 /** 表格/表单里下拉用的启用/停用选项（文案走 t()） */
 export function mount_enable_options(t: (s: string) => string) {

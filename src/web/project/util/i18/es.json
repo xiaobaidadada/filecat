@@ -1464,5 +1464,7 @@
   "解锁": "Desbloquear",
   "解锁成功": "Desbloqueado",
   "登录失败最大次数": "Máx. fallos de inicio de sesión",
-  "锁定时长（分钟）": "Duración del bloqueo (minutos)"
+  "锁定时长（分钟）": "Duración del bloqueo (minutos)",
+  "stdet": "Comprobar estado",
+  "stdet_tip": "Si algún montaje de este directorio activa la comprobación de estado, se comprueban todos los montajes; el color del icono de nube muestra el resultado (azul normal, gris inaccesible)"
 }

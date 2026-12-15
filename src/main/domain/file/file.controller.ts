@@ -43,6 +43,7 @@ import {getFileFormat} from "../../../common/FileMenuType";
 import {Public} from "../../other/middleware/decorator";
 import {sqliteQueryReq} from "../../../common/req/file.req";
 import {require_driver, resolve_local_path} from "./mount_adapter";
+import {mountService} from "../mount/mount.service";
 
 
 
@@ -353,6 +354,28 @@ export class FileController {
     @msg(CmdType.file_deep_search_cancel)
     async file_deep_search_cancel(data: WsData<any>) {
         FileServiceImpl.file_deep_search_cancel(data);
+        return "";
+    }
+
+    // 挂载状态检测：前端拿到目录列表后发起，后端探测完主动推送 mount_status_result。
+    // 不能 await，探测可能要几秒，等回包会超时。
+    @msg(CmdType.mount_status_check)
+    async mount_status_check(data: WsData<{ ids: string[] }>) {
+        const wss = data.wss as Wss;
+        const ids = (data.context && data.context.ids) || [];
+        // 逐条累积，50ms 内返回的结果合并一次推送；避免每个挂载都发一条消息
+        const buffer: Record<string, boolean> = {};
+        let timer: NodeJS.Timeout | undefined;
+        const flush = () => {
+            timer = undefined;
+            if (Object.keys(buffer).length === 0) return;
+            wss.send(CmdType.mount_status_result, buffer);
+            for (const k of Object.keys(buffer)) delete buffer[k];
+        };
+        mountService.check_status_ids(ids, (id, ok) => {
+            buffer[id] = ok;
+            if (timer === undefined) timer = setTimeout(flush, 50);
+        }).catch(console.error);
         return "";
     }
 

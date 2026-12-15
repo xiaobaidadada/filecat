@@ -7,7 +7,7 @@ import {mountHttp} from "../../../util/config";
 import {using_tip} from "../../prompts/prompts.util";
 import {NotyFail, NotySuccess} from "../../../util/noty";
 import MountForm, {empty_mount_form, MountFormValue} from "./MountForm";
-import {CredentialRow, DEFAULT_COLOR} from "./mount_common";
+import {build_mount_save_body, CredentialRow, DEFAULT_COLOR, need_account_of} from "./mount_common";
 
 interface Props {
     /** 要挂载的本地目录绝对路径 */
@@ -55,6 +55,7 @@ export default function MountEditor(props: Props) {
             color: item.color ?? DEFAULT_COLOR,
                             readonly: Boolean(item.readonly),
                             ai_forward_to_remote: Boolean(item.ai_forward_to_remote),
+                            check_status: Boolean(item.check_status),
                         });
                     }
                 } catch (e) {
@@ -94,21 +95,10 @@ export default function MountEditor(props: Props) {
             return;
         }
         // 账号留空表示匿名访问（SMB/WebDAV 服务端免密），允许保存
+        const need_account = need_account_of(form.credential_id, creds);
         try {
-            await mountHttp.post(props.mount_id ? "update" : "add", {
-                id: props.mount_id,
-                driver: form.driver,
-                mount_path: props.mount_path,
-                credential_id: form.credential_id,
-                account_id: form.account_id || undefined,
-                root_dir: form.root_dir,
-                note: form.note,
-                color: form.color,
-                readonly: form.readonly,
-                enabled: true,
-                // 非内网穿透驱动不支持转发，切走时显式置 false，避免残留脏值
-                ai_forward_to_remote: form.driver === "tcp_proxy" && Boolean(form.ai_forward_to_remote),
-            });
+            await mountHttp.post(props.mount_id ? "update" : "add",
+                build_mount_save_body(props.mount_id || "", props.mount_path, form, need_account));
             NotySuccess(t("保存成功"));
             props.onDone();
         } catch (e) {

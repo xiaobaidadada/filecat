@@ -76,6 +76,7 @@ import {
 } from "./mount_adapter";
 import {pipeline} from "stream/promises";
 import {FileDriver, MountDriverType} from "../mount/driver/file_driver";
+import {mountService} from "../mount/mount.service";
 import {file_clipboard_service} from "./file_clipboard.service";
 import {ServerEvent} from "../../other/config";
 
@@ -426,6 +427,8 @@ export class FileService  {
                             mount_driver: mp.driver,
                             mount_color: mp.color,
                             mount_readonly: mp.readonly,
+                            mount_status: mp.status,
+                            mount_check_status: mp.check_status,
                         } : {}),
                     });
                 } else {
@@ -463,6 +466,8 @@ export class FileService  {
                 mount_driver: mp.driver,
                 mount_color: mp.color,
                 mount_readonly: mp.readonly,
+                mount_status: mp.status,
+                mount_check_status: mp.check_status,
             } : {};
             // const formattedCreationTime = stats ? getShortTime(new Date(stats.mtime).getTime()) : "";
             // const size = stats ? formatFileSize(stats.size) : "";
@@ -1180,6 +1185,8 @@ export class FileService  {
                 pojo.mount_driver = mp.driver;
                 pojo.mount_color = mp.color;
                 pojo.mount_readonly = mp.readonly;
+                pojo.mount_status = mp.status;
+                pojo.mount_check_status = mp.check_status;
             }
             result.files.push(pojo)
         }
@@ -1225,6 +1232,8 @@ export class FileService  {
                 pojo.mount_driver = mp.driver;
                 pojo.mount_color = mp.color;
                 pojo.mount_readonly = mp.readonly;
+                pojo.mount_status = mp.status;
+                pojo.mount_check_status = mp.check_status;
             }
             result.files.push(pojo);
         }
@@ -3630,14 +3639,15 @@ export class FileService  {
             const {driver, inner_path, match} = require_driver(sysPath)
             const st = await driver.stat(inner_path)
             if (!st) throw "分享的文件不存在"
-            // 挂载项统一打上挂载标记，前端据此识别（分享页与文件页表现一致）
-            const mount_mark = {
-                mount: true,
-                mount_id: match.mount.id,
-                mount_driver: match.mount.driver,
-                mount_color: match.mount.color,
-                mount_readonly: match.mount.readonly,
-            }
+            // todo 挂载项统一打上挂载标记，前端据此识别（分享页与文件页表现一致）
+            // const mount_mark = {
+            //     mount: true,
+            //     mount_id: match.mount.id,
+            //     mount_driver: match.mount.driver,
+            //     mount_color: match.mount.color,
+            //     mount_readonly: match.mount.readonly,
+            //     mount_status: mountService.get_status(match.mount.id),
+            // }
             if (is_dir_item(st)) {
                 // 目录：子目录与文件都返回，供逐层浏览
                 const items = await driver.list(inner_path)
@@ -3646,7 +3656,7 @@ export class FileService  {
                         ...it,
                         // 对外只暴露相对分享根目录的路径，避免泄露服务器绝对路径
                         path: sub === "" ? it.name : sub + "/" + it.name,
-                        ...mount_mark,
+                        // ...mount_mark,
                     })
                 }
             } else {
@@ -3655,7 +3665,7 @@ export class FileService  {
                     ...st,
                     // 分享的是单个文件时，相对路径为空（即分享根节点本身）
                     path: "",
-                    ...mount_mark,
+                    // ...mount_mark,
                 })
             }
             return Sucess(result)

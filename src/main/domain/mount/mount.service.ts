@@ -841,6 +841,44 @@ export class MountService {
         return {access_token: token.access_token, refresh_token: token.refresh_token, expires_at: token.expires_at};
     }
 
+    // ==================== 挂载状态检测 ====================
+
+    /** 挂载状态缓存：挂载 id → 是否可用 */
+    private status_map: Map<string, boolean> = new Map();
+
+    /** 取某个挂载的检测结果；未检测过返回 undefined */
+    get_status(id: string): boolean | undefined {
+        return this.status_map.get(id);
+    }
+
+    /**
+     * 探测一个挂载是否可用。
+     * 复用正常访问挂载目录的流程：取驱动后列一次根目录。
+     */
+    private async probe(m: FileMountItem): Promise<boolean> {
+        try {
+            const driver = this.driver_of(m);
+            await driver.list("/");
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /**
+     * 探测指定的挂载，每探测完一个就通过 on_result 回调一个结果，结果同时写入缓存。
+     * 前端拿到目录列表后，把其中开启了检测的挂载 id 传进来。
+     */
+    async check_status_ids(ids: string[], on_result?: (id: string, ok: boolean) => void): Promise<void> {
+        const all = new Map(this.list().map(m => [m.id, m]));
+        const targets = ids.map(id => all.get(id)).filter(m => m !== undefined && m.enabled !== false);
+        await Promise.all(targets.map(async m => {
+            const ok = await this.probe(m);
+            this.status_map.set(m.id, ok);
+            if (on_result) on_result(m.id, ok);
+        }));
+    }
+
     /** 批量校验全部百度账号（每个应用的每个账号） */
     async baidu_verify_all(): Promise<Array<{ id: string; account_id: string; valid: boolean; error?: string }>> {
         const out: Array<{ id: string; account_id: string; valid: boolean; error?: string }> = [];

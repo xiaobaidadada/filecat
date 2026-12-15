@@ -29,7 +29,8 @@ import {formatFileSize} from '../../../../common/ValueUtil';
 import {getShortTime} from "../../util/common_util";
 import {workflow_dir_name, WorkFlowRealTimeReq, WorkFlowRealTimeRsq} from "../../../../common/req/file.req";
 import {ws} from "../../util/ws";
-import {CmdType} from "../../../../common/frame/WsData";
+import {CmdType, WsData} from "../../../../common/frame/WsData";
+import {FileItemData} from "../../../../common/file.pojo";
 import {
     DirListShowTypeEmum,
     FileListPaginationModeEmum,
@@ -164,6 +165,37 @@ export default function FileList() {
         })
         await ws.sendData(CmdType.workflow_realtime, p);
     }
+    /**
+     * 请求后端检测当前列表中的挂载，结果推送回来后更新阴影。
+     * 目录内只要有一个挂载开启了状态检测，本目录所有挂载都会被检测。
+     */
+    const check_mount_status = (folders: FileItemData[]) => {
+        const mounts = (folders ?? []).filter(f => f.mount && f.mount_id);
+        if (!mounts.some(f => f.mount_check_status)) return;
+        const ids = [...new Set(mounts.map(f => f.mount_id))];
+        ws.sendNotify(CmdType.mount_status_check, {ids}).catch(() => undefined);
+    }
+
+    // 收到状态检测结果后，把对应挂载项的 mount_status 写回列表，触发阴影更新
+    useEffect(() => {
+        const on_result = (data: WsData<Record<string, boolean>>) => {
+            const result = data.context ?? {};
+            if (!Object.keys(result).length) return;
+            setNowFileList(prev => {
+                let changed = false;
+                const folders = (prev.folders ?? []).map(f => {
+                    if (!f.mount_id || result[f.mount_id] === undefined) return f;
+                    if (f.mount_status === result[f.mount_id]) return f;
+                    changed = true;
+                    return {...f, mount_status: result[f.mount_id]};
+                });
+                return changed ? {...prev, folders} : prev;
+            });
+        };
+        ws.addMsg(CmdType.mount_status_result, on_result);
+        return () => ws.removeMsg(CmdType.mount_status_result);
+    }, []);
+
     const file_after  = async (data)=>{
         let have_workflow_water = false;
         for (const item of data.files ?? []) {
@@ -343,6 +375,7 @@ export default function FileList() {
                 file_sort(data, user_base_info.user_data.dir_show_type, user_base_info.user_data.comprehensive_sort)
                 return data;
             });
+            check_mount_status(pojo.folders ?? []);
             pre_search = rsp.data;
             return;
         } else {
@@ -355,6 +388,7 @@ export default function FileList() {
         file_after(rsp.data)
         apply_mount_info(data.mount_info)
         setNowFileList(rsp.data)
+        check_mount_status(data.folders ?? []);
         pre_search = rsp.data;
     }
     // const init_page =  () => {

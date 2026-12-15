@@ -11,6 +11,7 @@ import {useAtom} from "jotai";
 import {$stroe} from "../../../util/store";
 import MountForm, {empty_mount_form, MountFormValue} from "./MountForm";
 import {
+    build_mount_save_body,
     CredentialRow,
     need_account_of,
     DEFAULT_COLOR,
@@ -113,6 +114,7 @@ export default function MountPanel() {
             color: item.color ?? DEFAULT_COLOR,
             readonly: Boolean(item.readonly),
             ai_forward_to_remote: Boolean(item.ai_forward_to_remote),
+            check_status: Boolean(item.check_status),
         });
     };
 
@@ -154,20 +156,8 @@ export default function MountPanel() {
             return;
         }
         try {
-            await mountHttp.post(id ? "update" : "add", {
-                id: id || undefined,
-                driver: form.driver,
-                mount_path: form.mount_path,
-                credential_id: form.credential_id,
-                account_id: need_account ? form.account_id : undefined,
-                root_dir: form.root_dir,
-                note: form.note,
-                color: form.color,
-                readonly: form.readonly,
-                enabled: true,
-                // 非内网穿透驱动不支持转发，切走时显式置 false，避免残留脏值
-                ai_forward_to_remote: form.driver === "tcp_proxy" && Boolean(form.ai_forward_to_remote),
-            });
+            await mountHttp.post(id ? "update" : "add",
+                build_mount_save_body(id, form.mount_path, form, need_account));
             NotySuccess(t("保存成功"));
             // close_form();
             await load();

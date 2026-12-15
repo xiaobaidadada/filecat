@@ -18,7 +18,7 @@ import {new_task_id} from "./component/FileTaskProgress";
 import {NotyFail} from "../../util/noty";
 
 
-export function FileItem(props: FileItemData & { index?: number, itemWidth?: string }) {
+export function FileItem(props: FileItemData & { index?: number, itemWidth?: string, disable_mount_color?: boolean }) {
     const [selectList, setSelectList] = useAtom($stroe.selectedFileList);
     const [nowFileList, setNowFileList] = useAtom($stroe.nowFileList);
     const [confirm, set_confirm] = useAtom($stroe.confirm);
@@ -155,7 +155,8 @@ export function FileItem(props: FileItemData & { index?: number, itemWidth?: str
     }} draggable_handle={draggable_handle} name={props.name} index={props.index} mtime={props.mtime} size={props.size} type={props.type}
                          isLink={props.isLink} path={props.path} icon={props.icon} show_mtime={props.show_mtime}
                          mount={props.mount} mount_driver={props.mount_driver} mount_color={props.mount_color}
-                         mount_readonly={props.mount_readonly} share_list={props.share_list}
+                         mount_readonly={props.mount_readonly} mount_status={props.mount_status} share_list={props.share_list}
+                         disable_mount_color={props.disable_mount_color}
                          click={clickHandler} itemWidth={props.itemWidth}>
     </BaseFileItem>
 }

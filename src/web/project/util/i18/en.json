@@ -1468,5 +1468,7 @@
   "解锁": "Unlock",
   "解锁成功": "Unlocked",
   "登录失败最大次数": "Max login failures",
-  "锁定时长（分钟）": "Lock duration (minutes)"
+  "锁定时长（分钟）": "Lock duration (minutes)",
+  "stdet": "Status check",
+  "stdet_tip": "If any mount in this directory enables status check, all mounts are checked; the cloud icon color shows the result, blue for normal and gray for unreachable"
 }

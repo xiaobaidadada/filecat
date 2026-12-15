@@ -16,6 +16,7 @@ import {join_url} from "../../../../../common/StringUtil";
 import {Global} from "../../../util/global";
 import {routerConfig} from "../../../../../common/RouterConfig";
 import {copyToClipboard} from "../../../util/FunUtil";
+import {DEFAULT_COLOR} from "../../setting/mount/mount_common";
 
 
 export function BaseFileItem(props: FileItemData & {
@@ -24,7 +25,9 @@ export function BaseFileItem(props: FileItemData & {
     click: (index: number, name: string) => void,
     itemWidth?: string,
     children?: React.ReactNode,
-    draggable_handle?: (to:string) => any // 拖拽文件到另一个地方
+    draggable_handle?: (to:string) => any, // 拖拽文件到另一个地方
+    // 本目录内存在开启了状态检测的挂载时，所有挂载项都不再使用标识色
+    disable_mount_color?: boolean,
 }) {
     const [selectList, setSelectList] = useAtom($stroe.selectedFileList);
     const [nowFileList, setNowFileList] = useAtom($stroe.nowFileList);
@@ -100,12 +103,17 @@ export function BaseFileItem(props: FileItemData & {
     const style = {
     "--filewidth": props.itemWidth ?? "33%"
     }
-    if(props.mount_color) {
+    if (props.disable_mount_color !== true && props.mount_color) {
         style["--mount-color"] = props.mount_color
     }
+    // 开启状态检测且有结果时，云朵图标用状态色覆盖挂载标识色
+    if (props.mount && props.mount_status !== undefined) {
+        style["--mount-color"] = props.mount_status ? DEFAULT_COLOR : "var(--textSecondary)"
+    }
+    const itemClassName = props.mount ? "item mount-item" : "item";
     return (<div {...props.extraAttr} onClick={() => {
         click(props.index)
-    }} className={props.mount ? "item mount-item" : "item"} role="button"
+    }} className={itemClassName} role="button"
                  data-type={props.isLink?"invalid_link":props.type}
                  data-dir={!props.type || props.type === FileTypeEnum.folder}
                  data-mount={props.mount ? "true" : undefined}

@@ -119,6 +119,9 @@ export enum CmdType {
     folder_size_info_close,
     // 文件批量操作进度推送（复制/移动/删除），纯服务端推送，不需要客户端请求
     file_task_progress,
+    // 挂载状态检测：前端按需发起，后端探测后主动推送结果
+    mount_status_check,
+    mount_status_result,
 
     // rtsp
     rtsp_get,
@@ -261,6 +264,8 @@ export type ws_cmd_type_map = {
     [CmdType.file_deep_search_data]: [any, any]
     [CmdType.file_deep_search_end]: [any, any]
     [CmdType.file_deep_search_cancel]: [any, any]
+    [CmdType.mount_status_check]: [any, any]
+    [CmdType.mount_status_result]: [any, any]
 
     [CmdType.http_download_water]: [any, any]
     [CmdType.http_download_cancel]: [any, any]

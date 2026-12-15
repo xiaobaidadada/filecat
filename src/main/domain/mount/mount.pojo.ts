@@ -35,6 +35,8 @@ export interface FileMountItem {
     enabled?: boolean;
     /** 转发到对端：开启后该挂载目录下的终端、workflow 等请求在对端 FileCat 执行 */
     ai_forward_to_remote?: boolean;
+    /** 是否 目录列表检测可用性 */
+    check_status?: boolean;
     /** 创建者用户 id */
     user_id?: string;
     /** 创建时间 */

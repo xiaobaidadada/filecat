@@ -3,7 +3,6 @@ import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
 import { useAtom } from 'jotai'; 
 import {$stroe} from "../../util/store";
 import {
-    file_show_item,
     getZoomStyleByPercent,
     using_add_div_wheel_event, using_drop_file_upload, using_file_page_handle_width_auto, using_file_quick_keyboard
 } from "./FileUtil";
@@ -82,8 +81,8 @@ export function FileListLoad_file_folder_for_local(
         clickBlank
     }: {
         handleContextMenu: any, // 右键空白
-        file_list?: file_show_item[],
-        folder_list?: file_show_item[],
+        file_list?: FileItemData[],
+        folder_list?: FileItemData[],
         clickBlank: any // 点击空白
     }) {
     // 基础信息 通用
@@ -99,6 +98,10 @@ export function FileListLoad_file_folder_for_local(
 
     const folders_len = useMemo(() => folder_list?.length ?? 0, [folder_list])
     const zoomStyle = getZoomStyleByPercent(zoomPercent);
+    // 本目录内有挂载开启了状态检测时，所有挂载都不再使用标识色
+    const disable_mount_color = useMemo(() =>
+        [...(folder_list ?? []), ...(file_list ?? [])].some(v => v.mount && v.mount_check_status),
+        [folder_list, file_list]);
 
     using_drop_file_upload(inputRef, PromptEnum.FilesUpload)
     // 快捷键
@@ -124,7 +127,7 @@ export function FileListLoad_file_folder_for_local(
         {(folder_list) &&
             (<div onClick={clickBlank}>{folder_list.map((v, index) => (
                 <React.Fragment key={index}>
-                    <FileItem itemWidth={itemWidth} index={index}  {...v} />
+                    <FileItem itemWidth={itemWidth} index={index} disable_mount_color={disable_mount_color}  {...v} />
                 </React.Fragment>))}
             </div>)
         }
@@ -134,7 +137,7 @@ export function FileListLoad_file_folder_for_local(
                 {file_list.map((v, index) => (
                     <React.Fragment key={index + folders_len}>
                         <FileItem icon={file_is_running(v.name) ? "refresh" : undefined} itemWidth={itemWidth}
-                                  index={index + folders_len}  {...v}  />
+                                  index={index + folders_len} disable_mount_color={disable_mount_color}  {...v}  />
                     </React.Fragment>
                 ))}
             </div>)
@@ -150,7 +153,7 @@ export function FileListLoad_file_folder_for_local_by_page(
         clickBlank
     }: {
         handleContextMenu: any, // 右键空白
-        list?: file_show_item[],
+        list?: FileItemData[],
         clickBlank: any // 点击空白
     }) {
     const [user_base_info, setUser_base_info] = useAtom($stroe.user_base_info);
@@ -167,7 +170,9 @@ export function FileListLoad_file_folder_for_local_by_page(
 
     // 快捷键
     using_file_quick_keyboard(list, [], inputRef)
-    // const folders_len = useMemo(() => folder_list?.length ?? 0, [folder_list])
+    // 本目录内有挂载开启了状态检测时，所有挂载都不再使用标识色
+    const disable_mount_color = useMemo(() =>
+        (list ?? []).some(v => v.mount && v.mount_check_status), [list]);
 
 
     // using_file_quick_keyboard(file_list,folder_list,isFocused)
@@ -201,7 +206,7 @@ export function FileListLoad_file_folder_for_local_by_page(
                 {list.map((v, index) => (
                     <React.Fragment key={index}>
                         <FileItem icon={file_is_running(v.name) ? "refresh" : undefined} itemWidth={itemWidth}
-                                  index={index}  {...v}  />
+                                  index={index} disable_mount_color={disable_mount_color}  {...v}  />
                     </React.Fragment>
                 ))}
             </div>)

@@ -62,6 +62,10 @@ export interface FileItemData {
     mount_color?: string,
     /** 该挂载是否只读 */
     mount_readonly?: boolean,
+    /** 挂载状态检测结果：true 正常 / false 断联；尚未探测时为 undefined */
+    mount_status?: boolean,
+    /** 该挂载是否开启了状态检测 */
+    mount_check_status?: boolean,
 
     // 分享列表说明被分享过
     share_list?:{note?:string,id:string}[];
