@@ -1,5 +1,5 @@
 import {getByIndexs, getNextByLoop, sort, webPathJoin} from "../../../../common/ListUtil";
-import {getRouterAfter, getRouterPath} from "../../util/WebPath";
+import {getRouterAfter, getRouterPath, get_last_name} from "../../util/WebPath";
 import {FileItemData, FileTypeEnum, GetFilePojo} from "../../../../common/file.pojo";
 import {DirListShowTypeEmum, fileTypes, SysEnum, UserBaseInfo, ComprehensiveSortKey, ComprehensiveSortRule, COMPREHENSIVE_SORT_DEFAULT} from "../../../../common/req/user.req";
 import {QuickCmdItem} from "../../../../common/req/setting.req";
@@ -588,7 +588,7 @@ export function use_share_preview() {
 }
 
 // 打开文件的方式（写入 url 参数，刷新后据此恢复）
-export type open_mode = "text" | "md" | "image_edit" | "log" | "preview" | "excalidraw" | "mind" | "timeline" | "excel" | "csv" | "docx" | "pptx" | "ebook" | "sqlite" | "plain" | "open";
+export type open_mode = "text" | "md" | "image_edit" | "log" | "preview" | "excalidraw" | "mind" | "timeline" | "excel" | "csv" | "docx" | "pptx" | "ebook" | "sqlite" | "git" | "plain" | "open";
 
 export interface file_open_param {
     name: string;
@@ -676,6 +676,7 @@ export const user_click_file = () => {
     const [ebook_reader, set_ebook_reader] = useAtom($stroe.ebook_reader);
     const [image_editor, set_image_editor] = useAtom($stroe.image_editor);
     const [sqlite_query_context, set_sqlite_query_context] = useAtom($stroe.sqlite_query_context);
+    const [git_query_context, set_git_query_context] = useAtom($stroe.git_query_context);
 
     const [showPrompt, setShowPrompt] = useAtom($stroe.confirm);
     const [user_base_info, setUser_base_info] = useAtom($stroe.user_base_info);
@@ -736,6 +737,19 @@ export const user_click_file = () => {
                 open: true,
                 path: absolute_file_path,
                 name,
+                close: param.close,
+            });
+            param.on_opened?.();
+            return true;
+        }
+        if (mode === "git") {
+            // 仓库是目录，不是单个文件：后端 resolvePath 用 path.resolve(root, 路径)，
+            // 传绝对路径 / web 相对路径都能定位到同一个目录
+            const git_dir = param.file_path ?? web_path;
+            set_git_query_context({
+                open: true,
+                path: git_dir,
+                name: get_last_name(git_dir),
                 close: param.close,
             });
             param.on_opened?.();

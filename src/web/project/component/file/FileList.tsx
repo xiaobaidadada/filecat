@@ -7,7 +7,7 @@ import {useLocation, useNavigate, useSearchParams} from "react-router-dom";
 import {routerConfig} from "../../../../common/RouterConfig";
 import {HeaderPortal} from "../../../meta/component/HeaderPortal";
 import {PromptEnum} from "../prompts/Prompt";
-import {getRouterAfter, getRouterPath} from "../../util/WebPath";
+import {getRouterAfter, getRouterPath, get_last_name} from "../../util/WebPath";
 import {RCode} from "../../../../common/Result.pojo";
 import {
     create_quick_cmd_items,
@@ -75,6 +75,8 @@ export default function FileList() {
     const [, set_pptx_editor] = useAtom($stroe.pptx_editor);
     const [, set_ebook_reader] = useAtom($stroe.ebook_reader);
     const [, set_plain_editor] = useAtom($stroe.plain_editor);
+    const [, set_git_query_context] = useAtom($stroe.git_query_context);
+    const [, set_sqlite_query_context] = useAtom($stroe.sqlite_query_context);
     const [file_preview, setFilePreview] = useAtom($stroe.file_preview);
 
     const {t} = useTranslation();
@@ -264,6 +266,8 @@ export default function FileList() {
         set_pptx_editor({});
         set_ebook_reader({});
         set_plain_editor({});
+        set_git_query_context({open: false, path: "", name: ""});
+        set_sqlite_query_context({open: false, path: "", name: ""});
     };
 
     /**
@@ -274,6 +278,17 @@ export default function FileList() {
         const name = searchParams.get("preview_file_name");
         const mode = searchParams.get("preview_mode") as open_mode | null;
         if (!name) {
+            // git 打开的是目录，preview_file_name 为空表示当前目录
+            if (mode === "git") {
+                const dir = decodeURIComponent(getRouterAfter('file', getRouterPath()));
+                set_git_query_context({
+                    open: true,
+                    path: dir,
+                    name: get_last_name(dir),
+                    close: () => file_open(null),
+                });
+                return true;
+            }
             auto_preview_ref.current = null;
             return false;
         }

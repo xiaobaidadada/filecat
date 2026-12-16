@@ -595,10 +595,10 @@ export function use_handleContextMenu() {
                 navigate(`${routerConfig.gcfg_page}/${encodeURIComponent(dirPath)}`);
                 return;
             } else if (v === "git_page") {
-                // 打开Git管理页面
+                // 打开Git管理页面：和其它预览一样走 /file 的 preview 参数
                 const dirPath = getRouterAfter('file', getRouterPath());
                 setShowPrompt({data: undefined, overlay: false, type: "", show: false});
-                navigate(`${routerConfig.git_page}/${encodeURIComponent(dirPath)}`);
+                navigate(`${routerConfig.file}?preview_file_name=${encodeURIComponent(dirPath)}&preview_mode=git`);
                 return;
             } else if (v === "studio_page") {
                 // Studio 模式打开当前目录：URL 格式与文件右键一致，

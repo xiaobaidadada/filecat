@@ -130,7 +130,6 @@ function Layout() {
             { rto: `${routerConfig.ai_rebot_setting_page}`, component: <AIRebotSetting />},
             { rto: `${routerConfig.sql_preset_setting_page}`, component: <SqlPresetSetting />},
             { rto: `${routerConfig.studio_page}`, component: <StudioLazy />},
-            { rto: `${routerConfig.git_page}`, component: <GitStudio />},
             { rto: `${routerConfig.docker_setting_page}`, component: <DockerSetting />},
             { rto: `${routerConfig.md_editor_setting_page}`, component: <MdEditorSettingPage />},
             { rto: `${routerConfig.md_theme_editor_page}`, component: <MdThemeEditorPage />}
@@ -207,6 +206,9 @@ function Layout() {
                     </Suspense>}
                     <Suspense fallback={<div></div>}>
                         <SqliteQuery/>
+                    </Suspense>
+                    <Suspense fallback={<div></div>}>
+                        <GitStudio/>
                     </Suspense>
             {md_editor.url !== undefined && <Suspense fallback={<div></div>}>
                 <MdEditor/>

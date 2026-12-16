@@ -1,10 +1,10 @@
 import React, {useEffect, useState} from 'react';
 import {useTranslation} from "react-i18next";
-import {useNavigate} from "react-router-dom";
+import {useAtom} from "jotai";
+import {$stroe} from "../../../../util/store";
 import {gitHttp} from "../../../../util/config";
 import {NotyFail, NotySuccess} from "../../../../util/noty";
 import {ActionButton} from "../../../../../meta/component/Button";
-import {routerConfig} from "../../../../../../common/RouterConfig";
 
 export interface RepoItem {
     name: string;
@@ -24,7 +24,7 @@ interface Props {
  */
 export default function GitRepoManager({dir_path, on_changed}: Props) {
     const {t} = useTranslation();
-    const navigate = useNavigate();
+    const [git_query_context, set_git_query_context] = useAtom($stroe.git_query_context);
     const [repos, setRepos] = useState<RepoItem[]>([]);
     const [dirs, setDirs] = useState<string[]>([]);
     const [mode, setMode] = useState<'none' | 'init' | 'clone'>('none');
@@ -56,7 +56,8 @@ export default function GitRepoManager({dir_path, on_changed}: Props) {
     const enter_repo = (repo: RepoItem) => {
         // repo.path 是绝对路径，当前页面的 dir_path 已是相对用户根目录的路径，
         // 因此只需拼接目录名，避免重复带上根目录前缀
-        navigate(`${routerConfig.git_page}/${dir_path}/${repo.name}/`.replace(/\/+/g, '/'));
+        const next_dir = `${dir_path}/${repo.name}`.replace(/\/+/g, '/');
+        set_git_query_context({...git_query_context, path: next_dir, name: repo.name});
     };
 
     const do_init = async () => {

@@ -50,6 +50,15 @@ export class SqliteQueryContext {
     close?: () => any;
 }
 
+export class GitQueryContext {
+    open: boolean = false;
+    /** 仓库目录在服务器的绝对路径 */
+    path: string = "";
+    /** 顶部显示的目录名 */
+    name: string = "";
+    close?: () => any;
+}
+
 export const $stroe = {
     // 当前的所有文件
     nowFileList: atom<GetFilePojo>({
@@ -179,6 +188,7 @@ export const $stroe = {
     // （调主题需要看到各种元素，只有几行的短文档看不出效果）。
     md_editor_last_context: atom<string>(""),    // sqlite 查询页上下文
     sqlite_query_context: atom<SqliteQueryContext>(new SqliteQueryContext()),
+    git_query_context: atom<GitQueryContext>(new GitQueryContext()),
     // 编辑器
     studio: atom<{folder_path?: string, name?: string}>({}),
     // 图片编辑器

@@ -5,9 +5,8 @@ import {useTranslation} from "react-i18next";
 import {ActionButton} from "../../../../../meta/component/Button";
 import {InputTextarea} from "../../../../../meta/component/Input";
 import Header from "../../../../../meta/component/Header";
-import {useNavigate} from "react-router-dom";
-import {getRouterAfter, getRouterPath} from "../../../../util/WebPath";
-import {routerConfig} from "../../../../../../common/RouterConfig";
+import {useAtom} from "jotai";
+import {$stroe} from "../../../../util/store";
 import * as lodash from "lodash";
 import GitChangeList, {GitStatusFile} from "./GitChangeList";
 import GitDiffView from "./GitDiffView";
@@ -49,26 +48,11 @@ export default function GitStudio() {
     const {t} = useTranslation();
     const confirm_commit_all = using_confirm();
     const confirm_discard = using_confirm();
-    const navigate = useNavigate();
 
-    /**
-     * 从路由里取仓库路径。
-     * URL 中的路径可能被编码一层或两层（%25E5%25B7%25A5 这种是两层），
-     * 逐层解码到不再变化为止，否则中文目录会显示成 %E5%B7%A5 这种乱码。
-     */
-    let dirPath = getRouterAfter(routerConfig.git_page, getRouterPath());
-    for (let i = 0; i < 3; i++) {
-        let next: string;
-        try {
-            next = decodeURIComponent(dirPath);
-        } catch {
-            // 含非法百分号序列时不再解码，按原样使用
-            break;
-        }
-        if (next === dirPath) break;
-        dirPath = next;
-    }
-    dirPath = dirPath.replace(/\/+$/, '');
+    // 仓库路径由打开入口（/file?preview_file_name=<目录>&preview_mode=git）写入 atom，
+    // 与 DbQuery 等页面一致，不再从路由路径段里解析
+    const [git_query_context, set_git_query_context] = useAtom($stroe.git_query_context);
+    const dirPath = (git_query_context.path || '').replace(/\/+$/, '');
 
     // ===== 仓库数据 =====
     const [statusFiles, setStatusFiles] = useState<GitStatusFile[]>([]);
@@ -115,7 +99,7 @@ export default function GitStudio() {
     const [notRepo, setNotRepo] = useState(false);
 
     useEffect(() => {
-        if (!dirPath) return;
+        if (!git_query_context.open) return;
         // status 决定是否为仓库：非仓库只显示仓库管理视图，避免其余接口连报错误
         loadStatus().then(is_repo => {
             if (!is_repo) return;
@@ -125,7 +109,7 @@ export default function GitStudio() {
             loadProxy();
             load_conflicts();
         });
-    }, [dirPath]);
+    }, [dirPath, git_query_context.open]);
 
     const load_conflicts = async () => {
         try {
@@ -494,7 +478,10 @@ export default function GitStudio() {
         finally { setLoading(false); }
     };
 
-    const cancel = () => navigate(-1);
+    const cancel = () => {
+        git_query_context?.close?.();
+        set_git_query_context({...git_query_context, open: false});
+    };
 
     // ===== 拖拽分隔条 =====
     const handleDrag = useCallback(lodash.throttle((event) => {
@@ -575,6 +562,10 @@ export default function GitStudio() {
             </div>
         );
     };
+
+    if (!git_query_context?.open) {
+        return null;
+    }
 
     return (
         <div className={"studio"}>
