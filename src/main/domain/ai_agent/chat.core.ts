@@ -28,6 +28,7 @@ import {FileUtil} from "../file/FileUtil";
 import {backgroundProcessManager} from "./background_process.manager";
 import {AskUserPending} from "./ask_user.pending";
 import {is_image_tool_result} from "./tools/file/read_image";
+import {HttpRequest} from "../../../common/node/http";
 import {build_tools} from "./tools/tool_env";
 import {run_tool_guard} from "./tool_guard";
 import {aiAgentMemoryService} from "./ai_agent.memory";
@@ -476,13 +477,27 @@ export class ChatCore {
         }
         let user_local_file_prompt = ""
         if (env.options_local_file_path_prompt_list?.length) {
-            for (const p of env.options_local_file_path_prompt_list) {
+            await Promise.all(env.options_local_file_path_prompt_list.map(async p => {
                 try {
                     user_local_file_prompt += (await FileUtil.readFileSync(p)).toString();
                 } catch (e) {
                     console.log(`path_prompt_file提取失败`, e)
                 }
-            }
+            }))
+        }
+        if (env.options_http_get_prompt_list?.length) {
+            await Promise.all(env.options_http_get_prompt_list.map(async url => {
+                try {
+                    const text = await HttpRequest.get(url);
+                    if (typeof text === "string") {
+                        user_local_file_prompt += text;
+                    } else if (text !== null && text !== undefined) {
+                        user_local_file_prompt += JSON.stringify(text);
+                    }
+                } catch (e) {
+                    console.log(`http_prompt提取失败`, e)
+                }
+            }))
         }
 
         const user = userService.get_user_info_by_user_id(user_id);

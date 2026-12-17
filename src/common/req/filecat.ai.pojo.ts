@@ -78,8 +78,9 @@ export class ai_agent_option_item_extra {
     options_agent_url_list?: ai_agent_option_item[]
     options_agent_key_list?: ai_agent_option_item[]
     options_agent_model_list?: ai_agent_option_item[]
-
+    // 扫描本地文件
     options_local_file_path_prompt_list?: string[];
+    options_http_get_prompt_list?: string[];
 }
 
 /**
@@ -187,83 +188,90 @@ export class ai_agent_item_dotenv extends ai_agent_option_item_extra {
 }
 
 export const ai_agent_item_dotenv_default = `
-# 聊天循环最大次数
+# Maximum number of tool call rounds per chat
 tool_call_max: 500
 
-# 是否允许AI直接执行命令而不需要用户确认。
-# 默认为 false，需要用户手动确认；使用 workflow 时等价于 true。
+# Whether the AI may run commands directly without asking the user.
+# Defaults to false, so every command needs manual confirmation.
+# In workflow mode this is equivalent to true.
 allow_exec_cmd_directly: false
 
-# 可选的大模型请求代理地址
+# Optional proxy for model requests
 # proxy_url: http://127.0.0.1:7890
 
-# 可选的多个 url
+# Optional list of endpoint urls
 # options_agent_url_list:
 #   - value: http://...
 #     label: openai
 
-# 可选的多个 key
+# Optional list of api keys
 # options_agent_key_list:
 #   - value: sk-aaa
 #     label: option1
 
-# 可选的多个 model
+# Optional list of models
 # options_agent_model_list:
 #   - value: gpt-5.5
 #     label: gpt
 
-# 本地 prompt 文件列表，每次聊天时自动读取并加载
+# List of local prompt files, read and appended on every chat request
 # options_local_file_path_prompt_list:
 #   - /prompt/a.txt
 
-# 开启切换模型，AI 可以根据 prompt 自己决定下一步调用哪个模型
+# List of http urls, fetched with GET on every chat request and the response
+# body is appended as prompt text
+# options_http_get_prompt_list:
+#   - http://127.0.0.1/prompt.txt
+
+# Enable model switching, lets the AI pick which model to call next
 # open_pick_model: false
 
-# 历史消息裁剪相关
+# History trimming
 max_recent_messages: 12
 compress_message_count: 16
 max_tool_content_chars: 200
 
-# 是否在请求里带上 stream_options.include_usage，让接口返回 usage 数据
-# 开启后可拿到 cached_tokens / reasoning_tokens，token 统计更准确
-# 非 OpenAI 风格的接口传了可能报错，按服务商决定
+# Whether to send stream_options.include_usage so the api returns usage data.
+# When enabled, cached_tokens / reasoning_tokens are reported and token stats
+# are more accurate. Non-OpenAI style endpoints may reject this parameter.
 # usage_request_param: true
 
-# 是否关闭 token 数量统计（不再估算 token，usage_stats 不累加）
+# Disable token counting (no estimation, usage_stats is not accumulated)
 # close_token_count: true
 
-# ===== 模型类型（request_type）=====
-# 默认 completions，可选值：
-#   completions         标准对话/聊天补全 (chat/completions)
-#   images              图片生成 (images/generations)
-#   audio_speech        文本转语音 (audio/speech)
-#   audio_transcription 语音转文字 (audio/transcriptions)
-#   audio_translation   语音翻译 (audio/translations)
-#   embeddings          向量嵌入 (embeddings)
+# ===== Model type (request_type) =====
+# Defaults to completions. Allowed values:
+#   completions         standard chat completion (chat/completions)
+#   images              image generation (images/generations)
+#   audio_speech        text to speech (audio/speech)
+#   audio_transcription speech to text (audio/transcriptions)
+#   audio_translation   speech translation (audio/translations)
+#   embeddings          embeddings (embeddings)
 # request_type: completions
 
-# ===== 成为 tool（tool_mode）=====
-# 开启后该模型会作为一个工具被加载，供 AI agent 动态调用。
-# 注意：不能与「是否开启」(open) 同时为 true。
+# ===== Tool mode (tool_mode) =====
+# When enabled this model is loaded as a tool and can be called by the AI agent.
+# Note: must not be true at the same time as "open".
 # tool_mode: false
 
-# ===== 图片理解（image_understanding）=====
-# 开启后注册 read_image 工具，工具读到的图片会以 image_url 多模态格式随消息发给模型。
+# ===== Image understanding (image_understanding) =====
+# When enabled the read_image tool is registered and images are sent to the
+# model as image_url multimodal content parts.
 image_understanding: true
 
-# ===== 命令环境变量（command_env）=====
-# AI 调用内置命令工具（exec_cmd / exec_cmd_background）执行命令时，
-# 这里配置的变量会覆盖到子进程的环境变量上。
+# ===== Command environment (command_env) =====
+# Env vars applied to subprocesses when the AI runs the built-in command tools
+# (exec_cmd / exec_cmd_background) and overrides the inherited environment.
 # command_env:
 #   NODE_ENV: production
 #   HTTP_PROXY: http://127.0.0.1:7890
 
-# 是否允许 AI 通过 set_command_env 工具修改上面的 command_env
+# Whether the AI may modify the command_env above through the set_command_env tool
 command_env_tool: false
 
-# ===== 请求参数（request_param）=====
-# 这里的 k-v 会直接合并进发给模型的 JSON 请求体。
-# 供应商里配置的同名 key 会覆盖全局，其余继承全局。
+# ===== Request parameters (request_param) =====
+# These k-v pairs are merged into the JSON request body sent to the model.
+# Keys configured on the provider override the global ones, the rest are inherited.
 request_param:
   stream: true
   thinking:

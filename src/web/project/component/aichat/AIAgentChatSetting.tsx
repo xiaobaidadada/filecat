@@ -593,6 +593,7 @@ export default function AIAgentChatSetting() {
                                         model: "ace/mode/text",
                                         open: true,
                                         fileName: "",
+                                        not_auto_save: true,
                                         save: async (context) => {
                                             global_cfg.sys_prompt = context;
                                             set_global_cfg({...global_cfg});
@@ -607,6 +608,7 @@ export default function AIAgentChatSetting() {
                                         model: "ace/mode/yaml",
                                         open: true,
                                         fileName: "",
+                                        not_auto_save: true,
                                         save: async (context) => {
                                             global_cfg.yaml_env = context;
                                             set_global_cfg({...global_cfg});
@@ -646,6 +648,7 @@ export default function AIAgentChatSetting() {
                                                     model: "ace/mode/text",
                                                     open: true,
                                                     fileName: "",
+                                                    not_auto_save: true,
                                                     save:async (context)=>{
                                                         rows[index].sys_prompt = context
                                                         setRows(rows)
@@ -661,6 +664,7 @@ export default function AIAgentChatSetting() {
                                                     model: "ace/mode/yaml",
                                                     open: true,
                                                     fileName: "",
+                                                    not_auto_save: true,
                                                     save:async (context)=>{
                                                         rows[index].yaml_env = context
                                                         setRows(rows)
@@ -739,6 +743,7 @@ export default function AIAgentChatSetting() {
                                                     model: "ace/mode/ini",
                                                     open: true,
                                                     fileName: "",
+                                                    not_auto_save: true,
                                                     save:async (context)=>{
                                                         item.env = context
                                                         set_mcp_list([...mcp_list])
@@ -806,6 +811,7 @@ export default function AIAgentChatSetting() {
                                                     model: "ace/mode/ini",
                                                     open: true,
                                                     fileName: "",
+                                                    not_auto_save: true,
                                                     save:async (context)=>{
                                                         item.headers = context
                                                         set_mcp_list([...mcp_list])
@@ -846,6 +852,7 @@ export default function AIAgentChatSetting() {
                                                     model: "ace/mode/text",
                                                     open: true,
                                                     fileName: "",
+                                                    not_auto_save: true,
                                                     save:async (context)=>{
                                                         item.prompt = context
                                                         set_sys_prompt_list([...sys_prompt_list])
@@ -868,6 +875,7 @@ export default function AIAgentChatSetting() {
                                                     model: "ace/mode/text",
                                                     open: true,
                                                     fileName: "",
+                                                    not_auto_save: true,
                                                     save:async (context)=>{
                                                         item.llm_prompt = context
                                                         set_sys_prompt_list([...sys_prompt_list])
@@ -885,6 +893,7 @@ export default function AIAgentChatSetting() {
                                                     model: "ace/mode/text",
                                                     open: true,
                                                     fileName: "",
+                                                    not_auto_save: true,
                                                     save:async (context)=>{
                                                         item.llm_prompt_tip = context
                                                         set_sys_prompt_list([...sys_prompt_list])
@@ -928,6 +937,7 @@ export default function AIAgentChatSetting() {
                                             setEditorSetting({
                                                 model: "ace/mode/text",
                                                 open: true,
+                                                not_auto_save: true,
                                                 fileName: `long_term_memory_${type}.txt`,
                                                 save: async (context) => {
                                                     await settingHttp.post(`ai_long_term_memory_bucket/${type}/save`, {data: context});
@@ -961,6 +971,7 @@ export default function AIAgentChatSetting() {
                                                       model: "ace/mode/ini",
                                                       open: true,
                                                       fileName: "",
+                                                      not_auto_save: true,
                                                       save:async (context)=>{
                                                           docs_param.current = context
                                                           editor_data.set_value_temp('')
