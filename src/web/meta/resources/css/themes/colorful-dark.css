@@ -340,13 +340,7 @@ table th {
   color: var(--primary);
 }
 
-/* 气泡配色与形状统一由 chat.css 控制，这里不再覆盖外层容器，
-   否则会给 .chat-message 再铺一层背景，和内部气泡叠成双层 */
-.chat-message.bot::before {
-  background: var(--primary);
-  opacity: 0.6;
-  transition: opacity 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
-}
+
 
 
 /* Colorful 暗黑模式 - AI 执行中最后一个气泡头像呼吸 */

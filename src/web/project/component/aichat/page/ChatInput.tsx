@@ -92,8 +92,9 @@ const ChatInput = forwardRef<ChatInputHandle, {
         on_change: (size) => setInputHeight(size),
     });
 
-    // 高度以 em 固定（minHeight 与 maxHeight 相等，锁定高度）
-    const heightStyle = { minHeight: `${inputHeight}em`, maxHeight: `${inputHeight}em` };
+    // 最小高度 = 拖拽设定的高度；内容变多时自动撑高，到上限后内部滚动
+    const MAX_INPUT_HEIGHT = 20;
+    const heightStyle = { minHeight: `${inputHeight}em`, maxHeight: `${MAX_INPUT_HEIGHT}em` };
 
     return (
         <div
