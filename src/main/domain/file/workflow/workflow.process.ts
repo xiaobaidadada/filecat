@@ -15,7 +15,7 @@ import {Wss} from "../../../../common/frame/ws.server";
 
 
 const Mustache = require('mustache');
-const pty: any = get_bin_dependency("@xiaobaidadada/node-pty-prebuilt",false)
+const pty: any = get_bin_dependency("@lydell/node-pty",false)
 
 export class WorkflowProcess {
 

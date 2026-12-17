@@ -1,7 +1,7 @@
 
 export function get_bin_dependency(module:
                                        "@xiaobaidadada/dockerode"
-                                       | "@xiaobaidadada/node-pty-prebuilt"
+                                       | "@lydell/node-pty"
                                        | "@xiaobaidadada/node-tuntap2-wintun"
                                        | "@xiaobaidadada/ssh2-prebuilt"
                                        | "node-process-watcher"
@@ -21,8 +21,8 @@ export function get_bin_dependency(module:
             switch (module) {
                 case "@xiaobaidadada/dockerode":
                     return require("@xiaobaidadada/dockerode");
-                case "@xiaobaidadada/node-pty-prebuilt":
-                    return require("@xiaobaidadada/node-pty-prebuilt");
+                case "@lydell/node-pty":
+                    return require("@lydell/node-pty");
                 case "@xiaobaidadada/ssh2-prebuilt":
                     return require("@xiaobaidadada/ssh2-prebuilt");
                 case "node-libsmb2":

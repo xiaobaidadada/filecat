@@ -78,7 +78,7 @@ export function getShell() {
 }
 
 // const pty:any = shell === 'powershell.exe'?require('../../../../local_node_modules/windows/node-pty'):require('../../../../local_node_modules/linux/node-pty');
-const pty: any = get_bin_dependency("@xiaobaidadada/node-pty-prebuilt", false)
+const pty: any = get_bin_dependency("@lydell/node-pty", false)
 
 
 // const socketMap: Map<string, any> = new Map();

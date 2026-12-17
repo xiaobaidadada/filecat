@@ -145,6 +145,17 @@ const tasksLister = new Listr(
                         if(is_exe) {
                             copy_wintun_dll()
                             fs.copyFileSync(path.resolve('package.json'), path.resolve('build','package.json'));
+                            // @lydell/node-pty：index.js 动态 require(平台包)，必须整包复制到 build/node_modules
+                            // 复制 @lydell/node-pty 本体 + 当前平台的二进制包（win32-x64 / linux-x64 / darwin-arm64 等）
+                            fse.copySync(path.resolve('node_modules','@lydell','node-pty'), path.resolve('build','node_modules','@lydell','node-pty'));
+                            const pty_platform_pkg = `node-pty-${process.platform}-${process.arch}`;
+                            const pty_platform_src = path.resolve('node_modules','@lydell', pty_platform_pkg);
+                            if (fs.existsSync(pty_platform_src)) {
+                                fse.copySync(pty_platform_src, path.resolve('build','node_modules','@lydell', pty_platform_pkg));
+                            } else {
+                                // 缺少平台包会导致 exe 启动时 shell/pty 功能不可用，构建直接失败更好排查
+                                throw new Error(`缺少 @lydell/${pty_platform_pkg}，请确认 npm install 时没有 --omit=optional`);
+                            }
                             fse.copySync(path.resolve('node_modules','7zip-min'), path.resolve('build','node_modules','7zip-min'));
                             fse.copySync(path.resolve('node_modules','7zip-bin','package.json'), path.resolve('build','node_modules','7zip-bin','package.json'));
                             fse.copySync(path.resolve('node_modules','7zip-bin','index.js'), path.resolve('build','node_modules','7zip-bin','index.js'));

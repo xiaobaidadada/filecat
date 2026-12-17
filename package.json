@@ -1,6 +1,6 @@
 {
   "name": "filecat",
-  "version": "7.61.1",
+  "version": "7.61.2",
   "description": "A self-hosted Web File browser and lightweight server management tool.",
   "author": "xiaobaidadada",
   "repository": {
@@ -40,9 +40,9 @@
     "tcp-client-build-test": "tsc && npx webpack --config shell/config/webpack.tcp-client-cli.config.js"
   },
   "optionalDependencies": {
+    "@lydell/node-pty": "^1.2.0-beta.19",
     "@vscode/ripgrep": "^1.18.0",
     "@xiaobaidadada/dockerode": "^4.0.9",
-    "@xiaobaidadada/node-pty-prebuilt": "^1.1.0",
     "@xiaobaidadada/node-tuntap2-wintun": "^3.0.2",
     "@xiaobaidadada/ssh2-prebuilt": "^1.16.0",
     "7zip-min": "^3.0.3",

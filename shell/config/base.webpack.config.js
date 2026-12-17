@@ -53,7 +53,7 @@ const npm_externals = [
         // 'routing-controllers':'commonjs routing-controllers', // 有一些动态引入(他需要的动态引入也需要导入)，或者含有.node(使用用户自己安装编译的版本) 无法被打包 直接忽略这个包
         'cors': 'commonjs cors', // 动态加载无法打包 如果需要可以使用 import "cors"
         '@koa/cors': 'commonjs @koa/cors',
-        '@xiaobaidadada/node-pty-prebuilt': 'commonjs @xiaobaidadada/node-pty-prebuilt',
+        '@lydell/node-pty': 'commonjs @lydell/node-pty',
         '@xiaobaidadada/node-tuntap2-wintun': 'commonjs @xiaobaidadada/node-tuntap2-wintun',
         'node-process-watcher': 'commonjs node-process-watcher',
         '@xiaobaidadada/ssh2-prebuilt': 'commonjs @xiaobaidadada/ssh2-prebuilt',
@@ -73,6 +73,9 @@ const pkg_externals = [
         'cors': 'commonjs cors',
         '@koa/cors': 'commonjs @koa/cors', // 动态加载无法打包 如果需要可以使用 import "cors"
         // 'routing-controllers':'commonjs routing-controllers', // 有一些动态引入(他需要的动态引入也需要导入)，或者含有.node(使用用户自己安装编译的版本) 无法被打包 直接忽略这个包
+        // @lydell/node-pty 的 index.js 用动态 require(`@lydell/node-pty-${platform}-${arch}`) 加载平台包，
+        // webpack 无法静态解析，exe 模式下必须当外部依赖，由 build.js 复制到 build/node_modules
+        '@lydell/node-pty': 'commonjs @lydell/node-pty',
         '7zip-min': 'commonjs 7zip-min',
         // 7zip-min 运行时 require('7zip-bin') 拿二进制路径，
         // 若被打进 bundle，pkg 快照里 __dirname 会解析成 build 目录，
