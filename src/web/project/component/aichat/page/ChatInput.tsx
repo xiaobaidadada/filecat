@@ -13,19 +13,22 @@ import {sanitize_pasted_files} from "./attachmentUtils";
  */
 export function AttachmentStrip({
                                     pendingAttachments,
-                                    onRemove
+                                    onRemove,
+                                    on_preview,
                                 }: {
     pendingAttachments: File[];
     onRemove: (index: number) => void;
+    on_preview: (index: number) => void;
 }) {
     if (pendingAttachments.length === 0) return null;
     return (
         <div className="chat-attachment-strip">
             {pendingAttachments.map((file, index) => (
-                <div key={`${file.name}_${index}`} className="chat-attachment-chip">
+                <div key={`${file.name}_${index}`} className="chat-attachment-chip"
+                     onClick={() => on_preview(index)}>
                     <Icon icon={'attach_file'}/>
                     <span title={file.name}>{file.name}</span>
-                    <button type="button" onClick={() => onRemove(index)}>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(index); }}>
                         <Icon icon={'close'}/>
                     </button>
                 </div>
@@ -51,6 +54,7 @@ const ChatInput = forwardRef<ChatInputHandle, {
     onAbort: () => void;
     pendingAttachments: File[];
     onRemoveAttachment: (index: number) => void;
+    on_preview_attachment: (index: number) => void;
     onOpenFilePicker: () => void;
     onAddFiles: (files: FileList | File[]) => void;
     onDrop: (e: React.DragEvent<HTMLDivElement>) => void;
@@ -58,7 +62,7 @@ const ChatInput = forwardRef<ChatInputHandle, {
     fileInputRef: React.RefObject<HTMLInputElement>;
     /** 只读：查看全部会话时禁止发送（输入框置灰、按钮禁用） */
     readonly?: boolean;
-}>(({ onSend, sending, pausing = false, onAbort, pendingAttachments, onRemoveAttachment, onOpenFilePicker, onAddFiles, onDrop, onDragOver, fileInputRef, readonly = false }, ref) => {
+}>(({ onSend, sending, pausing = false, onAbort, pendingAttachments, onRemoveAttachment, on_preview_attachment, onOpenFilePicker, onAddFiles, onDrop, onDragOver, fileInputRef, readonly = false }, ref) => {
     const {t} = useTranslation();
     const mdRef = useRef<MdWysiwygHandle | null>(null);
     const areaRef = useRef<HTMLDivElement>(null);
@@ -126,6 +130,7 @@ const ChatInput = forwardRef<ChatInputHandle, {
                 <AttachmentStrip
                     pendingAttachments={pendingAttachments}
                     onRemove={onRemoveAttachment}
+                    on_preview={on_preview_attachment}
                 />
                 <div
                     className="chat-input"

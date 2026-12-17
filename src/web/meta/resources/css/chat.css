@@ -1742,3 +1742,76 @@
     margin: 0;
     cursor: pointer;
 }
+
+/* ===== 待发送附件预览：打开后聊天区与预览区左右各占一半 ===== */
+.chat-main--split {
+    flex: 1 1 0;
+}
+
+.chat-attachment-preview {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--divider);
+    background: var(--surfacePrimary);
+}
+
+.chat-attachment-preview__header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    height: 3rem;
+    padding: 0 .75rem;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--divider);
+}
+
+.chat-attachment-preview__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .9em;
+}
+
+.chat-attachment-preview__close {
+    padding: .25rem;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.chat-attachment-preview__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.chat-attachment-preview__text {
+    padding: 1rem 1.25rem;
+}
+
+.chat-attachment-preview__binary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    height: 100%;
+    color: var(--textSecondary);
+}
+
+.chat-attachment-chip {
+    cursor: pointer;
+}
+
+.chat-message-attachment--clickable {
+    cursor: pointer;
+}
+
+.chat-message-attachment--clickable:hover {
+    background: var(--hover);
+}

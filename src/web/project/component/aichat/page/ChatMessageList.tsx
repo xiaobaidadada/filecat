@@ -35,6 +35,8 @@ interface ChatMessageListProps {
     on_interactive_resolved: (ask_id: string) => void;
     /** 把交互卡片的回答作为一条消息发出去，开启新一轮 */
     on_interactive_submit: (text: string) => void;
+    /** 点击消息里的附件，在右侧打开预览 */
+    on_attachment_click: (attachment: any) => void;
     t: (key: string) => string;
 }
 
@@ -65,6 +67,7 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
     showBatchBar,
     on_interactive_resolved,
     on_interactive_submit,
+    on_attachment_click,
     t,
 }) => {
     // 记录当前处于折叠状态的消息 id 集合
@@ -152,7 +155,7 @@ const ChatMessageList: React.FC<ChatMessageListProps> = ({
                                     </div>
                                 ) : (
                                     <div className="chat-message-body">
-                                        {renderMessageByType(msg)}
+                                        {renderMessageByType(msg, on_attachment_click)}
                                     </div>
                                 )}
                                 {/* 消息操作条：鼠标悬浮才显示；折叠按钮与删除/复制等在同一行，气泡再窄也不换行。

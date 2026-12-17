@@ -1,6 +1,6 @@
 {
   "name": "filecat",
-  "version": "7.61.2",
+  "version": "7.62.0",
   "description": "A self-hosted Web File browser and lightweight server management tool.",
   "author": "xiaobaidadada",
   "repository": {
@@ -179,6 +179,7 @@
     "web-file-manager",
     "self-hosted",
     "web-terminal",
+    "web-office",
     "ssh",
     "sftp",
     "smb",

@@ -12,12 +12,15 @@ import {ai_agent_tool_call_item, getContentAsString} from "../../../../../common
  */
 export function renderMessageByType(
     msg: { id: number; sender: 'user' | 'bot'; text: string; attachments?: any[]; images?: any[]; audio?: any; embeddings?: any; content_list?: { tool_call_ends?: any[] }[] },
+    on_attachment_click?: (attachment: any) => void,
 ): React.ReactNode {
     // 先渲染附件信息
     const attachmentsEl = msg.attachments && msg.attachments.length > 0 ? (
         <div className="chat-message-attachments">
             {msg.attachments.map((attachment: any, index: number) => (
-                <div key={`${attachment.name}_${index}`} className="chat-message-attachment">
+                <div key={`${attachment.name}_${index}`}
+                     className={"chat-message-attachment" + (on_attachment_click ? " chat-message-attachment--clickable" : "")}
+                     onClick={on_attachment_click ? () => on_attachment_click(attachment) : undefined}>
                     <Icon icon={'attach_file'}/>
                     <span>{attachment.name}</span>
                     <small>{attachment.size} B</small>

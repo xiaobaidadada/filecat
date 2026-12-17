@@ -43,6 +43,8 @@ import ChatHeader, { ModelGroup } from "./ChatHeader";
 import SessionList, { toSessionTitle } from "./SessionList";
 import ChatMessageList from "./ChatMessageList";
 import ChatInput, { ChatInputHandle } from "./ChatInput";
+import AttachmentPreview, { attachment_preview_data } from "./AttachmentPreview";
+import { ai_agent_message_attachment_item } from "../../../../../common/req/filecat.ai.pojo";
 import BackgroundProcessPanel from "./BackgroundProcessPanel";
 
 /** ChatPanel 对外参数 */
@@ -101,6 +103,11 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
     const [currentModelName, setCurrentModelName] = useState('');
     const [modelGroups, setModelGroups] = useState<ModelGroup[]>([]);
     const [bgProcessCount, setBgProcessCount] = useState(0);
+    /** 右侧预览的附件，null 表示不显示预览；source 用于判断该附件是否已被删除 */
+    const [preview_attachment, set_preview_attachment] = useState<{
+        data: attachment_preview_data;
+        source: File | Record<string, unknown>;
+    } | null>(null);
 
     const chatInputRef = useRef<ChatInputHandle>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -315,6 +322,7 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
         const userMsg: Message = { id: next_placeholder_id(), sender: 'user', text, attachments };
         chatInputRef.current?.clear();
         setPendingAttachments([]);
+        set_preview_attachment(null);
 
         const requestType = getRequestType();
 
@@ -361,7 +369,18 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
         setPendingAttachments(prev => [...prev, ...list]);
     };
     const removePendingAttachment = (index: number) => {
+        const removed = pendingAttachments[index];
         setPendingAttachments(prev => prev.filter((_, i) => i !== index));
+        if (preview_attachment?.source === removed) set_preview_attachment(null);
+    };
+    const previewPendingAttachment = async (index: number) => {
+        const file = pendingAttachments[index];
+        const [data] = await buildAttachments([file]);
+        set_preview_attachment({ data: { name: data.name, kind: data.kind, content: data.content }, source: file });
+    };
+    /** 点击消息里已发送的附件 */
+    const previewMessageAttachment = (attachment: ai_agent_message_attachment_item) => {
+        set_preview_attachment({ data: attachment, source: attachment });
     };
     const openFilePicker = () => { fileInputRef.current?.click(); };
     const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -604,7 +623,7 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
 
                 <BackgroundProcessPanel panelRef={bgPanelRef} />
 
-                <section className="chat-main">
+                <section className={"chat-main" + (preview_attachment ? " chat-main--split" : "")}>
                     {msg.messages?.length === 0 && (
                         <div className="chat-header">
                             <div>{t('ai_ask')}</div>
@@ -629,6 +648,7 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
                         showBatchBar={msg.batchMode && msg.selectedMsgIds.size > 0 && selectedSessionIds.size === 0}
                         on_interactive_resolved={msg.handleInteractiveResolved}
                         on_interactive_submit={handleInteractiveSubmit}
+                        on_attachment_click={previewMessageAttachment}
                         t={t}
                     />
 
@@ -642,6 +662,7 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
                         onAbort={chatStream.abort}
                         pendingAttachments={pendingAttachments}
                         onRemoveAttachment={removePendingAttachment}
+                        on_preview_attachment={previewPendingAttachment}
                         onOpenFilePicker={openFilePicker}
                         onAddFiles={addAttachments}
                         onDrop={handleDrop}
@@ -649,6 +670,13 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
                         fileInputRef={fileInputRef}
                     />
                 </section>
+
+                {preview_attachment && (
+                    <AttachmentPreview
+                        attachment={preview_attachment.data}
+                        on_close={() => set_preview_attachment(null)}
+                    />
+                )}
             </div>
         </React.Fragment>
     );

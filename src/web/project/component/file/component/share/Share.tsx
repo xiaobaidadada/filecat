@@ -278,10 +278,7 @@ export default function Share() {
                         {
                             !data.is_dir ?
                                 <CardFull>
-                                    <div style={{
-                                        height: "25rem",
-
-                                    }} className="common-box common-box-center">
+                                    <div  className="common-box common-box-center">
                                         <div className={"file-icons"}>
                                             <div
                                                 data-type={getFileFormat(data.name)}
