@@ -91,6 +91,8 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
     const [ai_bg_expanded, set_ai_bg_expanded] = useAtom($stroe.ai_bg_expanded);
     const [prompt_card, set_prompt_card] = useAtom($stroe.prompt_card);
     const [ai_chat_zoom] = useAtom($stroe.ai_chat_zoom);
+    const [ai_chat_content_max_width] = useAtom($stroe.ai_chat_content_max_width);
+    const [ai_chat_content_align] = useAtom($stroe.ai_chat_content_align);
 
     const [sendingSessionId, setSendingSessionId] = useState<string | null>(null);
     const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
@@ -556,7 +558,11 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
 
             <div
                 className={"chat-page" + (inline_header ? " chat-page--embedded" : " chat-page-with-sessions")}
-                style={{ "--ai-chat-zoom": ai_chat_zoom } as React.CSSProperties}
+                data-chat-align={ai_chat_content_align}
+                style={{
+                    "--ai-chat-zoom": ai_chat_zoom,
+                    "--ai-chat-content-max-width": `${ai_chat_content_max_width}em`,
+                } as React.CSSProperties}
             >
                 {/* 移动端遮罩：会话列表展开时铺满，点击空白收起 */}
                 {!ai_session_collapsed && (

@@ -1468,5 +1468,11 @@
   "锁定时长（分钟）": "Duración del bloqueo (minutos)",
   "stdet": "Comprobar estado",
   "stdet_tip": "Si algún montaje de este directorio activa la comprobación de estado, se comprueban todos los montajes; el color del icono de nube muestra el resultado (azul normal, gris inaccesible)",
-  "chat_input_placeholder": "Escribe un mensaje"
+  "chat_input_placeholder": "Escribe un mensaje",
+  "字体": "Fuente",
+  "对齐方式": "Alineación",
+  "居中": "Centro",
+  "靠左": "Izquierda",
+  "靠右": "Derecha",
+  "最大宽度": "Ancho máx"
 }

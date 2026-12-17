@@ -288,12 +288,30 @@
     color: var(--textSecondary, #6b7280);
 }
 
+/* ai 聊天内容区最大宽度（em）+ 对齐方式：
+   --ai-chat-content-max-width 为内容区最大宽度（em），左右留白用 padding 实现（最小 1rem）。
+   data-chat-align 在 .chat-page 上，取值 center / left / right。 */
+.chat-page {
+    --ai-chat-content-gutter-left: max(1rem, calc((100% - var(--ai-chat-content-max-width, 48em)) / 2));
+    --ai-chat-content-gutter-right: max(1rem, calc((100% - var(--ai-chat-content-max-width, 48em)) / 2));
+}
+
+.chat-page[data-chat-align="left"] {
+    --ai-chat-content-gutter-left: 1rem;
+    --ai-chat-content-gutter-right: max(1rem, calc(100% - var(--ai-chat-content-max-width, 48em)));
+}
+
+.chat-page[data-chat-align="right"] {
+    --ai-chat-content-gutter-left: max(1rem, calc(100% - var(--ai-chat-content-max-width, 48em)));
+    --ai-chat-content-gutter-right: 1rem;
+}
+
 /* 消息列表 - Codex 风格 */
 .chat-messages {
     flex: 1;
     /* 上下留出首/末条消息悬浮操作条的空间，避免按钮被滚动容器边缘裁掉或被输入框压住 */
-    /* 左右用 padding 把消息区限宽并居中，与下方输入卡片（48em）对齐 */
-    padding: 1.4rem max(1rem, calc((100% - 48em) / 2)) 1.4rem;
+    /* 左右留白由内容区宽度百分比与对齐方式决定，与下方输入卡片一致 */
+    padding: 1.4rem var(--ai-chat-content-gutter-right) 1.4rem var(--ai-chat-content-gutter-left);
     overflow-y: auto;
     overflow-x: hidden;
     display: flex;
@@ -434,7 +452,8 @@
 .chat-input-area {
     display: flex;
     justify-content: center;
-    padding: .625rem 1rem;
+    /* 左右留白与消息区一致，卡片宽度随之与消息区内容对齐 */
+    padding: .625rem var(--ai-chat-content-gutter-right) .625rem var(--ai-chat-content-gutter-left);
     background: var(--surfacePrimary);
     flex-shrink: 0;
     position: relative;
@@ -443,7 +462,6 @@
 /* 输入卡片：圆角白底 + 边框 + 轻微阴影，内部纵向排 输入区 / 操作栏 */
 .chat-input-card {
     width: 100%;
-    max-width: 48em;
     display: flex;
     flex-direction: column;
     gap: .25rem;
@@ -482,6 +500,8 @@
     height: .375rem;
     cursor: ns-resize;
     z-index: 1;
+    /* 触摸拖动时不触发浏览器滚动/缩放手势 */
+    touch-action: none;
     /* 透明，hover 时才显示 */
     background: transparent;
     transition: background 0.15s ease;
@@ -947,6 +967,25 @@
 .session-setting__label {
     font-size: 0.9em;
     color: var(--textPrimary, #222);
+}
+
+/* ai 聊天内容缩放设置弹框内容（prompt_card 内）*/
+.ai-chat-zoom-setting {
+    display: flex;
+    flex-direction: column;
+}
+
+.ai-chat-zoom-setting__label {
+    margin-top: .5rem;
+    font-size: 0.9em;
+    color: var(--textPrimary, #222);
+}
+
+.ai-chat-zoom-setting__align {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: .5rem 0;
 }
 
 /* AI 思考指示器 */

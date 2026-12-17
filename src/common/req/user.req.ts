@@ -192,6 +192,9 @@ export enum EditorAutoSaveEnum {
     pptx = "pptx", // 演示文稿
 }
 
+// ai 聊天内容区对齐方式
+export type ai_chat_content_align = "center" | "left" | "right";
+
 export class UserData extends UserLogin {
     cwd: string; // 目录顶级范围 (role 作用)
     access_dirs: string[] = []; // cwd 是第一个 这里是其它的可访问的 (role 作用)
@@ -241,6 +244,8 @@ export class UserData extends UserLogin {
     search_exclude_names?: string[]; // 深度搜索时按名字忽略的项（个人保存）
     md_editor_theme?: string; // md 编辑器主题 id（个人保存；空表示跟随系统设置里的默认主题）
     ai_chat_zoom?: number; // ai 聊天记录内容缩放百分比（个人保存）
+    ai_chat_content_max_width?: number; // ai 聊天内容区最大宽度（em，个人保存）
+    ai_chat_content_align?: ai_chat_content_align; // ai 聊天内容区对齐方式（个人保存）
     comprehensive_sort?: ComprehensiveSortRule[]; // 综合排序的自定义优先级（个人保存，按数组顺序生效）
 
     upload_file_ignore?:string
@@ -261,7 +266,7 @@ export class UserData extends UserLogin {
 export type user_private_attr_req = Partial<Pick<UserData,
     "file_list_show_type" | "dir_show_type" | "not_pre_show_image" | "file_list_pagination_mode" |
     "file_time_show_type" | "file_list_stat" | "file_list_zoom" | "sql_preset_list" | "mount_color_list" |
-    "search_exclude_names" | "md_editor_theme" | "ai_chat_zoom" | "comprehensive_sort" | "editor_auto_save" |
+    "search_exclude_names" | "md_editor_theme" | "ai_chat_zoom" | "ai_chat_content_max_width" | "ai_chat_content_align" | "comprehensive_sort" | "editor_auto_save" |
     "ace_font_size">>;
 
 // 请求字段 -> UserData 字段 的取值映射，取不到就是 undefined，表示本次不更新
@@ -278,6 +283,8 @@ export const USER_PRIVATE_ATTR_FIELDS: Record<keyof user_private_attr_req, (body
     search_exclude_names: b => b.search_exclude_names,
     md_editor_theme: b => b.md_editor_theme,
     ai_chat_zoom: b => b.ai_chat_zoom,
+    ai_chat_content_max_width: b => b.ai_chat_content_max_width,
+    ai_chat_content_align: b => b.ai_chat_content_align,
     comprehensive_sort: b => b.comprehensive_sort,
     editor_auto_save: b => b.editor_auto_save,
     ace_font_size: b => b.ace_font_size,

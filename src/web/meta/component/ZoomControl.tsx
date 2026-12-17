@@ -22,9 +22,11 @@ export function ZoomControl(props: {
     max?: number,
     /** 每次点击增减的步长，默认 10 */
     step?: number,
+    /** 数值单位，默认 '%' */
+    unit?: string,
 }) {
     const { t } = useTranslation();
-    const {onChange, min = 30, max = 200, step = 10} = props;
+    const {onChange, min = 30, max = 200, step = 10, unit = '%'} = props;
     const [inner, setInner] = useState(props.value ?? props.defaultValue ?? 100);
     // 受控模式下跟随外部值变化
     const value = props.value ?? inner;
@@ -57,11 +59,11 @@ export function ZoomControl(props: {
                     placeholder={t("缩放百分比")}
                     width="6rem"
                 />
-                <span style={{fontSize: '0.9rem', color: 'var(--textSecondary)'}}>%</span>
+                <span style={{fontSize: '0.9rem', color: 'var(--textSecondary)'}}>{unit}</span>
                 <ButtonText text={"+"} clickFun={() => setValue(Math.min(max, value + step))}/>
             </div>
             <div style={{fontSize: '0.8rem', color: 'var(--textTertiary)', marginTop: '0.5rem'}}>
-                {t("范围")}: {min}% - {max}%
+                {t("范围")}: {min}{unit} - {max}{unit}
             </div>
         </div>
     );

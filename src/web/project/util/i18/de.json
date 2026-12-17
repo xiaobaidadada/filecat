@@ -1468,5 +1468,11 @@
   "锁定时长（分钟）": "Sperrdauer (Minuten)",
   "stdet": "Statusprüfung",
   "stdet_tip": "Wenn ein Mount in diesem Verzeichnis die Statusprüfung aktiviert, werden alle Mounts geprüft; die Farbe des Wolkensymbols zeigt das Ergebnis an (Blau für normal, Grau für nicht erreichbar)",
-  "chat_input_placeholder": "Nachricht eingeben"
+  "chat_input_placeholder": "Nachricht eingeben",
+  "字体": "Schriftart",
+  "对齐方式": "Ausrichtung",
+  "居中": "Zentriert",
+  "靠左": "Links",
+  "靠右": "Rechts",
+  "最大宽度": "Maximale Breite"
 }

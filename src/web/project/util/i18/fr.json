@@ -1468,5 +1468,11 @@
   "锁定时长（分钟）": "Durée de verrouillage (minutes)",
   "stdet": "Vérification du statut",
   "stdet_tip": "Si un montage de ce répertoire active la vérification d'état, tous les montages sont vérifiés ; la couleur de l'icône nuage indique le résultat (bleu normal, gris inaccessible)",
-  "chat_input_placeholder": "Saisissez un message"
+  "chat_input_placeholder": "Saisissez un message",
+  "字体": "Police",
+  "对齐方式": "Alignement",
+  "居中": "Centrer",
+  "靠左": "Gauche",
+  "靠右": "Droite",
+  "最大宽度": "Largeur max"
 }

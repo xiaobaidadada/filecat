@@ -1472,5 +1472,11 @@
   "锁定时长（分钟）": "Lock duration (minutes)",
   "stdet": "Status check",
   "stdet_tip": "If any mount in this directory enables status check, all mounts are checked; the cloud icon color shows the result, blue for normal and gray for unreachable",
-  "chat_input_placeholder": "Type a message"
+  "chat_input_placeholder": "Type a message",
+  "字体": "Font",
+  "对齐方式": "Alignment",
+  "居中": "Center",
+  "靠左": "Left",
+  "靠右": "Right",
+  "最大宽度": "Max Width"
 }

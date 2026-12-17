@@ -1,7 +1,7 @@
 // import {atom, RecoilState, useAtom} from 'recoil';
 import { atom } from 'jotai';
 import {FileTypeEnum, GetFilePojo} from "../../../common/file.pojo";
-import {DirListShowTypeEmum, UserBaseInfo, UserData} from "../../../common/req/user.req";
+import {ai_chat_content_align, DirListShowTypeEmum, UserBaseInfo, UserData} from "../../../common/req/user.req";
 import {md_editor_setting_pojo, MD_EDITOR_SETTING_DEFAULT} from "../../../common/req/common.pojo";
 import {FileMenuData} from "../../../common/FileMenuType";
 import {DiskDevicePojo} from "../../../common/req/sys.pojo";
@@ -280,6 +280,10 @@ export const $stroe = {
     zoom_style_by_percent: atom<number>(100),
     // ai 聊天记录内容缩放百分比
     ai_chat_zoom: atom<number>(100),
+    // ai 聊天内容区最大宽度（em）
+    ai_chat_content_max_width: atom<number>(48),
+    // ai 聊天内容区对齐方式
+    ai_chat_content_align: atom<ai_chat_content_align>("center"),
     // Ace 编辑器字号（px）
     ace_font_size: atom<number>(14),
     // ai 会话列表
