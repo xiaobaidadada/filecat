@@ -8,7 +8,7 @@ import SessionMetaList, {SessionMetaItem} from "./SessionMetaList";
 import {SearchInput} from "../../../../meta/component/SearchInput";
 
 function toSessionTitle(title: string) {
-    return title || "新会话";
+    return title || "new session";
 }
 
 /**
@@ -254,7 +254,7 @@ export default function SessionList({
                                     onSelectSession(session.id);
                                 }
                             }}
-                            title={session.summary || session.long_term_memory || session.title}
+                            title={ session.title}
                         >
                             {batchMode && (
                                 <input

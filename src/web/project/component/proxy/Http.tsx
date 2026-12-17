@@ -338,7 +338,7 @@ export function Http() {
         <Dashboard>
             
             <Row>
-                <Column>
+                <Column maxWidth={"60rem"}>
                     {/* 下载列表保持原样... */}
                     {download_list.length !== 0 && <Card title={"正在下载"}>
                         <div>
@@ -447,7 +447,7 @@ export function Http() {
 
 
                 </Column>
-                <Column>
+                <Column maxWidth={"70rem"}>
 
                     <Card title={status_code} rightTopCom={
                         <div style={{ display: 'flex', alignItems: 'center' }}>

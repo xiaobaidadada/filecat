@@ -92,6 +92,43 @@ export function build_input_rules() {
             // `行内代码`：内容里不允许再出现反引号，与 Markdown 单反引号的规则一致
             mark_input_rule(/(?:`)([^`]+)(?:`)$/, "code"),
 
+            // [text](url) → 链接（敲完右括号即时成型）
+            // 与 mark_input_rule 同套路：只删两侧语法符号、给中间文字打 link mark，
+            // 绝不替换成别的节点。这样保存时 serialize_inline 仍能按 link mark 还原成
+            // [text](url)，刷新页面不会丢链接形态（之前用 replaceWith 塞普通文字就丢）。
+            //
+            // 必须写在图片规则前面并用 (?<!!) 排除：![alt](url) 的前缀是 ! ，
+            // 不加这个断言它会先被链接规则吃成「! + 链接」，图片就废了。
+            new InputRule(/(?<!!)\[([^\]]*)\]\(([^)\s]+)\)$/, (state, match, start, end) => {
+                const text = match[1] ?? "";
+                const href = match[2];
+                if (!href) {
+                    return null;
+                }
+                const link_mark = state.schema.marks.link;
+                if (!link_mark) {
+                    return null;
+                }
+                // 匹配区间内各部分的偏移：整段 = [text](href)
+                // 前面有 '[' 一个字符，中间是 text，后面是 '](href)'。
+                // 按固定结构算偏移，不用 indexOf，因为 text 可能重复出现在 href 里。
+                const prefix_len = 1;               // '['
+                const text_start = start + prefix_len;
+                const text_end = text_start + text.length;
+                const tr = state.tr;
+                // 先删尾部 '](href)'，再删头部 '['，从后往前避免位置失效
+                tr.delete(text_end, end);           // 删 "] ( href )"
+                tr.delete(start, text_start);       // 删 "["
+                // 打 mark（空 text 时无 mark 可施，退化为空链接文字；仍返回 tr 保证语法被消化）
+                if (text.length > 0) {
+                    tr.addMark(start, start + text.length, link_mark.create({href}));
+                    tr.removeStoredMark(link_mark);
+                }
+                // 光标放到链接末尾之后，不要停在链接内继续继承 mark
+                tr.setSelection(TextSelection.create(tr.doc, start + text.length));
+                return tr;
+            }),
+
             // ![alt](url) → 图片节点（敲完右括号即时成型，方便引用本地 .timeline / .mermaid 等）
             new InputRule(/!\[([^\]]*)\]\(([^)\s]+)\)$/, (state, match, start, end) => {
                 const alt = match[1] ?? "";
