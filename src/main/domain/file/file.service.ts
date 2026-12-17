@@ -104,11 +104,17 @@ function build_fg_ignore(base_path: string, exclude_names: string[] = [], exclud
         // 不含斜杠时按名字匹配任意层级，用户填 node_modules 或 *.log 都是这个语义
         ignore.push(v.includes("/") ? v : `**/${v}`);
     }
-    const base = base_path.replace(/^\/+|\/+$/g, "");
+    const base = decodeURIComponent(base_path).replace(/^\/+|\/+$/g, "");
     for (const p of exclude_paths) {
-        const v = p.trim().replace(/^\/+|\/+$/g, "");
+        const v = decodeURIComponent(p).trim().replace(/^\/+|\/+$/g, "");
         if (!v) continue;
-        const rel = base && v.startsWith(base + "/") ? v.slice(base.length + 1) : v;
+        // exclude_paths 存的是完整 web 路径，fast-glob 的 ignore 是相对 cwd（即 base_path）的，
+        // 需要对前缀剥一次；base 为空时（搜索根目录）v 本身就是完整 web 路径，直接去掉前导斜杠即可。
+        let rel = v;
+        if (base) {
+            if (v === base) continue;
+            if (v.startsWith(base + "/")) rel = v.slice(base.length + 1);
+        }
         ignore.push(rel, `${rel}/**`);
     }
     return ignore;
