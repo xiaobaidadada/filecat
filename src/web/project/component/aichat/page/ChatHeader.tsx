@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import {HeaderPortal} from "../../../../meta/component/HeaderPortal";
 import { ActionButton } from "../../../../meta/component/Button";
 import { Select } from "../../../../meta/component/Input";
+import { TextTip } from "../../../../meta/component/TextTip";
 import { use_auth_check } from "../../../util/store.util";
 import { UserAuth } from "../../../../../common/req/user.req";
 import { NotySuccess, NotyFail } from "../../../util/noty";
@@ -58,6 +59,8 @@ interface ChatHeaderProps {
     bgProcessCount?: number;
     /** 切换后台进程面板 */
     onToggleBgProcess?: () => void;
+    /** 当前会话标题（显示在全站 Header 左侧槽位，超长省略、悬停看全文） */
+    sessionTitle?: string;
     /**
      * 内嵌模式：不用 HeaderPortal 渲染到全站顶部 Header，
      * 而是在当前位置渲染成一条独立的自带 Header。
@@ -82,6 +85,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
     bgProcessVisible,
     bgProcessCount,
     onToggleBgProcess,
+    sessionTitle,
     inline,
 }) => {
     const { t } = useTranslation();
@@ -188,9 +192,17 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
         return <div className="chat-inline-header">{header_buttons}</div>;
     }
     return (
-        <HeaderPortal position={"right"}>
-            {header_buttons}
-        </HeaderPortal>
+        <React.Fragment>
+            {/* 当前会话标题显示在全站 Header 左侧槽位（logo 右边） */}
+            {sessionTitle && (
+                <HeaderPortal position={"left"}>
+                    <TextTip context={sessionTitle} tip_context={sessionTitle} max_width={"16em"}/>
+                </HeaderPortal>
+            )}
+            <HeaderPortal position={"right"}>
+                {header_buttons}
+            </HeaderPortal>
+        </React.Fragment>
     );
 };
 

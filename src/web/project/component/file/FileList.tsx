@@ -292,7 +292,8 @@ export default function FileList() {
             auto_preview_ref.current = null;
             return false;
         }
-        const path = getRouterAfter('file', getRouterPath());
+        // 路由里的中文是 URL 编码形式，这里解码后再拼路径，否则打开 git 等预览时 path 带编码
+        const path = decodeURIComponent(getRouterAfter('file', getRouterPath()));
         // 同一目录下只自动打开一次：双击打开自身会写 url 参数，url 变化又会重新触发，
         // 但文件已经打开了，不能重复打开，也不能因此去请求列表
         const key = `${mode}|${path}${name}`;

@@ -7,7 +7,7 @@ import {ai_agent_chat_session_meta, ai_system_prompt_item} from "../../../../../
 import SessionMetaList, {SessionMetaItem} from "./SessionMetaList";
 import {SearchInput} from "../../../../meta/component/SearchInput";
 
-function toSessionTitle(title: string) {
+export function toSessionTitle(title: string) {
     return title || "new session";
 }
 

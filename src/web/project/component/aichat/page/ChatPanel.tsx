@@ -40,7 +40,7 @@ import { useMessageList } from "./useMessageList";
 import { useChatSubscription } from "./useChatSubscription";
 import { handleNonCompletionsRequest } from "./RequestTypeRenderers";
 import ChatHeader, { ModelGroup } from "./ChatHeader";
-import SessionList from "./SessionList";
+import SessionList, { toSessionTitle } from "./SessionList";
 import ChatMessageList from "./ChatMessageList";
 import ChatInput, { ChatInputHandle } from "./ChatInput";
 import BackgroundProcessPanel from "./BackgroundProcessPanel";
@@ -536,10 +536,14 @@ export default function ChatPanel(props: ChatPanelProps = {}) {
     // ===== 渲染 =====
     const sending = sendingSessionId === session_api.activeSessionId || session_api.activeSessionRunning;
 
+    // 当前会话标题（显示在全站 Header 左侧）
+    const current_session_title = session_api.sessions.find(s => s.id === session_api.activeSessionId)?.title;
+
     return (
         <React.Fragment>
             <ChatHeader
                 inline={inline_header}
+                sessionTitle={current_session_title ? toSessionTitle(current_session_title) : ""}
                 currentModelName={currentModelName}
                 setCurrentModelName={setCurrentModelName}
                 modelGroups={modelGroups}
