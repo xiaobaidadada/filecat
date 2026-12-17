@@ -342,10 +342,7 @@ table th {
   border-radius: var(--border-radius);
 }
 
-.chat-header ,.chat-input-area {
-  background: var(--background);
-  border-radius: var(--border-radius);
-}
+
 
 .dashboard,.full_screen_context {
   background: var(--background);

@@ -1,7 +1,7 @@
-import React, {useRef, useImperativeHandle, forwardRef} from 'react';
+import React, {useRef, useImperativeHandle, forwardRef, useState} from 'react';
 import {useTranslation} from "react-i18next";
 import {Icon, ActionButton, ButtonLittle} from "../../../../meta/component/Button";
-import RichTextarea, {RichTextareaHandle} from "../../RichTextarea";
+import MdWysiwygEditor, {MdWysiwygHandle} from "../../file/component/md_editor/MdWysiwygEditor";
 import {useAtom} from "jotai";
 import {$stroe} from "../../../util/store";
 import {debounce} from "../../../../../common/fun.util";
@@ -60,14 +60,15 @@ const ChatInput = forwardRef<ChatInputHandle, {
     readonly?: boolean;
 }>(({ onSend, sending, pausing = false, onAbort, pendingAttachments, onRemoveAttachment, onOpenFilePicker, onAddFiles, onDrop, onDragOver, fileInputRef, readonly = false }, ref) => {
     const {t} = useTranslation();
-    const rtRef = useRef<RichTextareaHandle>(null);
+    const mdRef = useRef<MdWysiwygHandle | null>(null);
     const areaRef = useRef<HTMLDivElement>(null);
+    const [is_empty, set_is_empty] = useState(true);
     const [inputHeight, setInputHeight] = useAtom($stroe.ai_chat_input_height);
 
     useImperativeHandle(ref, () => ({
-        getValue: () => rtRef.current?.getValue() ?? '',
-        setValue: (val: string) => rtRef.current?.setValue(val),
-        clear: () => rtRef.current?.clear(),
+        getValue: () => mdRef.current?.get_markdown() ?? '',
+        setValue: (val: string) => mdRef.current?.set_markdown(val),
+        clear: () => mdRef.current?.set_markdown(''),
     }));
 
     // 输入框最小高度（em，约两行）；无最大值
@@ -120,16 +121,25 @@ const ChatInput = forwardRef<ChatInputHandle, {
                     }
                 }}
             />
-            <div className="chat-input-shell">
+            <div className="chat-input-card">
                 <AttachmentStrip
                     pendingAttachments={pendingAttachments}
                     onRemove={onRemoveAttachment}
                 />
-                <RichTextarea
-                    ref={rtRef}
-                    placeholder={readonly ? t("查看全部会话时不可发送消息") : t("输入消息")}
-                    disabled={readonly}
-                    onEnter={() => onSend()}
+                <div
+                    className="chat-input"
+                    style={heightStyle}
+                    data-empty={is_empty ? 'true' : 'false'}
+                    data-placeholder={t('chat_input_placeholder')}
+                    onMouseDown={(e) => {
+                        // 点在输入框的 padding 等非编辑区时不让焦点丢失，转交给编辑器
+                        const el = e.target as HTMLElement;
+                        if (el.closest(".ProseMirror")) {
+                            return;
+                        }
+                        e.preventDefault();
+                        mdRef.current?.focus();
+                    }}
                     onPaste={(e) => {
                         // 截图粘贴时浏览器把图片放在 files 或 items 里，两种都要兼容：
                         // Chrome/Safari 直接给 files，部分应用只给 items（需要 getAsFile 取出）
@@ -144,22 +154,39 @@ const ChatInput = forwardRef<ChatInputHandle, {
                             onAddFiles(sanitize_pasted_files(files));
                         }
                     }}
-                    className="chat-input"
-                    style={heightStyle}
-                />
+                >
+                    <MdWysiwygEditor
+                        ref={mdRef}
+                        value=""
+                        editable={!readonly}
+                        on_change={(markdown) => set_is_empty(markdown.trim() === '')}
+                        on_enter={() => {
+                            if (readonly) {
+                                return false;
+                            }
+                            onSend();
+                            return true;
+                        }}
+                    />
+                </div>
+                <div className="chat-input-actions">
+                    <div className="chat-input-actions__left" />
+                    <div className="chat-input-actions__right">
+                        {!readonly && <ActionButton title={t("添加文件")} icon={"attach_file"} onClick={onOpenFilePicker}/>}
+                        {/* 发送中 → 暂停按钮；暂停中 → 黄色等待按钮；空闲 → 发送按钮；只读 → 禁用发送 */}
+                        {readonly ? (
+                            <button className="little-button button" disabled={true}>{t("发送")}</button>
+                        ) : pausing ? (
+                            // 暂停已请求，但后端在等当前这批工具跑完；此时点它没有意义，置为不可点
+                            <ButtonLittle color={"var( --icon-yellow)"} text={t("暂停中")} clickFun={() => {}} />
+                        ) : sending ? (
+                            <ButtonLittle color={"var( --icon-red)"} text={t("暂停")} clickFun={onAbort} />
+                        ) : (
+                            <ButtonLittle  text={t("发送")} clickFun={onSend} />
+                        )}
+                    </div>
+                </div>
             </div>
-            {!readonly && <ActionButton title={t("添加文件")} icon={"attach_file"} onClick={onOpenFilePicker}/>}
-            {/* 发送中 → 暂停按钮；暂停中 → 黄色等待按钮；空闲 → 发送按钮；只读 → 禁用发送 */}
-            {readonly ? (
-                <button className="little-button button" disabled={true}>{t("发送")}</button>
-            ) : pausing ? (
-                // 暂停已请求，但后端在等当前这批工具跑完；此时点它没有意义，置为不可点
-                <ButtonLittle color={"var( --icon-yellow)"} text={t("暂停中")} clickFun={() => {}} />
-            ) : sending ? (
-                <ButtonLittle color={"var( --icon-red)"} text={t("暂停")} clickFun={onAbort} />
-            ) : (
-                <ButtonLittle  text={t("发送")} clickFun={onSend} />
-            )}
             {/* 拖动时全屏遮罩，防止鼠标跑出元素丢失事件 */}
             {isDragging && <div className="chat-input-overlay" onPointerUp={on_pointer_up} />}
         </div>

@@ -189,6 +189,8 @@ interface Props {
      */
     initial_source_mode?: boolean;
     on_ready?: (handle: MdWysiwygHandle) => void;
+    /** 单独按 Enter 时调用，返回 true 表示外部已消费（如聊天发送），不再换行 */
+    on_enter?: () => boolean;
     /**
      * 当前文档的路径（web 路径，形如 `/测试/README.md`）。
      * HTML 块里写的相对图片地址（`./xx.png`）要按它所在目录解析 ——
@@ -250,6 +252,7 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
     const [, set_mind_editor] = useAtom($stroe.mind_editor);
     const on_change_ref = useRef(props.on_change);
     const on_save_ref = useRef(props.on_save);
+    const on_enter_ref = useRef(props.on_enter);
     const on_selection_ref = useRef(props.on_selection_change);
     const on_source_mode_ref = useRef(props.on_source_mode_change);
     // 点导图卡片时打开全屏思维导图编辑器（复用项目 .mind 编辑器）。
@@ -267,6 +270,7 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
     useEffect(() => {
         on_change_ref.current = props.on_change;
         on_save_ref.current = props.on_save;
+        on_enter_ref.current = props.on_enter;
         on_selection_ref.current = props.on_selection_change;
         on_source_mode_ref.current = props.on_source_mode_change;
     });
@@ -341,6 +345,10 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
                 // 基础键位：Enter 优先在代码块内换行、列表内拆项，其次正常分段
                 keymap({
                     "Enter": chainCommands(
+                        // 外部（如聊天）可接管单独 Enter，返回 true 表示已消费
+                        () => {
+                            return !!on_enter_ref.current?.();
+                        },
                         // 先尝试 Markdown 语法转换（```、#1、> 等 + 回车即时成型），
                         // 命中就消费掉这次 Enter；否则继续走后面的常规换行逻辑
                         convert_on_enter,
@@ -503,6 +511,19 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
             // 按住 Ctrl/Cmd 时给编辑器根节点打标记，CSS 据此把链接切成「可点击」样式（小手 + 实线下划线）；
             // 同时承载源码模式下的输入接管（见下方 beforeinput / Enter 的说明）。
             handleDOMEvents: {
+                // 点编辑器空白区（落在根节点本身，不在任何内容块上）时手动把光标放到文档末尾，
+                // 否则 ProseMirror 不响应这类点击，光标不会出现。
+                mousedown: (v, event) => {
+                    if (event.target !== v.dom) {
+                        return false;
+                    }
+                    const end = v.state.doc.content.size;
+                    v.dispatch(v.state.tr.setSelection(
+                        TextSelection.near(v.state.doc.resolve(end), -1)
+                    ).scrollIntoView());
+                    v.focus();
+                    return false;
+                },
                 keydown: (v, event) => {
                     if (is_jump_modifier(event)) {
                         v.dom.classList.add("md-ctrl-down");

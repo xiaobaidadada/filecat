@@ -263,6 +263,13 @@
 .md-filecat {
     flex: 1;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 正文区撑满容器高度：这样点编辑器下方空白处也能把光标放进正文，而不是点空 */
+.md-filecat .md-filecat-content {
+    flex: 1;
 }
 
 .md-filecat .md-filecat-content {

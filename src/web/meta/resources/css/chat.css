@@ -441,16 +441,47 @@
 
 
 
-/* 输入区 - Codex 风格 */
+/* 输入区：外层只负责占位与居中，卡片样式在 .chat-input-card */
 .chat-input-area {
     display: flex;
+    justify-content: center;
     padding: .625rem 1rem;
-    gap: .5rem;
     background: var(--surfacePrimary);
-    border-top: 1px solid var(--divider);
-    align-items: flex-end;
     flex-shrink: 0;
     position: relative;
+}
+
+/* 输入卡片：圆角白底 + 边框 + 轻微阴影，内部纵向排 输入区 / 操作栏 */
+.chat-input-card {
+    width: 100%;
+    max-width: 48em;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    padding: .75rem .75rem .5rem;
+    border: 1px solid var(--borderPrimary);
+    border-radius: 1.25rem;
+    background: var(--surfacePrimary);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    box-sizing: border-box;
+}
+
+/* 卡片底部操作栏：附件 + 发送按钮靠右 */
+.chat-input-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
+.chat-input-actions__left {
+    flex: 1;
+}
+
+.chat-input-actions__right {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
 }
 
 /* 输入框顶部拖动条，定位在 border-top 上方 */
@@ -484,28 +515,54 @@
 
 .chat-input-area textarea.chat-input,
 .chat-input-area .ace-input-container.chat-input,
-.chat-input-area .rich-textarea.chat-input {
+.chat-input-area .rich-textarea.chat-input,
+.chat-input-area .chat-input {
     width: 100%;
     /* 高度由 JS 的 heightStyle（em）统一控制，这里不设 min-height，避免与拖拽冲突 */
     min-height: 0;
     max-height: none;
-    padding: .625rem .875rem;
+    padding: .25rem .5rem;
     font-size: 0.95em;
     line-height: 1.5em;
-    border: 1px solid var(--borderPrimary);
-    border-radius: .625rem;
     resize: none;
     overflow-y: auto;
     box-sizing: border-box;
     outline: none;
-    transition: border-color 0.15s ease;
-    background: #fff;
+    background: transparent;
 }
 
-.chat-input-area textarea.chat-input:focus,
-.chat-input-area .ace-input-container.chat-input:focus-within,
-.chat-input-area .rich-textarea.chat-input:focus {
-    border-color: var(--borderSecondary);
+/* 输入框为空时显示占位文字 */
+.chat-input-area .chat-input[data-empty="true"] {
+    position: relative;
+}
+
+.chat-input-area .chat-input[data-empty="true"]::before {
+    content: attr(data-placeholder);
+    position: absolute;
+    top: .25rem;
+    left: .5rem;
+    color: #9ca3af;
+    pointer-events: none;
+}
+
+/* 聊天输入框里的 md 编辑器：内容区去掉自带上下留白并撑满输入框高度 */
+.chat-input-area .chat-input {
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-input-area .chat-input .md-filecat {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-input-area .chat-input .md-filecat-content {
+    flex: 1;
+    padding: 0;
+    font-size: inherit;
+    line-height: inherit;
 }
 
 /* ace 编辑器内部去掉默认背景，继承外层 */

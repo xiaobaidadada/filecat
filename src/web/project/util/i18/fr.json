@@ -1467,5 +1467,6 @@
   "登录失败最大次数": "Échecs de connexion max.",
   "锁定时长（分钟）": "Durée de verrouillage (minutes)",
   "stdet": "Vérification du statut",
-  "stdet_tip": "Si un montage de ce répertoire active la vérification d'état, tous les montages sont vérifiés ; la couleur de l'icône nuage indique le résultat (bleu normal, gris inaccessible)"
+  "stdet_tip": "Si un montage de ce répertoire active la vérification d'état, tous les montages sont vérifiés ; la couleur de l'icône nuage indique le résultat (bleu normal, gris inaccessible)",
+  "chat_input_placeholder": "Saisissez un message"
 }
