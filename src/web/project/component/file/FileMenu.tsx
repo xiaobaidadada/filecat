@@ -550,7 +550,6 @@ export function use_handleContextMenu() {
                 ]
             },
             common_handle_item,
-            // {r: t("以配置表方式打开目录"), v: "gcfg_dir_config"}
         ];
         // 只有本地目录挂载、以及「转发到对端」的内网穿透挂载才支持 Git；
         // 其它网盘驱动没有本地实体，右键不出现该入口
@@ -588,22 +587,17 @@ export function use_handleContextMenu() {
                 });
                 return;
             }
-            if (v === "gcfg_dir_config") {
-                // 以配置表方式打开当前目录
-                const dirPath = getRouterAfter('file', getRouterPath());
-                setShowPrompt({data: undefined, overlay: false, type: "", show: false});
-                navigate(`${routerConfig.gcfg_page}/${encodeURIComponent(dirPath)}`);
-                return;
-            } else if (v === "git_page") {
+            if (v === "git_page") {
                 // 打开Git管理页面：和其它预览一样走 /file 的 preview 参数
-                const dirPath = getRouterAfter('file', getRouterPath());
+                // 路由里的中文是 URL 编码形式，需先解码，否则再 encode 会变成 %25 的双重编码
+                const dirPath = decodeURIComponent(getRouterAfter('file', getRouterPath()));
                 setShowPrompt({data: undefined, overlay: false, type: "", show: false});
                 navigate(`${routerConfig.file}?preview_file_name=${encodeURIComponent(dirPath)}&preview_mode=git`);
                 return;
             } else if (v === "studio_page") {
                 // Studio 模式打开当前目录：URL 格式与文件右键一致，
                 // 传的是 /file/<相对路径>，Studio 内部再剥掉 /file 前缀
-                const dirPath = getRouterAfter('file', getRouterPath());
+                const dirPath = decodeURIComponent(getRouterAfter('file', getRouterPath()));
                 setShowPrompt({data: undefined, overlay: false, type: "", show: false});
                 navigate(`${routerConfig.studio_page}/${encodeURIComponent(`/file/${dirPath}`)}`);
                 return;
