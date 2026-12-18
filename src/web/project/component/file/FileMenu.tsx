@@ -588,11 +588,10 @@ export function use_handleContextMenu() {
                 return;
             }
             if (v === "git_page") {
-                // 打开Git管理页面：和其它预览一样走 /file 的 preview 参数
-                // 路由里的中文是 URL 编码形式，需先解码，否则再 encode 会变成 %25 的双重编码
+                // 打开Git管理页面：目录放到路由里（与进入目录一致），关闭时回到当前目录而不是根目录
                 const dirPath = decodeURIComponent(getRouterAfter('file', getRouterPath()));
                 setShowPrompt({data: undefined, overlay: false, type: "", show: false});
-                navigate(`${routerConfig.file}?preview_file_name=${encodeURIComponent(dirPath)}&preview_mode=git`);
+                navigate(`${webPathJoin(routerConfig.file, dirPath)}?preview_mode=git`);
                 return;
             } else if (v === "studio_page") {
                 // Studio 模式打开当前目录：URL 格式与文件右键一致，
