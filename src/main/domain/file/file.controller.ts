@@ -370,12 +370,13 @@ export class FileController {
             timer = undefined;
             if (Object.keys(buffer).length === 0) return;
             wss.send(CmdType.mount_status_result, buffer);
-            for (const k of Object.keys(buffer)) delete buffer[k];
         };
         mountService.check_status_ids(ids, (id, ok) => {
             buffer[id] = ok;
             if (timer === undefined) timer = setTimeout(flush, 50);
-        }).catch(console.error);
+        }).catch(console.error).finally(()=>{
+            timer = undefined;
+        });
         return "";
     }
 

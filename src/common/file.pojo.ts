@@ -62,8 +62,7 @@ export interface FileItemData {
     mount_color?: string,
     /** 该挂载是否只读 */
     mount_readonly?: boolean,
-    /** 挂载状态检测结果：true 正常 / false 断联；尚未探测时为 undefined */
-    mount_status?: boolean,
+
     /** 该挂载是否开启了状态检测 */
     mount_check_status?: boolean,
 
@@ -117,6 +116,7 @@ export interface dir_mount_info {
     mount_path: string;
     /** start path by dir of mount dir */
     url_path: string;
+    // 主动设置是否只读
     readonly: boolean;
     /** 凭据备注（展示用） */
     credential_note: string;
@@ -125,7 +125,7 @@ export interface dir_mount_info {
     /** 转发到对端：该挂载目录下的请求在对端 FileCat 执行 */
     ai_forward_to_remote: boolean;
     /** 转发目标穿透客户端 id；未开启转发或取不到时为 null */
-    forward_client_num_id: number | null;
+    forward_client_num_id?: number ;
     /** 挂载的起始目录（对端视角），用于把本机 URL 路径换算成对端真实路径 */
     root_dir: string;
 

@@ -5,6 +5,11 @@ export * from "../../../../../common/credential.pojo";
 
 // 仅取类型，不产生运行时循环依赖
 import type {MountFormValue} from "./MountForm";
+import i18n from "i18next";
+import {getDefaultStore} from "jotai";
+import {$stroe} from "../../../util/store";
+import {mountHttp} from "../../../util/config";
+import {NotyFail, NotySuccess} from "../../../util/noty";
 
 /** 凭据下的子账号（百度网盘、内网穿透 FileCat 使用「一凭据多账号」） */
 export interface MountAccountRow {
@@ -191,6 +196,63 @@ export function build_mount_save_body(
         ai_forward_to_remote: form.driver === "tcp_proxy" && Boolean(form.ai_forward_to_remote),
         check_status: Boolean(form.check_status),
     };
+}
+
+/**
+ * 保存或更新一条挂载配置（设置页与右键弹窗共用）。
+ * 保存成功后，若挂载总开关处于关闭状态，弹确认面板询问是否开启。
+ * @returns 是否保存成功（调用方据此决定刷新或关闭弹框）
+ */
+export async function save_mount(params: {
+    id?: string;
+    mount_path: string;
+    form: MountFormValue;
+    need_account: boolean;
+}): Promise<boolean> {
+    const {id, mount_path, form, need_account} = params;
+    if (!form.credential_id) {
+        NotyFail(i18n.t("请选择凭据"));
+        return false;
+    }
+    if (need_account && !form.account_id) {
+        NotyFail(i18n.t("请选择账号"));
+        return false;
+    }
+    if (!mount_path.trim()) {
+        NotyFail(i18n.t("munt_rq"));
+        return false;
+    }
+    try {
+        await mountHttp.post(id ? "update" : "add",
+            build_mount_save_body(id || "", mount_path, form, need_account));
+    } catch (e) {
+        // Http 层已提示
+        return false;
+    }
+    NotySuccess(i18n.t("保存成功"));
+    // 总开关没开时，提示用户去开启（确定=开启，取消=不做任何事）
+    try {
+        const rsp = await mountHttp.post("enabled/get", {});
+        if (rsp?.data !== true) {
+            const store = getDefaultStore();
+            store.set($stroe.confirm, {
+                open: true,
+                title: i18n.t("挂载总开关未开启"),
+                sub_title: i18n.t("是否开启挂载总开关"),
+                handle: async () => {
+                    store.set($stroe.confirm, {
+                        open: false
+                    });
+                    const r = await mountHttp.post("enabled/set", {enabled: true});
+                    store.set($stroe.mount_enabled, r?.data === true);
+                    NotySuccess(i18n.t("挂载已启用"));
+                },
+            });
+        }
+    } catch (e) {
+        // Http 层已提示
+    }
+    return true;
 }
 
 /** 表格/表单里下拉用的启用/停用选项（文案走 t()） */

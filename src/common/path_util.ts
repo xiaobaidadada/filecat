@@ -13,6 +13,7 @@ function get_extname(filePath) {
 }
 
 export function find_sep(path) {
+    if(!path) return '';
     let sep = "\\";
     for (const it of path) {
         if(it==="/" || it==="\\") {

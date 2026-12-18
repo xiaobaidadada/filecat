@@ -11,7 +11,7 @@ import {useAtom} from "jotai";
 import {$stroe} from "../../../util/store";
 import MountForm, {empty_mount_form, MountFormValue} from "./MountForm";
 import {
-    build_mount_save_body,
+    save_mount,
     CredentialRow,
     need_account_of,
     DEFAULT_COLOR,
@@ -143,26 +143,14 @@ export default function MountPanel() {
     };
 
     const save = async () => {
-        if (!form.credential_id) {
-            NotyFail(t("请选择凭据"));
-            return;
-        }
-        if (need_account && !form.account_id) {
-            NotyFail(t("请选择账号"));
-            return;
-        }
-        if (!form.mount_path.trim()) {
-            NotyFail(t("munt_rq"));
-            return;
-        }
-        try {
-            await mountHttp.post(id ? "update" : "add",
-                build_mount_save_body(id, form.mount_path, form, need_account));
-            NotySuccess(t("保存成功"));
-            // close_form();
+        const ok = await save_mount({
+            id,
+            mount_path: form.mount_path,
+            form,
+            need_account,
+        });
+        if (ok) {
             await load();
-        } catch (e) {
-            // Http 层已提示
         }
     };
 

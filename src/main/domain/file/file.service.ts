@@ -433,7 +433,6 @@ export class FileService  {
                             mount_driver: mp.driver,
                             mount_color: mp.color,
                             mount_readonly: mp.readonly,
-                            mount_status: mp.status,
                             mount_check_status: mp.check_status,
                         } : {}),
                     });
@@ -472,7 +471,6 @@ export class FileService  {
                 mount_driver: mp.driver,
                 mount_color: mp.color,
                 mount_readonly: mp.readonly,
-                mount_status: mp.status,
                 mount_check_status: mp.check_status,
             } : {};
             // const formattedCreationTime = stats ? getShortTime(new Date(stats.mtime).getTime()) : "";
@@ -1191,7 +1189,6 @@ export class FileService  {
                 pojo.mount_driver = mp.driver;
                 pojo.mount_color = mp.color;
                 pojo.mount_readonly = mp.readonly;
-                pojo.mount_status = mp.status;
                 pojo.mount_check_status = mp.check_status;
             }
             result.files.push(pojo)
@@ -1238,7 +1235,6 @@ export class FileService  {
                 pojo.mount_driver = mp.driver;
                 pojo.mount_color = mp.color;
                 pojo.mount_readonly = mp.readonly;
-                pojo.mount_status = mp.status;
                 pojo.mount_check_status = mp.check_status;
             }
             result.files.push(pojo);
@@ -2045,7 +2041,7 @@ export class FileService  {
                 assert_not_mount_root(src_mount.match, "移动");
             }
             if (src_mount.match.mount.readonly) {
-                throw new Error("源挂载为只读模式，无法移出文件");
+                throw new Error("this mount is read only");
             }
         }
         if (dst_mount.match) {

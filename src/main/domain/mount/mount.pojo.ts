@@ -31,8 +31,7 @@ export interface FileMountItem {
     readonly?: boolean;
     /** 前端展示用的标识色 */
     color?: string;
-    /** 是否启用；停用后该目录恢复成本地目录 */
-    enabled?: boolean;
+
     /** 转发到对端：开启后该挂载目录下的终端、workflow 等请求在对端 FileCat 执行 */
     ai_forward_to_remote?: boolean;
     /** 是否 目录列表检测可用性 */
@@ -119,9 +118,6 @@ export function relative_path(target: string, base: string): string | null {
 export function find_mount(target: string, mounts: FileMountItem[]): MountMatch | null {
     let best: MountMatch | null = null;
     for (const m of mounts) {
-        if (m.enabled === false) {
-            continue;
-        }
         const inner = relative_path(target, m.mount_path);
         if (inner === null) {
             continue;
@@ -140,9 +136,6 @@ export function find_mount(target: string, mounts: FileMountItem[]): MountMatch 
 export function is_mount_point(target: string, mounts: FileMountItem[]): FileMountItem | null {
     const t = norm_abs_path(target);
     for (const m of mounts) {
-        if (m.enabled === false) {
-            continue;
-        }
         if (norm_abs_path(m.mount_path) === t) {
             return m;
         }

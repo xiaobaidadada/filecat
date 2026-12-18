@@ -159,5 +159,16 @@ module.exports = {
         //     console.log('Listening on port:', port);
         // },
         allowedHosts: "all", //  新增该配置项
+        // 前端路由（如 /file/xxx/）刷新时回退到 index.html，避免 404
+        // historyApiFallback: true,
+        // 只启动前端（webpack-dev）时，把 /api 的 http 与 websocket 请求转发到后端
+        // proxy: [
+        //     {
+        //         context: ['/api'],
+        //         target: 'http://127.0.0.1:5567',
+        //         changeOrigin: true,
+        //         ws: true,
+        //     },
+        // ],
     },
 };

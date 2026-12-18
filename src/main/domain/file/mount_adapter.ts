@@ -41,19 +41,15 @@ export function mounts_under(abs_dir: string): Map<string, {
     driver: string;
     color: string;
     readonly: boolean;
-    status: boolean | undefined;
     check_status: boolean;
 }> {
-    const map = new Map<string, {id: string; name: string; driver: string; color: string; readonly: boolean; status: boolean | undefined; check_status: boolean}>();
+    const map = new Map<string, {id: string; name: string; driver: string; color: string; readonly: boolean;  check_status: boolean}>();
     // 总开关关闭时没有任何挂载生效，直接返回空，省去逐个路径匹配
     if (!mountService.is_enabled()) {
         return map;
     }
     const prefix = abs_dir.endsWith(path.sep) ? abs_dir : abs_dir + path.sep;
     for (const m of mountService.list()) {
-        if (!m.enabled) {
-            continue;
-        }
         const mp = path.resolve(m.mount_path);
         // 只取「直接位于该目录下」的挂载点（不含更深层的），逐层进入时自然显示
         if (!mp.startsWith(prefix)) {
@@ -69,7 +65,6 @@ export function mounts_under(abs_dir: string): Map<string, {
             driver: m.driver,
             color: m.color || "#4a9eff",
             readonly: Boolean(m.readonly),
-            status: mountService.get_status(m.id),
             check_status: m.check_status === true,
         });
     }

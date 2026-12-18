@@ -7,7 +7,7 @@ import {mountHttp} from "../../../util/config";
 import {using_tip} from "../../prompts/prompts.util";
 import {NotyFail, NotySuccess} from "../../../util/noty";
 import MountForm, {empty_mount_form, MountFormValue} from "./MountForm";
-import {build_mount_save_body, CredentialRow, DEFAULT_COLOR, need_account_of} from "./mount_common";
+import {CredentialRow, DEFAULT_COLOR, need_account_of, save_mount} from "./mount_common";
 
 interface Props {
     /** 要挂载的本地目录绝对路径 */
@@ -90,19 +90,16 @@ export default function MountEditor(props: Props) {
     };
 
     const save = async () => {
-        if (!form.credential_id) {
-            NotyFail(t("请选择凭据"));
-            return;
-        }
-        // 账号留空表示匿名访问（SMB/WebDAV 服务端免密），允许保存
+        // 账号留空表示匿名访问（SMB/WebDAV 服务端免密），need_account 为 false 时不校验账号
         const need_account = need_account_of(form.credential_id, creds);
-        try {
-            await mountHttp.post(props.mount_id ? "update" : "add",
-                build_mount_save_body(props.mount_id || "", props.mount_path, form, need_account));
-            NotySuccess(t("保存成功"));
+        const ok = await save_mount({
+            id: props.mount_id ,
+            mount_path: props.mount_path,
+            form,
+            need_account,
+        });
+        if (ok) {
             props.onDone();
-        } catch (e) {
-            // Http 层已提示
         }
     };
 

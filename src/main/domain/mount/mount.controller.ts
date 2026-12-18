@@ -225,7 +225,6 @@ export class MountController {
             root_dir: body.root_dir,
             readonly: body.readonly,
             color: body.color,
-            enabled: body.enabled !== false,
             ai_forward_to_remote: body.ai_forward_to_remote === true,
             check_status: body.check_status === true,
         });

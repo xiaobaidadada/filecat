@@ -359,9 +359,6 @@ export class MountService {
             if (m.id === exclude_id) {
                 continue;
             }
-            if (m.enabled === false) {
-                continue;
-            }
             const rel = relative_path(real_source, m.mount_path);
             if (rel !== null) {
                 throw new Error(`源目录位于挂载点「${m.note || m.mount_path}」内，会造成挂载循环`);
@@ -843,13 +840,8 @@ export class MountService {
 
     // ==================== 挂载状态检测 ====================
 
-    /** 挂载状态缓存：挂载 id → 是否可用 */
-    private status_map: Map<string, boolean> = new Map();
 
-    /** 取某个挂载的检测结果；未检测过返回 undefined */
-    get_status(id: string): boolean | undefined {
-        return this.status_map.get(id);
-    }
+
 
     /**
      * 探测一个挂载是否可用。
@@ -871,10 +863,9 @@ export class MountService {
      */
     async check_status_ids(ids: string[], on_result?: (id: string, ok: boolean) => void): Promise<void> {
         const all = new Map(this.list().map(m => [m.id, m]));
-        const targets = ids.map(id => all.get(id)).filter(m => m !== undefined && m.enabled !== false);
+        const targets = ids.map(id => all.get(id));
         await Promise.all(targets.map(async m => {
             const ok = await this.probe(m);
-            this.status_map.set(m.id, ok);
             if (on_result) on_result(m.id, ok);
         }));
     }

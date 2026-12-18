@@ -106,7 +106,7 @@ export const $stroe = {
     // 通用 prompt 是否显示
     showPrompt: atom<ShowPromptData|undefined>(new ShowPromptData()),
     // 通用确认
-    confirm: atom<{open: boolean, handle: (() => void) | null, title?: string, sub_title?: string, context_div?: any}>({
+    confirm: atom<{open: boolean, handle?: (() => void) | null, title?: string, sub_title?: string, context_div?: any}>({
         open: false,
         handle: null
     }),
