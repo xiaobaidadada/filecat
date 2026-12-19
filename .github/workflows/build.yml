@@ -52,7 +52,7 @@ jobs:
     runs-on: ${{inputs.ubuntu_version}}
     env:
       DOCKER_REPO: ${{ secrets.DOCKER_USERNAME }}/filecat
-      DOCKER_PLATFORMS: linux/amd64,linux/arm,linux/arm64 # 目标平台环境变量 构建的时候用
+      DOCKER_PLATFORMS: linux/amd64,linux/arm64 # 目标平台环境变量 构建的时候用
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
