@@ -230,8 +230,8 @@ export function PrivateEnv() {
         const user = new UserLogin();
         user.username = username;
         user.password = password;
-        user.confirm_password = confirm_password;
-        user.user_id = userInfo.user_data.id;
+        // user.confirm_password = confirm_password;
+        // user.user_id = userInfo.user_data.id;
         const result = await userHttp.post("updatePassword", user);
         if (result.code === RCode.Success) {
             NotySuccess(t("修改成功"))

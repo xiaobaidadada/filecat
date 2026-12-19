@@ -208,17 +208,20 @@ export class UserController {
     @Post('/updatePassword')
     async updatePassword(@Body() user: UserLogin, @Req() req) {
         userService.have_user_auth(req.headers.authorization, UserAuth.update_password);
-        const user_data = userService.get_user_info_by_user_id(user.user_id);
+        const user_data = userService.get_user_info_by_token(req.headers.authorization);
+        const username = user.username
+        const password = user.password
+        const user_id =user_data.id
         if (!user_data) {
             throw "user data not found";
         }
         // if(user.username)
         // user_data.username = user.username;
         // user_data.hash_password = hash_string(user.password);
-        userService.check_same_user(user.username,user.user_id)
-        await userService.save_user_info(user.user_id, {
-            username: user.username,
-            hash_password: hash_string(user.password)
+        userService.check_same_user(username,user_id)
+        await userService.save_user_info(user_id, {
+            username: username,
+            hash_password: hash_string(password)
         } as UserData);
         return Sucess('ok');
     }
@@ -227,7 +230,7 @@ export class UserController {
     @Post(`/${Http_controller_router.user_save_private_attr}`)
     save_user_file_list_show_type(@Body() body: user_private_attr_req, @Req() req: Request) {
         const user_data = userService.get_user_info_by_token(req.headers.authorization);
-        const user_id = userService.get_user_id(user_data.username);
+        const user_id = user_data.id
         if (body.md_editor_theme !== undefined && body.md_editor_theme !== "") {
             // 非空主题必须真实存在，否则会存进一个不存在的主题名
             if (!mdThemeService.list().some(i => i.id === body.md_editor_theme)) {
