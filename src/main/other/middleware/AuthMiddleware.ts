@@ -1,5 +1,5 @@
 import {ExpressMiddlewareInterface, Middleware} from 'routing-controllers';
-import {AuthFail} from "../Result";
+import {AuthFail} from "../../../common/Result";
 import {FileServiceImpl} from "../../domain/file/file.service";
 import {settingService} from "../../domain/setting/setting.service";
 import {Request, Response} from 'express';

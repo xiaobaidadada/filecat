@@ -1,6 +1,6 @@
 import si from "systeminformation";
 import os from "os";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {DiskDevicePojo, DiskFilePojo} from "../../../common/req/sys.pojo";
 import {formatFileSize} from "../../../common/ValueUtil";
 

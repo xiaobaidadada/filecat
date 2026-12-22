@@ -1,7 +1,7 @@
 import axios from "axios";
 import {fetchEventSource} from '@microsoft/fetch-event-source';
 import {RCode} from "../../../common/Result.pojo";
-import {Result} from "../../../main/other/Result";
+import {Result} from "../../../common/Result";
 import {NotyFail} from "./noty";
 import {front_config} from "./config";
 

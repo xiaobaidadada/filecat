@@ -6,7 +6,7 @@ import {UserAuth} from "../../../common/req/user.req";
 import {msg} from "../../../common/frame/router";
 import {CmdType, WsData} from "../../../common/frame/WsData";
 import {Wss, WsUtil} from "../../../common/frame/ws.server";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {ThreadsFilecat} from "../../threads/filecat/threads.filecat";
 import {DataUtil} from "../data/DataUtil";
 import {data_common_key, file_key} from "../data/data_type";

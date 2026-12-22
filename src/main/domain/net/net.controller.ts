@@ -1,6 +1,6 @@
 import {Body, Get, JsonController, Post, QueryParam, Req, Res} from "routing-controllers";
 import {UserAuth} from "../../../common/req/user.req";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {msg} from "../../../common/frame/router";
 import {CmdType, WsData} from "../../../common/frame/WsData";
 import {http_proxy_item_sample} from "../../../common/req/net.pojo";

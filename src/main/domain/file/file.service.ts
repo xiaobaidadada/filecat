@@ -16,7 +16,7 @@ import fs, {Stats, WriteStream} from "fs";
 import {Readable} from "stream";
 import fse from 'fs-extra'
 import path from "path";
-import {Fail, Result, Sucess} from "../../other/Result";
+import {Fail, Result, Sucess} from "../../../common/Result";
 import {
     conflict_item,
     conflict_resolve,
@@ -79,6 +79,8 @@ import {FileDriver, MountDriverType} from "../mount/driver/file_driver";
 import {mountService} from "../mount/mount.service";
 import {file_clipboard_service} from "./file_clipboard.service";
 import {ServerEvent} from "../../other/config";
+import {workflowService} from "./workflow/workflow.service";
+import {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
 
 const {node_process_watcher} = get_bin_dependency("node-process-watcher",false);
 
@@ -269,18 +271,29 @@ export class FileService  {
 
     public async sqlite_query(token: string, data: sqliteQueryReq): Promise<Result<sqliteQueryResult | string>> {
         if (typeof Database !== "function") {
-            return Fail("sqlite3 依赖未加载", RCode.Fail);
+            return Fail("sqlite3 lib not load", RCode.Fail);
         }
         if (!data?.path || !data?.sql) {
-            return Fail("path 或 sql 不能为空", RCode.Fail);
+            return Fail("path or sql not empty", RCode.Fail);
         }
         const sysPath = this.resolveFilePath(token, data.path);
+
+        const mount_res = resolve_local_path(sysPath);
+        if (mount_res?.match?.mount?.driver === MountDriverType.tcp_proxy) {
+            const {driver, inner_path} = require_driver(mount_res.real_path);
+            const tcp_driver = driver as TcpProxyDriver;
+            const r = await tcp_driver.request_filecat("POST","/api/file/sqlite/query",{
+                body:data
+            })
+            return r.data
+        }
+
         if (!await FileUtil.access(sysPath)) {
-            return Fail("数据库文件不存在", RCode.Fail);
+            return Fail("file not access", RCode.Fail);
         }
         const stats = await FileUtil.statSync(sysPath);
         if (!stats.isFile()) {
-            return Fail("请选择一个数据库文件", RCode.Fail);
+            return Fail("need a sqlite sql file", RCode.Fail);
         }
         const sql = data.sql.trim().replace(/;+\s*$/, "");
         // 允许任意语句（查询 + DDL/DML/维护命令），数据库以可写模式打开
@@ -3181,10 +3194,10 @@ export class FileService  {
             const mnt_r = require_driver(mount_res.real_path);
             const info = await mnt_r.driver.stat(mnt_r.inner_path);
             if (!info) {
-                return Fail("路径不存在", RCode.Fail);
+                return Fail("path not exist ", RCode.Fail);
             }
             if (info.type !== FileTypeEnum.folder) {
-                return Fail("是文件", RCode.Fail);
+                return Fail("is file", RCode.Fail);
             }
             const items = await mnt_r.driver.list(mnt_r.inner_path);
             for (const item of items) {
@@ -3199,7 +3212,7 @@ export class FileService  {
         }
 
         if (!await FileUtil.access(sysPath)) {
-            return Fail("路径不存在", RCode.Fail);
+            return Fail("path not exist ", RCode.Fail);
         }
         const stats = await FileUtil.statSync(sysPath);
         if (stats.isFile()) {

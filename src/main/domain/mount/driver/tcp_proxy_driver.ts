@@ -12,6 +12,7 @@ import {NetMsgType, NetUtil} from "../../net/util/NetUtil";
 import {tcpForwardService} from "../../net/tcp.forward.server.service";
 import {Env} from "../../../../common/node/Env";
 import {RCode} from "../../../../common/Result.pojo";
+import {Result} from "../../../../common/Result";
 
 /**
  * 内网穿透客户端驱动。
@@ -40,12 +41,7 @@ export interface TcpProxyDriverConfig {
     root?: string;
 }
 
-/** 对端 FileCat 返回的统一结果体 */
-interface FileCatResult {
-    code?: number;
-    data?: any;
-    msg?: string;
-}
+
 
 /** 对端 token 缓存：同一客户端 + 同一账号密码共用，避免每次文件操作都登录 */
 const token_cache = new Map<number, {token: string; fingerprint: string}>();
@@ -152,11 +148,24 @@ export class TcpProxyDriver implements FileDriver {
         return client;
     }
 
+    public async request_filecat(
+        method: string,
+        url_path: string,
+        options?: {body?: any; stream?: Readable; headers?: Record<string, string>; timeout?: number},
+    ):Promise<Result<any>> {
+        const r = await this.request(method,url_path, options);
+        if(r.status <200 || r.status >= 300) {
+            throw `request filecat error with ${r.status}`
+        }
+        return JSON.parse(r.body.toString("utf-8"));
+    }
+
     /**
      * 通过隧道发起一次 HTTP 请求。
      * 隧道是原始 TCP 流，这里直接在上面跑标准 HTTP 协议。
      *
      * url_path 一律传对端「不带 base_url 前缀」的路径（如 /api/user/login），
+     *
      * 前缀在这里统一补，避免每个调用点都要拼一次。
      */
     private async request(
@@ -373,14 +382,14 @@ export class TcpProxyDriver implements FileDriver {
             body: {username: this.username, password: this.password},
             timeout: 15000,
         });
-        let parsed: FileCatResult;
+        let parsed: Result<any>;
         try {
             parsed = JSON.parse(res.body.toString("utf8"));
         } catch (e) {
-            throw new Error(`对端登录返回异常（HTTP ${res.status}）`);
+            throw new Error(`filecat result error（HTTP ${res.status}）`);
         }
         if (parsed.code !== 0 || !parsed.data) {
-            throw new Error(`对端登录失败：${parsed.msg ?? parsed.code}`);
+            throw new Error(`filecat login fail：${parsed.message ?? parsed.code}`);
         }
         const token = String(parsed.data);
         token_cache.set(this.client_num_id, {
@@ -530,7 +539,7 @@ export class TcpProxyDriver implements FileDriver {
      * 登录态失效会自动重登重试一次。
      */
     private async request_json(method: string, url_path: string, body?: any): Promise<any> {
-        const parsed = await this.with_auth<FileCatResult>(
+        const parsed = await this.with_auth<Result<any>>(
             async (token) => {
                 const res = await this.request(method, url_path, {
                     body,
@@ -655,11 +664,11 @@ export class TcpProxyDriver implements FileDriver {
     }
 
     /** 把对端返回码翻成用户能看懂、知道该去改什么的提示 */
-    private readable_error(parsed: FileCatResult): string {
+    private readable_error(parsed: Result<any>): string {
         if (is_auth_expired(parsed.code)) {
-            return "对端登录失败：账号或密码不正确（请在 设置 → 网盘挂载 → 凭证管理 中检查）";
+            return "login fail";
         }
-        return parsed.msg || `对端返回失败（code=${parsed.code}）`;
+        return parsed.message || `file error （code=${parsed.code}）`;
     }
 
     async list(dir: string): Promise<FileItemData[]> {
@@ -749,7 +758,7 @@ export class TcpProxyDriver implements FileDriver {
         // 鉴权失败是 JSON 错误体，正常下载则是文件本身，用 Content-Type 区分
         const ctype = String(res.headers["content-type"] ?? "");
         if (ctype.includes("application/json")) {
-            let parsed: FileCatResult | undefined;
+            let parsed: Result<any> | undefined;
             try {
                 parsed = JSON.parse(res.body.toString("utf8"));
             } catch (e) {

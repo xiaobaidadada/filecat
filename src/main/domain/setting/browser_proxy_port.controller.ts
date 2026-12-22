@@ -6,7 +6,7 @@
  */
 import {Body, Get, JsonController, Post, Req} from 'routing-controllers';
 import {UserAuth} from '../../../common/req/user.req';
-import {Fail, Sucess} from '../../other/Result';
+import {Fail, Sucess} from '../../../common/Result';
 import {Http_controller_router} from '../../../common/req/http_controller_router';
 import {userService} from '../user/user.service';
 import {browserProxyPortService} from '../setting/browser_proxy_port.service';

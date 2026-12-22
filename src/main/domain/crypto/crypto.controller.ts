@@ -1,5 +1,5 @@
 import {Body, Controller, Get, JsonController, Param, Post, Req} from "routing-controllers";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {crypto_service} from "./crypto.service";
 import {userService} from "../user/user.service";
 import {UserAuth} from "../../../common/req/user.req";

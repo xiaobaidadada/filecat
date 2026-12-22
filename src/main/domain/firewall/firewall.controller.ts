@@ -2,7 +2,7 @@ import {Body, Get, JsonController, Post, Req} from "routing-controllers";
 import {Request} from "express";
 import {userService} from "../user/user.service";
 import {UserAuth} from "../../../common/req/user.req";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {firewallService, FirewallAction, FirewallDirection, FirewallProto} from "./firewall.service";
 
 /**

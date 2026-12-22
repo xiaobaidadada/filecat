@@ -1,5 +1,5 @@
-import {RCode} from "../../common/Result.pojo";
-import {FileTypeEnum} from "../../common/file.pojo";
+import {RCode} from "./Result.pojo";
+import {FileTypeEnum} from "./file.pojo";
 
 
 export type Result<T> = {

@@ -1,5 +1,5 @@
 import {Body, JsonController, Post, Req} from "routing-controllers";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {userService} from "../user/user.service";
 import {UserAuth} from "../../../common/req/user.req";
 import {FileServerType, SmbConfig, SftpConfig, WebdavConfig} from "./file_server.pojo";

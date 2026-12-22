@@ -1,6 +1,6 @@
 import {JsonController, Post, Body, Req} from "routing-controllers";
 import {gitService} from "./git.service";
-import {Result} from "../../../other/Result";
+import {Result} from "../../../../common/Result";
 
 @JsonController("/git")
 export class GitController {

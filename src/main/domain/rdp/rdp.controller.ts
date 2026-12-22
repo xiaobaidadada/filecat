@@ -4,7 +4,7 @@ import {rdpService} from "./rdp.service";
 import {Body, Controller, Get, JsonController, Post, Req} from "routing-controllers";
 import {NavIndexItem} from "../../../common/req/common.pojo";
 import { DataUtil} from "../data/DataUtil";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {data_common_key} from "../data/data_type";
 import {userService} from "../user/user.service";
 import {UserAuth} from "../../../common/req/user.req";

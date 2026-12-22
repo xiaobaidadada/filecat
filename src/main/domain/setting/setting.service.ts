@@ -16,7 +16,7 @@ import {
 } from "../../../common/req/common.pojo";
 import {parse_yaml} from "../../../common/node/yaml.util";
 import {Cache} from "../../other/cache";
-import {AuthFail, Fail, Sucess} from "../../other/Result";
+import {AuthFail, Fail, Sucess} from "../../../common/Result";
 import {ServerEvent} from "../../other/config";
 import {
     dir_upload_max_num_item,

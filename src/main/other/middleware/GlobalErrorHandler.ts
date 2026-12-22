@@ -3,7 +3,7 @@ import {
     ExpressErrorMiddlewareInterface,
     Middleware
 } from "routing-controllers";
-import {Fail} from "../Result";
+import {Fail} from "../../../common/Result";
 import {Request, Response} from 'express';
 
 @Middleware({type: "after"})

@@ -9,7 +9,7 @@ import {
     HttpServerProxy,
     MacProxy
 } from "../../../common/req/net.pojo";
-import {Fail, Sucess} from "../../other/Result";
+import {Fail, Sucess} from "../../../common/Result";
 import express from "express";
 
 import {Request, Response} from "express";

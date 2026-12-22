@@ -1,6 +1,6 @@
 import {Body, Get, JsonController, Post, QueryParam, Req, Res} from "routing-controllers";
 import {Response} from "express";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {userService} from "../user/user.service";
 import {get_sys_base_url_pre} from "../bin/bin";
 import {UserAuth} from "../../../common/req/user.req";

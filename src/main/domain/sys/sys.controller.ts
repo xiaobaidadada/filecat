@@ -6,7 +6,7 @@ import {SysSystemServiceImpl, sysWssMap} from "./sys.sys.service";
 import {SysProcessServiceImpl} from "./sys.process.service";
 import {SysDockerServiceImpl} from "./sys.docker.service";
 import {systemd} from "./sys.systemd.service";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {SysCmd, SysCmdExePojo} from "../../../common/req/sys.pojo";
 import {userService} from "../user/user.service";
 import {Wss} from "../../../common/frame/ws.server";

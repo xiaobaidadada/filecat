@@ -3,7 +3,7 @@ import {ddnsService, DEFAULT_SYNC_INTERVAL} from "./ddns.service";
 import {DdnsConnection, DdnsIPPojo, ip_source_type} from "../../../common/req/ddns.pojo";
 import {isIP} from "net";
 import {DataUtil} from "../data/DataUtil";
-import {Fail, Sucess} from "../../other/Result";
+import {Fail, Sucess} from "../../../common/Result";
 import {deleteList} from "../../../common/ListUtil";
 import {data_common_key} from "../data/data_type";
 import {userService} from "../user/user.service";

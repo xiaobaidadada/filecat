@@ -9,7 +9,7 @@ import {
     USER_PRIVATE_ATTR_FIELDS
 } from "../../../common/req/user.req";
 import {MountColorItem, SqlPresetItem} from "../../../common/req/setting.req";
-import {AuthFail, Fail, Sucess} from "../../other/Result";
+import {AuthFail, Fail, Sucess} from "../../../common/Result";
 import {Cache} from "../../other/cache";
 import {generateSaltyUUID} from "../../../common/StringUtil";
 import {hash_string} from "./user.hash";

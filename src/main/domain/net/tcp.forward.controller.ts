@@ -8,7 +8,7 @@ import net from "net";
 import {tcp_proxy_client_fig, tcp_proxy_server_config, tcp_proxy_sync_task_item} from "../../../common/req/common.pojo";
 import {userService} from "../user/user.service";
 import {UserAuth} from "../../../common/req/user.req";
-import {Sucess} from "../../other/Result";
+import {Sucess} from "../../../common/Result";
 import {generateSaltyUUID} from "../../../common/StringUtil";
 import {msg} from "../../../common/frame/router";
 import {CmdType, WsData} from "../../../common/frame/WsData";

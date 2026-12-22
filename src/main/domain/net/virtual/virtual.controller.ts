@@ -10,7 +10,7 @@ import {VirClientPojo, VirServerPojo} from "../../../../common/req/net.pojo";
 import {Request} from "express";
 import {userService} from "../../user/user.service";
 import {UserAuth} from "../../../../common/req/user.req";
-import {Sucess} from "../../../other/Result";
+import {Sucess} from "../../../../common/Result";
 import {msg} from "../../../../common/frame/router";
 import {CmdType, WsData} from "../../../../common/frame/WsData";
 import {tcp_raw_socket} from "../util/tcp.client";

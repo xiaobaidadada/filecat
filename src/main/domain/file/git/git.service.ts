@@ -1,5 +1,5 @@
 import {execFile} from "child_process";
-import {Result, Sucess, Fail} from "../../../other/Result";
+import {Result, Sucess, Fail} from "../../../../common/Result";
 import {settingService} from "../../setting/setting.service";
 import {userService} from "../../user/user.service";
 import {FileUtil} from "../FileUtil";

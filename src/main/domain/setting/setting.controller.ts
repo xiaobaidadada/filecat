@@ -1,6 +1,6 @@
 import {Body, Get, JsonController, Param, Post, QueryParam, Req, Res} from "routing-controllers";
 import {UserAuth} from "../../../common/req/user.req";
-import {Fail, Sucess} from "../../other/Result";
+import {Fail, Sucess} from "../../../common/Result";
 import {generateSaltyUUID} from "../../../common/StringUtil";
 import {Cache} from "../../other/cache";
 import {DataUtil} from "../data/DataUtil";

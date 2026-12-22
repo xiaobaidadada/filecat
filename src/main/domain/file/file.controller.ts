@@ -9,7 +9,7 @@ import {
 } from "../../../common/file.pojo";
 import {FileServiceImpl} from "./file.service";
 import {file_clipboard_service} from "./file_clipboard.service";
-import {Fail, Result, Sucess} from "../../other/Result";
+import {Fail, Result, Sucess} from "../../../common/Result";
 import {
     cutCopyReq,
     file_deep_search_req,
@@ -405,7 +405,7 @@ export class FileController {
         return Sucess(await workflowService.workflow_get_pre_inputs(sysPath));
     }
 
-    // workflow act 控制（启动/重启/停止）。供 pty 命令和「转发到对端」的挂载调用。
+    // 挂载专用 workflow act 控制（启动/重启/停止）。供 pty 命令和「转发到对端」的挂载调用。
     // 对端不知道挂载这一层，拿到的 path 是它自己视角的绝对路径。
     @Post("/workflow/act")
     async workflow_act(@Body() data: { act: string; path?: string }, @Req() ctx) {
