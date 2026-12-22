@@ -2,7 +2,6 @@ import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Http} from "../../../../util/http";
 import {ActionButton} from "../../../../../meta/component/Button";
-import "./ebook.css";
 
 /** 按扩展名给 MIME，foliate-js 的格式探测也认后缀 */
 const MIME_MAP: Record<string, string> = {
@@ -90,6 +89,25 @@ export default function EbookView(props: { url: string, name?: string, extra_lef
         }
     };
 
+    const last_wheel_ref = useRef(0);
+
+    const on_wheel = (e: WheelEvent) => {
+        e.preventDefault();
+
+        const now = Date.now();
+        if (now - last_wheel_ref.current < 300) {
+            return;
+        }
+
+        last_wheel_ref.current = now;
+
+        if (e.deltaY < 0) {
+            view_ref.current?.goLeft();
+        } else if (e.deltaY > 0) {
+            view_ref.current?.goRight();
+        }
+    };
+
     /**
      * 销毁要赶在 React 摘下 DOM 之前：普通 effect 的 cleanup 跑在 DOM 移除之后，
      * 那时 foliate 的 ResizeObserver 已经对脱离文档的 iframe 触发过一次通知。
@@ -163,6 +181,10 @@ export default function EbookView(props: { url: string, name?: string, extra_lef
             view.addEventListener("load", (e: Event) => {
                 const doc = (e as CustomEvent).detail?.doc as Document | undefined;
                 doc?.addEventListener("keydown", on_key, true);
+                doc?.addEventListener("wheel", on_wheel, {
+                    capture: true,
+                    passive: false
+                });
             });
             await view.open(file);
             if (!alive) {
@@ -190,8 +212,14 @@ export default function EbookView(props: { url: string, name?: string, extra_lef
 
     useEffect(() => {
         document.addEventListener("keydown", on_key, true);
+        document.addEventListener("wheel", on_wheel, {
+            capture: true,
+            passive: false
+        });
         return () => {
             document.removeEventListener("keydown", on_key, true);
+            document.removeEventListener("wheel", on_wheel, true);
+
         };
     }, []);
 

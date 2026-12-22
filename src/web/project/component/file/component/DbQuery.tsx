@@ -1,6 +1,6 @@
 import React, {useContext, useEffect, useMemo, useState} from "react";
 import {ActionButton, ButtonText} from "../../../../meta/component/Button";
-import OfficeEditorShell from "./office/OfficeEditorShell";
+import OfficeEditorMenu from "./office/OfficeEditorMenu";
 import {fileHttp, userHttp} from "../../../util/config";
 import {useNavigate} from "react-router-dom";
 import {Table} from "../../../../meta/component/Table";
@@ -291,7 +291,7 @@ export default function DbQuery() {
     }
 
     return (
-        <OfficeEditorShell
+        <OfficeEditorMenu
             name={dbLabel}
             on_close={() => { sqlite_query_context?.close?.(); set_sqlite_query_context({...sqlite_query_context, open: false}); }}
             extra={<>
@@ -404,6 +404,6 @@ export default function DbQuery() {
                     )}
                 </Card>
             </div>
-        </OfficeEditorShell>
+        </OfficeEditorMenu>
     );
 }

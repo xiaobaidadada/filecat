@@ -76,10 +76,8 @@ import {
 } from "./mount_adapter";
 import {pipeline} from "stream/promises";
 import {FileDriver, MountDriverType} from "../mount/driver/file_driver";
-import {mountService} from "../mount/mount.service";
 import {file_clipboard_service} from "./file_clipboard.service";
 import {ServerEvent} from "../../other/config";
-import {workflowService} from "./workflow/workflow.service";
 import {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
 
 const {node_process_watcher} = get_bin_dependency("node-process-watcher",false);
@@ -282,10 +280,9 @@ export class FileService  {
         if (mount_res?.match?.mount?.driver === MountDriverType.tcp_proxy) {
             const {driver, inner_path} = require_driver(mount_res.real_path);
             const tcp_driver = driver as TcpProxyDriver;
-            const r = await tcp_driver.request_filecat("POST","/api/file/sqlite/query",{
-                body:data
+            return  tcp_driver.request_filecat("POST", "/api/file/sqlite/query", {
+                body: data
             })
-            return r.data
         }
 
         if (!await FileUtil.access(sysPath)) {

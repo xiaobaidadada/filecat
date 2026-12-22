@@ -27,7 +27,7 @@ export interface OfficeEditorShellProps {
  * Office 三种格式共用的编辑器外壳：全屏覆盖 + 顶栏（文件名/保存/关闭）+ 内容区。
  * Ctrl+S 保存，Esc 关闭（有改动时二次确认）。
  */
-export default function OfficeEditorShell(props: OfficeEditorShellProps) {
+export default function OfficeEditorMenu(props: OfficeEditorShellProps) {
     const {name, dirty, loading, error, saving, on_save, on_close, children, extra} = props;
     const confirm = using_confirm();
     // 用 ref 保持闭包最新，避免快捷键 effect 频繁重建

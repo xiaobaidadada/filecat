@@ -1,7 +1,7 @@
 import React from "react";
 import {useAtom} from "jotai";
 import {$stroe} from "../../../../util/store";
-import OfficeEditorShell from "../office/OfficeEditorShell";
+import OfficeEditorMenu from "../office/OfficeEditorMenu";
 import EbookView from "./EbookView";
 
 /**
@@ -17,8 +17,8 @@ export default function EbookReader() {
     };
 
     return (
-        <OfficeEditorShell name={reader.name} on_close={close}>
+        <OfficeEditorMenu name={reader.name} on_close={close}>
             <EbookView url={reader.url as string} name={reader.name}/>
-        </OfficeEditorShell>
+        </OfficeEditorMenu>
     );
 }

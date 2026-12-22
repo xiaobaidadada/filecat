@@ -476,10 +476,6 @@ body.rtl .card .card-action {
     overflow-x: auto;
 }
 
-/* 表格按内容自然撑开；装不下时由卡片滚动，不压缩任何一列 */
-.card .card-content {
-    overflow: auto;
-}
 
 .card code {
     word-wrap: break-word;

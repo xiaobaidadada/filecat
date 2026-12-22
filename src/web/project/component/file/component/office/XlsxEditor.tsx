@@ -1,7 +1,7 @@
 import React, {useRef, useState} from "react";
 import {useAtom} from "jotai";
 import {$stroe} from "../../../../util/store";
-import OfficeEditorShell from "./OfficeEditorShell";
+import OfficeEditorMenu from "./OfficeEditorMenu";
 import XlsxPane from "./XlsxPane";
 import {get_save_path} from "./office_util";
 import {use_editor_auto_save} from "../../../../util/editor_auto_save";
@@ -41,7 +41,7 @@ export default function XlsxEditor() {
     use_editor_auto_save(EditorAutoSaveEnum.excel, () => dirty_ref.current, () => on_save(true));
 
     return (
-        <OfficeEditorShell
+        <OfficeEditorMenu
             name={editor.name}
             dirty={dirty}
             loading={false}
@@ -58,6 +58,6 @@ export default function XlsxEditor() {
                     bind_save={(fn) => (save_ref.current = fn)}
                 />
             )}
-        </OfficeEditorShell>
+        </OfficeEditorMenu>
     );
 }

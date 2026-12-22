@@ -2,7 +2,7 @@ import React, {useEffect, useRef, useState} from "react";
 import {useAtom} from "jotai";
 import {useTranslation} from "react-i18next";
 import {$stroe} from "../../../../util/store";
-import OfficeEditorShell from "../office/OfficeEditorShell";
+import OfficeEditorMenu from "../office/OfficeEditorMenu";
 import {NotySuccess} from "../../../../util/noty";
 
 /**
@@ -50,7 +50,7 @@ export default function PlainEditor() {
     }, []);
 
     return (
-        <OfficeEditorShell
+        <OfficeEditorMenu
             name={plain.fileName}
             dirty={dirty}
             saving={saving}
@@ -66,6 +66,6 @@ export default function PlainEditor() {
                 autoCorrect={"off"}
                 onChange={(e) => set_text(e.target.value)}
             />
-        </OfficeEditorShell>
+        </OfficeEditorMenu>
     );
 }

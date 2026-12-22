@@ -2,7 +2,7 @@ import React, {useRef, useState} from "react";
 import {useAtom} from "jotai";
 import {useTranslation} from "react-i18next";
 import {$stroe} from "../../../../util/store";
-import OfficeEditorShell from "../office/OfficeEditorShell";
+import OfficeEditorMenu from "../office/OfficeEditorMenu";
 import CsvPane from "./CsvPane";
 import {get_save_path} from "../office/office_util";
 
@@ -35,7 +35,7 @@ export default function CsvEditorFull() {
 	};
 
 	return (
-		<OfficeEditorShell
+		<OfficeEditorMenu
 			name={editor.name}
 			dirty={dirty}
 			loading={false}
@@ -52,6 +52,6 @@ export default function CsvEditorFull() {
 					bind_save={(fn) => (save_ref.current = fn)}
 				/>
 			)}
-		</OfficeEditorShell>
+		</OfficeEditorMenu>
 	);
 }
