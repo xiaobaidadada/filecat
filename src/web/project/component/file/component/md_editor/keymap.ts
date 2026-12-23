@@ -1,6 +1,6 @@
 import {InputRule, inputRules, wrappingInputRule, textblockTypeInputRule, smartQuotes, ellipsis} from "prosemirror-inputrules";
 import {md_schema} from "./schema";
-import {Command, TextSelection} from "prosemirror-state";
+import {Command, NodeSelection, TextSelection} from "prosemirror-state";
 import {toggleMark} from "prosemirror-commands";
 import {liftListItem, sinkListItem, splitListItem, wrapInList} from "prosemirror-schema-list";
 
@@ -484,6 +484,21 @@ export const list_commands = {
  */
 export const select_all_in_code: Command = (state, dispatch) => {
     const {$from} = state.selection;
+    // 光标在表格内：全选整张表格（便于一次性删除/复制），
+    // 与代码块内全选同理，而不是选中整篇文档
+    for (let d = $from.depth; d > 0; d--) {
+        if ($from.node(d).type.name === "table") {
+            if (dispatch) {
+                const pos = $from.before(d);
+                const node = state.doc.nodeAt(pos);
+                if (!node) {
+                    return false;
+                }
+                dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)).scrollIntoView());
+            }
+            return true;
+        }
+    }
     // 只看光标所在的最内层节点：$from.parent 就是光标直接所处的块
     if ($from.parent.type.name !== "code_block") {
         return false;

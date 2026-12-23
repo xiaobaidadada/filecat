@@ -1478,5 +1478,6 @@
   "居中": "Center",
   "靠左": "Left",
   "靠右": "Right",
-  "最大宽度": "Max Width"
+  "最大宽度": "Max Width",
+  "locate_current_file": "Locate current file"
 }

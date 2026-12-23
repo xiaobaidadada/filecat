@@ -1474,5 +1474,6 @@
   "居中": "Zentriert",
   "靠左": "Links",
   "靠右": "Rechts",
-  "最大宽度": "Maximale Breite"
+  "最大宽度": "Maximale Breite",
+  "locate_current_file": "Aktuelle Datei finden"
 }

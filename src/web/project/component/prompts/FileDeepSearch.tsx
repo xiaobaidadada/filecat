@@ -16,6 +16,7 @@ import {get_open_mode_by_type, use_file_open, user_click_file} from "../file/Fil
 import {getFileFormat} from "../../../../common/FileMenuType";
 import {fileHttp} from "../../util/config";
 import {formatFileSize} from "../../../../common/ValueUtil";
+import {trimStart} from "../../../../common/ListUtil";
 
 // 最多往 DOM 里渲染的结果条数。搜索结果可能几万条（例如关键词只输一个字母），
 // 全量渲染会直接卡死页面，所以只渲染前这么多条，其余提示用户细化关键词。
@@ -216,13 +217,13 @@ export function FileDeepSearch(props: {
         await click_file({
             name: item.name,
             // 搜索结果本身就是完整 web 路径，直接用，避免依赖当前路由拼出错误地址
-            file_path: item.path.replace(/^\/+/, ""),
+            file_path: trimStart(item.path),
             size: item.size,
             mtime: (item as any).mtime,
             opt_shell: true,
             close: () => file_open(null),
             // 写完整相对路径，刷新后才能从子目录恢复，而不是只有文件名
-            on_opened: () => file_open({name: item.path, mode: get_open_mode_by_type(type)!}),
+            on_opened: () => file_open({name: trimStart(item.path), mode: get_open_mode_by_type(type)!}),
         });
     };
 

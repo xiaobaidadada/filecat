@@ -1,29 +1,7 @@
 import {Node as PmNode} from "prosemirror-model";
 import {EditorView, NodeView} from "prosemirror-view";
-import {Plugin} from "prosemirror-state";
+import {TextSelection} from "prosemirror-state";
 import {mount_math, unwrap_math} from "./md_math";
-
-/**
- * 「文档位置 → 公式 NodeView 实例」的注册表。
- *
- * ProseMirror 不会因为「选区移动」就调用 NodeView.update（文档没变），
- * 所以固定住「光标进出公式要切换形态」这件事，必须有个插件在旁边盯着选区，
- * 再把结果通知到对应实例。这个表就是插件与实例之间的通道。
- */
-const views = new Map<number, MathView>();
-
-export function register_math_view(pos: number, view: MathView) {
-    views.set(pos, view);
-}
-
-export function unregister_math_view(view: MathView) {
-    for (const [pos, v] of views) {
-        if (v === view) {
-            views.delete(pos);
-            return;
-        }
-    }
-}
 
 /**
  * 数学公式在编辑器里的展示。
@@ -81,16 +59,16 @@ export class MathView implements NodeView {
 
         this.dom.append(this.render_box, this.source_input);
 
-        // 登记到全局表：选区变化时由插件按位置找到它
-        register_math_view(get_pos(), this);
-
         // 源码区的事件不能冒泡给编辑器，否则会被当成正文输入处理
         this.source_input.addEventListener("input", () => {
             this.draft = this.source_input.value;
             this.auto_size();
         });
-        // 失焦时把内容写回节点
-        this.source_input.addEventListener("blur", () => this.commit());
+        // 失焦：把内容写回节点，并回到排版态
+        this.source_input.addEventListener("blur", () => {
+            this.commit();
+            this.set_editing(false);
+        });
         this.source_input.addEventListener("keydown", e => {
             e.stopPropagation();
             // Esc：放弃本次修改，回到渲染态
@@ -98,6 +76,20 @@ export class MathView implements NodeView {
                 e.preventDefault();
                 this.draft = null;
                 this.set_editing(false);
+                this.view.focus();
+                return;
+            }
+            // Enter 在源码末尾：写完了，退出公式并在下一个块里继续（类似 Typora 的「回车换行」体验）
+            // Enter 在源码中间或 Shift+Enter：正常换行，写多行 LaTeX
+            if (e.key === "Enter" && !e.shiftKey) {
+                const el = this.source_input;
+                const at_end = el.selectionStart === el.value.length && el.selectionEnd === el.value.length;
+                if (at_end) {
+                    e.preventDefault();
+                    this.commit();
+                    this.set_editing(false);
+                    this.move_to_following_block();
+                }
             }
         });
         for (const type of ["beforeinput", "paste", "input", "keyup", "keypress"]) {
@@ -165,16 +157,6 @@ export class MathView implements NodeView {
         this.paint(this.node);
     }
 
-    /** 由外部（选区变化）驱动：光标是否在这个节点内 */
-    set_selected(selected: boolean) {
-        if (selected) {
-            this.focus_source();
-        } else if (this.editing) {
-            this.commit();
-            this.set_editing(false);
-        }
-    }
-
     /** 把源码态的改动写回节点属性 */
     private commit() {
         if (this.draft === null) {
@@ -200,6 +182,37 @@ export class MathView implements NodeView {
         );
         // 写回后清掉缓存标记，强制下一次重排
         this.painted_raw = "";
+    }
+
+    /**
+     * 光标移到公式后面的位置。
+     * 块级：进下一个块；如果公式是最后一个块，就在后面补一个空段落。
+     * 行内：光标放到公式后面的文字位置。
+     */
+    private move_to_following_block() {
+        const {state} = this.view;
+        let pos: number;
+        try {
+            pos = this.get_pos();
+        } catch {
+            return;
+        }
+        const after = pos + this.node.nodeSize;
+        const tr = state.tr;
+        if (this.node.type.name === "math_block" && after >= state.doc.content.size) {
+            // 公式后面没有内容了：补一个空段落接住光标
+            const paragraph = state.schema.nodes.paragraph.create();
+            tr.insert(after, paragraph);
+            // 插入后的新位置要看 tr.doc，原 doc 里这个位置还不存在
+            tr.setSelection(TextSelection.near(tr.doc.resolve(after + 1)));
+        } else if (this.node.type.name === "math_block") {
+            // 下一个块已经存在，直接进入
+            tr.setSelection(TextSelection.near(state.doc.resolve(after), 1));
+        } else {
+            tr.setSelection(TextSelection.create(state.doc, after));
+        }
+        this.view.dispatch(tr.scrollIntoView());
+        this.view.focus();
     }
 
     update(node: PmNode): boolean {
@@ -230,61 +243,5 @@ export class MathView implements NodeView {
     /** 公式是原子节点，不需要 ProseMirror 帮忙管 DOM */
     destroy() {
         this.draft = null;
-        unregister_math_view(this);
     }
-}
-
-/**
- * 选区驱动的「光标进出公式」控制。
- *
- * 为什么不把这段放在 MathView 里：NodeView 拿不到「当前选区在哪」的全局视角，
- * 每个实例只能看到自己被 update 的时刻。而 ProseMirror 不会因为选区移动
- * 就调用 NodeView.update（文档没变），所以必须有个插件在旁边盯着选区。
- *
- * 用一个模块级注册表把「位置 → 实例」记下来，插件在选区变化时通知对应实例。
- * 同一时刻文档里可能有很多公式，但只有一个会被选中，所以按位置匹配即可。
- */
-
-/** 公式节点在文档里占据的长度（atom 节点就是 1） */
-const MATH_NODE_SIZE = 1;
-
-/**
- * 选区变化时，通知「被选中的公式」进入编辑态、其余退出。
- *
- * 行内公式（光标紧挨着）也算进入：否则用户点到公式旁边时
- * 会看到一个只读的排版块、不知道该怎么改。
- */
-export function sync_math_selection(view: EditorView) {
-    const sel = view.state.selection;
-    const from = sel.from;
-    const to = sel.to;
-    for (const [pos, math_view] of views) {
-        // 位置在节点内部，或光标正好落在节点边界上
-        const inside = to > pos && from <= pos + MATH_NODE_SIZE;
-        math_view.set_selected(inside);
-    }
-}
-
-/**
- * 选区监听插件：编辑器每次选区/文档变化后同步一次公式的编辑态。
- *
- * 用 ViewPlugin 而不是 StateField —— 这里只读状态、只改 DOM，
- * 不往文档里写东西，ViewPlugin 就是为这种场景准备的。
- */
-export function build_math_plugin() {
-    return new Plugin({
-        view: (view: EditorView) => {
-            // 挂载后先同步一次：刷新页面时光标可能正好停在一个公式上
-            sync_math_selection(view);
-            return {
-                update: (v: EditorView, prev: any) => {
-                    // 只有选区或文档变了才需要重算（滚动、焦点变化不触发）
-                    if (v.state.selection === prev.selection && v.state.doc === prev.doc) {
-                        return;
-                    }
-                    sync_math_selection(v);
-                },
-            };
-        },
-    });
 }

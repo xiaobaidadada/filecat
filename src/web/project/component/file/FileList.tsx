@@ -46,7 +46,7 @@ import {FileMenu, use_handleContextMenu} from "./FileMenu";
 import {get_user_now_pwd} from "../../../../common/DataUtil";
 import {cloneDeep, throttle} from "lodash";
 import {formatDate} from "../../../../common/StringUtil";
-import {webPathJoin} from "../../../../common/ListUtil";
+import {getPathLastname, webPathJoin} from "../../../../common/ListUtil";
 import {ActionButton} from "../../../meta/component/Button";
 
 
@@ -300,12 +300,16 @@ export default function FileList() {
         if (auto_preview_ref.current === key) return true;
         auto_preview_ref.current = key;
         const close = () => file_open(null);
+        // preview_file_name 可能是「目录/文件名」形式的完整相对路径（搜索结果打开时就是这样），
+        // 这时直接用它，不要再拼当前目录
+        const full_path = name.includes("/") ? name : `${path}${name}`;
+        const file_name = getPathLastname(name);
         // md 与日志走各自的 atom，其余交给 click_file 按类型分派
         if (mode === "md") {
             set_md_editor({
-                url: fileHttp.getDownloadUrl(`${path}${name}`),
-                path: `${path}${name}`,
-                name,
+                url: fileHttp.getDownloadUrl(full_path),
+                path: full_path,
+                name: file_name,
                 close,
             });
             return true;
@@ -313,7 +317,7 @@ export default function FileList() {
         if (mode === "log") {
             set_file_log({
                 show: true,
-                path: `${getRouterAfter('file', getRouterPath())}${name}`,
+                path: full_path,
                 encoding: searchParams.get("preview_log_enc") ?? 'utf8',
                 wrap: (searchParams.get("preview_log_wrap") as 'wrap' | 'nowrap') ?? 'wrap',
                 close,
@@ -328,16 +332,12 @@ export default function FileList() {
             });
             return true;
         }
-        // preview_file_name 可能是「目录/文件名」形式的完整相对路径（搜索结果打开时就是这样），
-        // 这时直接用它，不要再拼当前目录
-        const full_path = name.includes("/") ? name : `${path}${name}`;
-        const file_name = name.slice(name.lastIndexOf("/") + 1);
         // text 只表示「用文本编辑器打开」，model 交给 Ace 按文件名推断，
         // 硬写成 "text" 会让 .js/.ts 等文件丢掉语法高亮
         click_file({
             name: file_name, opt_shell: true, mode,
             // web 路径统一用正斜杠，避免和 Windows 目录分隔符混在一起导致下载地址 404
-            file_path: full_path.replace(/\\/g, "/").replace(/^\/+/, ""),
+            file_path: full_path.replace(/\\/g, "/"),
             close,
         });
         return true;

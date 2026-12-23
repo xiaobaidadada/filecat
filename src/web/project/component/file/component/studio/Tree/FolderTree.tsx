@@ -80,7 +80,7 @@ export function FolderTree(props: {
                     const path = value.type === FileTypeEnum.folder
                         ? with_tail_slash(`${props.pre_path}${value.name}`)
                         : `${props.pre_path}${value.name}`;
-                    return <Folder key={path} item={value} path={path}
+                    return <Folder key={path} item={value} path={path} depth={0}
                                    active_path={props.active_path}
                                    expanded={show.expanded}
                                    loaded={props.loaded}

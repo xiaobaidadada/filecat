@@ -10,6 +10,8 @@ export function Folder(props: {
     item: FileTree,
     /** 当前节点完整路径，目录带尾斜杠 */
     path: string,
+    /** 层级深度，用于缩进（缩进用 padding 而不是嵌套 margin，高亮背景才能盖满整行） */
+    depth: number,
     active_path?: string,
     expanded: Record<string, boolean>,
     loaded: Record<string, FileTree[]>,
@@ -30,6 +32,7 @@ export function Folder(props: {
 
     return <div className={"studio-item" + (is_drop_target ? " studio-item--drop" : "")}>
         <div className={`studio-item-title${props.active_path === props.path ? " studio-item-title--active" : ""}`}
+             style={{paddingLeft: props.depth * 20}}
              draggable={true}
              onDragStart={(e) => props.onDragStart(e, props.item, props.path)}
              onDragEnd={props.onDragEnd}
@@ -78,12 +81,13 @@ export function Folder(props: {
             <span className={"studio-item-name"}>{props.item.name}</span>
         </div>
         {is_open && child_list && (
-            <div style={{marginLeft: 20}}>
+            <>
                 {child_list.map((child) => {
                     const child_path = child.type === FileTypeEnum.folder
                         ? with_tail_slash(`${props.path}${child.name}`)
                         : `${props.path}${child.name}`;
                     return <Folder key={child_path} item={child} path={child_path}
+                                   depth={props.depth + 1}
                                    active_path={props.active_path}
                                    expanded={props.expanded}
                                    loaded={props.loaded}
@@ -96,7 +100,7 @@ export function Folder(props: {
                                    onDragOverDir={props.onDragOverDir}
                                    onDragEnd={props.onDragEnd}/>;
                 })}
-            </div>
+            </>
         )}
     </div>;
 }

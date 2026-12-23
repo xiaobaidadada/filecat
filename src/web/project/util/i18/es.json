@@ -1474,5 +1474,6 @@
   "居中": "Centro",
   "靠左": "Izquierda",
   "靠右": "Derecha",
-  "最大宽度": "Ancho máx"
+  "最大宽度": "Ancho máx",
+  "locate_current_file": "Localizar el archivo actual"
 }

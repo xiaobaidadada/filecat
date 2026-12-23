@@ -26,7 +26,8 @@ import {
     build_source_highlight_plugin,
 } from "./md_source_highlight";
 import {build_graph_plugin, OpenMindHandler} from "./md_graph";
-import {build_math_plugin, MathView} from "./md_math_view";
+import {MathView} from "./md_math_view";
+import {unwrap_math} from "./md_math";
 import {md_node_views, set_html_doc_dir} from "./md_html";
 import {
     build_input_rules,
@@ -296,8 +297,6 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
                 // ```mermaid / ```svg 代码块：光标移出时整块替换成渲染好的图
                 // ```smm-mind：点图打开全屏思维导图编辑器（复用项目 .mind 编辑器）
                 build_graph_plugin((code, write_back) => open_mind_ref.current?.(code, write_back)),
-                // 数学公式：光标移出时排版，光标进入时变回 LaTeX 源码
-                build_math_plugin(),
                 build_input_rules(),
                 keymap({
                     // 全选：光标在代码块内时只选该代码块，其余情况走默认全选（见命令内的说明）
@@ -494,6 +493,15 @@ const MdWysiwygEditor = React.forwardRef<MdWysiwygHandle, Props>(function MdWysi
                     view.dispatch(
                         view.state.tr.insertText(text.replace(/\r\n?/g, "\n"), from, to).scrollIntoView()
                     );
+                    return true;
+                }
+                // 粘贴的内容是一整段公式：按 Markdown 解析成公式节点，
+                // 否则 ProseMirror 只会当普通文字插入，$...$ 变成纯文本
+                if (unwrap_math(text)) {
+                    const doc = markdown_to_doc(text);
+                    view.dispatch(view.state.tr.replaceSelection(
+                        new Slice(doc.content, 0, 0)
+                    ).scrollIntoView());
                     return true;
                 }
                 // 源码形态的剪贴板：按 Markdown 解析（源码模式整篇就是一个代码块，

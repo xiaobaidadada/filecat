@@ -605,6 +605,40 @@ export default function Studio(props) {
     };
 
     /**
+     * 在左侧目录树里展开并定位到当前打开的文件。
+     * 与 expand_to 的区别：逐层加载子项（树是懒加载的），
+     * 否则目录展开后没有 children 数据显示不出来。
+     */
+    const reveal_in_tree = async () => {
+        if (!edit_file_path) {
+            return;
+        }
+        // 左侧面板若在大纲视图（md 文件），先切回目录
+        set_nav_content_temp("folder");
+        set_show_nav(true);
+        // edit_file_path 是文件自身的路径，要取它所在的目录（去掉文件名）
+        const dir = getRouterPrePath(edit_file_path);
+        const list = dir_list_between(dir, folder_path);
+        for (const p of list) {
+            // 逐层展开：某一层取不到也继续往下，避免中途报错整体失败
+            try {
+                dispatch_tree({type: "expand", path: p, open: true});
+                const rsp = await fileHttp.post('studio/get/item', {path: p});
+                if (rsp.code === RCode.Success) {
+                    dispatch_tree({type: "children", path: p, list: sort_items(rsp.data.list)});
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+        // 渲染完成后把高亮行滚进视野
+        requestAnimationFrame(() => {
+            const active = document.querySelector('.studio-nav .studio-item-title--active');
+            active?.scrollIntoView({block: "center"});
+        });
+    };
+
+    /**
      * 打开深度搜索弹窗。
      *
      * 与文件列表里的同一个组件，但传 on_open 让它只显示「查看」按钮，
@@ -856,7 +890,10 @@ export default function Studio(props) {
         <Header ignore_tags={true}
                 left_children={[
                     <ActionButton key={1} title={"取消"} icon={"close"} onClick={cancel}/>,
-                    <div key={2}>{edit_filename.name}</div>
+                    <div key={2}>{edit_filename.name}</div>,
+                    // 在左侧目录树中展开并定位到当前打开的文件：和文件名并排，没有文件名就不显示
+                    edit_filename.name && <ActionButton key={3} title={t("locate_current_file")}
+                                                        icon={"visibility"} onClick={reveal_in_tree}/>
                 ]}>
             <title>{edit_filename.name}</title>
             {/* 左侧面板开关：任何编辑器下都能收起/展开，md 文件时里面是大纲+目录 */}
