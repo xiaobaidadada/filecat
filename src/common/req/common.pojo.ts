@@ -461,7 +461,7 @@ export enum ebook_progress_key_type {
 }
 
 export const EBOOK_SETTING_DEFAULT: ebook_setting_pojo = {
-    progress_open: true,
-    max_book_num: 50,
+    progress_open: false,
+    max_book_num: 1000,
     progress_key_type: ebook_progress_key_type.path,
 };
