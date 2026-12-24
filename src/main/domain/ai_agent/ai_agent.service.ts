@@ -15,19 +15,11 @@ import {Env} from "../../../common/node/Env";
 import {parse_yaml, stringify_yaml} from "../../../common/node/yaml.util";
 import {FileUtil} from "../file/FileUtil";
 import {FileServiceImpl} from "../file/file.service";
-import {matchGitignore} from "../../../common/StringUtil";
-import {formatDuration, formatFileSize} from "../../../common/ValueUtil";
-import {AsyncPool} from "../../../common/ListUtil";
 import {Wss, WsUtil} from "../../../common/frame/ws.server";
 import {CmdType, WsData} from "../../../common/frame/WsData";
-import {isAbsolutePath} from "../../../common/path_util";
 import {CommonUtil} from "../../../common/common.util";
-import {start_worker_threads, ThreadsFilecat} from "../../threads/filecat/threads.filecat";
-import {threads_msg_type} from "../../threads/threads.type";
 import {DataUtil} from "../data/DataUtil";
 import {data_common_key, data_dir_tem_name, file_key} from "../data/data_type";
-import {pinyin} from "pinyin-pro";
-import {hash_str_to_number} from "../../../common/node/value.util";
 import {ServerEvent} from "../../other/config";
 import {chat_core, ChatMountInfo} from "./chat.core";
 import {require_driver} from "../file/mount_adapter";
@@ -39,9 +31,6 @@ import {
     ai_agent_Item,
     ai_agent_item_dotenv, ai_agent_message_attachment_item, ai_agent_message_item, ai_agent_message_list,
     ai_agent_option_item_extra,
-    ai_docs_item,
-    ai_docs_load_info,
-    ai_docs_setting_param,
     getContentAsString, ai_chat_send_message,
     merge_request_param,
 } from "../../../common/req/filecat.ai.pojo";
@@ -49,13 +38,6 @@ import {llmAudioSpeech, llmEmbeddings, llmImagesGenerate, llmPost, readLlmRespon
 import {robotService} from "./api_robot/robotService";
 import {wss_interface} from "../../../common/frame/type";
 
-const {
-    cut,
-    cut_all,
-    cut_for_search,
-    tokenize,
-    add_word,
-} = require("jieba-wasm");
 
 
 // export let API_KEY = process.env.AI_API_KEY;
@@ -63,16 +45,11 @@ const {
 // export let MODEL = "doubao-seed-1-6";
 // export let ai_config: ai_agent_Item
 // export let ai_config_env = new ai_agent_item_dotenv()
-export let ai_config_search_doc = new ai_docs_setting_param()
 
 /** 注册为 tool 的 model 配置列表 */
 export let ai_tool_models: ai_agent_Item[] = [];
 
 
-// 判断是否中文
-function isChinese(str: string) {
-    return /[\u4e00-\u9fa5]/.test(str);
-}
 
 function formatAttachmentTitle(attachments?: ai_agent_message_attachment_item[]) {
     if (!attachments?.length) return "";
@@ -108,409 +85,16 @@ type   runningChat_type  = {
  */
 export class Ai_agentService {
 
-    docs_data_map: Map<number, {
-        // path?: string,
-        // path_hash:number;
-        // content:string,
-        // file_name?: string
-        time_stamp: number
-    }> = new Map()
-    docs_info = new ai_docs_load_info()
-    public all_wss_set = new Set<Wss>;
-
     public opened_ai_config: ai_agent_Item
     public opened_ai_config_env = new ai_agent_item_dotenv()
 
 
-    public async search_docs({keywords}: { keywords: string[] }) {
-        const scoreMap = new Map<string, number>();
-        const new_keywords:any = {}
-        for (const k of keywords) {
-            if (!k) continue;
-            // 原文关键词
-            new_keywords[k] = 1;
-            if (isChinese(k)) {
-                // 分词后的关键词
-                for (const k2 of cut_for_search(k, true)) {
-                    if (k2) new_keywords[k2] = 1;
-                }
-                // 中文转拼音全拼（无声调）
-                const pyFull = pinyin(k, {toneType: "none"});
-                if (pyFull) {
-                    // new_keywords[pyFull] = 1;
-                    new_keywords[pyFull.replace(/\s+/g, "")] = 1;
-                }
-            } else {
-                // 拼音转汉字不行
-            }
-        }
-        let keys = [...new Set(
-            Object.keys(new_keywords)
-                .map(k => k.toLowerCase().trim())
-                .filter(Boolean)
-        )];
-        // 合并成一个查询
-        keys = [keys.join(" ")]
-        // if(keys.length > 1) {
-        //     keys.push(keywords.join(" "))
-        // }
-        const r_list = await Promise.all(
-            keys.map(k =>
-                ThreadsFilecat.post(threads_msg_type.docs_search, {key: k}, 60000)
-            )
-        );
-        for (let i = 0; i < r_list.length; i++) {
-            const {ids, names_ids} = r_list[i];
-            let extra_weight = 0
-            // if (r_list.length > 1 && r_list.length -1 === i) {
-            //     extra_weight += 2
-            // }
-            for (let i = 0; i < ids.length; i++) {
-                const id = ids[i];
-                const weight = 1 / (i + 1) + extra_weight;
-                scoreMap.set(id, (scoreMap.get(id) || 0) + weight);
-            }
-            for (let i = 0; i < names_ids.length; i++) {
-                const id = names_ids[i];
-                const weight = 1 / (i + 1) + extra_weight + 0.5; // 名字比内容的匹配度更重要一点
-                scoreMap.set(id, (scoreMap.get(id) || 0) + weight);
-            }
-        }
-        const sorted = [...scoreMap.entries()]
-            .sort((a, b) => b[1] - a[1]) // 从大到小排序 按得分排序
-            .map(([id]) => id); // 只保留 key也就是id
-        const results: {
-            file_name: string,
-            content: string
-        }[] = []
-        let total_char_num = 0
-        for (const id of sorted) {
-            if (total_char_num >= ai_config_search_doc.docs_max_char_num) {
-                break;
-            }
-            // const hash_id = hash_str_to_number(id)
-            // const file = this.docs_data_map.get(hash_id)
-            const content = (await FileUtil.readFileSync(id)).toString()
-            results.push({
-                file_name: id,
-                content
-            })
-            total_char_num += content.length
-        }
-        return `知识库搜索结果 ${JSON.stringify({
-            results
-        })}`;
-    }
-
-    private init_search_docs_param() {
-        // if (!this.docs_switch_get()) return;
-        const setting = settingService.ai_docs_setting()
-        Env.load(setting.param, ai_config_search_doc);
-        // console.log(`ai知识库参数`, JSON.stringify(config_search_doc))
-    }
-
-    async load_one_file(token: string, param_path: string) {
-        if (!this.docs_switch_get()) return;
-        const root_path = settingService.getFileRootPath(token);
-        let sysPath = decodeURIComponent(param_path)
-        if (isAbsolutePath(sysPath)) {
-
-        } else {
-            sysPath = path.join(root_path, sysPath);
-        }
-        userService.check_user_path(token, sysPath)
-        await this.load_search_docs([{
-            auto_load: true,
-            dir: sysPath
-        }])
-    }
-
-    private async add_content(file_path: string) {
-        return  ThreadsFilecat.post(threads_msg_type.docs_add, {
-            use_zh_segmentation:
-            ai_config_search_doc.use_zh_segmentation
-            , file_path,
-            mtime: this.docs_data_map.get(hash_str_to_number(file_path))?.time_stamp
-        }, 60 * 1000)
-    }
-
-    private async remove_content(file_path: string) {
-        await ThreadsFilecat.post(threads_msg_type.docs_del, {
-            file_path
-        }, 60 * 1000)
-        this.docs_data_map.delete(hash_str_to_number(file_path));
-    }
-
-    public async close_index() {
-        this.running_num++;
-        if(ThreadsFilecat.is_running)
-            await ThreadsFilecat.post(threads_msg_type.docs_close, {}, 60 * 1000)
-        ai_agentService.docs_data_map.clear()
-        await ThreadsFilecat.close()
-        this.docs_info.init_statics(0)
-    }
-
-    running_num = 1 // 用于终止 正在 加载文件的函数
-
-    private push_wss(now: number) {
-        this.docs_info.consume_time_ms_len = Date.now() - now
-        this.docs_info.total_num = this.docs_data_map.size
-        Wss.sendToAllClient(CmdType.ai_load_info, this.docs_info, this.all_wss_set)
-    }
-
     async init() {
         this.load_key()
-        await ThreadsFilecat.close()
-        this.init_search_docs_param()
         await ai_agentMcpService.reload().catch(console.error);
         // 启动机器人服务
         await this.reloadRobots().catch(console.error);
-        if (!this.docs_switch_get()) return;
-        start_worker_threads()
-        const body:any = {index_storage_type: ai_config_search_doc.index_storage_type}
-        if (ai_config_search_doc.index_storage_type === 'sqlite') {
-            body['db_path'] = DataUtil.get_file_path(data_dir_tem_name.sys_database_dir, file_key.fts5_rag_db)
-        }
-        await ThreadsFilecat.post(threads_msg_type.docs_init, body, 60 * 1000)
-        this.load_search_docs().catch(console.error);
     }
-
-    // 加载文件 进入索引
-    private async load_search_docs(target_list?: ai_docs_item[]) {
-        if (!this.docs_switch_get()) return;
-        const now = Date.now();
-
-        // const is_one_load = target_list != null;
-        this.docs_info.init_statics(0)
-
-        this.push_wss(now)
-
-        const dir_recursion_depth = ai_config_search_doc.dir_recursion_depth
-        const list = target_list || settingService.ai_docs_setting().list;
-        if (!list?.length) {
-            // if(ThreadsFilecat.is_running) {
-            //     await ThreadsFilecat.forceTerminateAll()
-            // }
-            return;
-        }
-
-        // 可以正式开始了
-        let running_num = this.running_num
-
-
-        // 特殊路径判断
-        let ignore_list: string[] = []
-        let allow_list: string[] = []
-        // let ignore_list_str = []
-        if (ai_config_search_doc.ignore_dir) {
-            if (typeof ai_config_search_doc.ignore_dir === 'string') {
-                ignore_list.push(ai_config_search_doc.ignore_dir);
-            } else {
-                if (Array.isArray(ai_config_search_doc.ignore_dir)) {
-                    ignore_list = ai_config_search_doc.ignore_dir
-                }
-            }
-        }
-        if (ai_config_search_doc.allow_file_path) {
-            if (typeof ai_config_search_doc.allow_file_path === 'string') {
-                allow_list.push(ai_config_search_doc.allow_file_path);
-            } else {
-                if (Array.isArray(ai_config_search_doc.allow_file_path)) {
-                    allow_list = ai_config_search_doc.allow_file_path
-                }
-            }
-        }
-
-
-        const files_set = new Set<number>();
-        let update_file_num = 0
-        let await_file_total = ai_config_search_doc.await_file_num ?? 0;
-        // let file_char_num = 0
-        const add_file_path_list: string[] = []
-        const update_file_path_list: string[] = []
-        // const delete_file_path_list: string[] = []
-        // 处理单个文件
-        const handleFile = async (file_path: string, file_name: string) => {
-            if (files_set.size >= ai_config_search_doc.max_file_num) {
-                return;
-            }
-            if (running_num != this.running_num) return;
-            if (ai_config_search_doc.allow_file_path) {
-                let ok = false
-                for (const allow of allow_list) {
-                    if (matchGitignore(file_path, allow)) {
-                        ok = true
-                        break
-                    }
-                }
-                if (!ok) return
-            }
-            if (await_file_total <= 0) {
-                await_file_total = ai_config_search_doc.await_file_num ?? 0;
-                if (ai_config_search_doc.await_time_ms_len) {
-                    await CommonUtil.sleep(ai_config_search_doc.await_time_ms_len);
-                }
-            } else {
-                await_file_total--
-            }
-            const file_stats = await FileUtil.statSync(file_path);
-            if (!file_stats.isFile()) return;
-            if (file_stats.size > ai_config_search_doc.max_file_byte_size) {
-                return;
-            }
-            this.docs_info.size += file_stats.size;
-            const hash_id = hash_str_to_number(file_path);
-            if (this.docs_data_map.has(hash_id)) {
-                const it = this.docs_data_map.get(hash_id)!;
-                const mtime = file_stats.mtime.getTime();
-
-                if (it.time_stamp === mtime) {
-                    // 文件没变，跳过
-                } else {
-                    it.time_stamp = mtime;
-                    update_file_path_list.push(file_path);
-                    update_file_num++
-                }
-            } else {
-                add_file_path_list.push(file_path);
-                this.docs_data_map.set(hash_id, {
-                    // file_name,
-                    time_stamp: file_stats.mtime.getTime(),
-                    // path: file_path,
-                });
-                update_file_num++
-            }
-            this.docs_info.num++
-            files_set.add(hash_id);
-        };
-        const async_poll = new AsyncPool(ai_config_search_doc.max_file_concurrency)
-
-
-        // 递归遍历目录
-        // 递归遍历目录（带深度控制）
-        const walkDir = async (dir: string, depth: number) => {
-            // 超过最大递归深度，直接返回
-            if (depth > dir_recursion_depth) {
-                return;
-            }
-            if (running_num != this.running_num) return;
-            const stat = await FileUtil.statSync(dir);
-            if (stat.isFile()) {
-                await async_poll.run(() => handleFile(dir, path.basename(dir)));
-                return;
-            }
-            const entries = await FileUtil.readdirSync(dir);
-
-            for (const entry of entries) {
-                if (files_set.size >= ai_config_search_doc.max_file_num) {
-                    return;
-                }
-                const fullPath = path.join(dir, entry);
-                let ok = false;
-                for (const ignore of ignore_list) {
-                    if (matchGitignore(entry, ignore)) {
-                        ok = true;
-                        // ignore_list_str.push(entry);
-                        break;
-                    }
-                }
-                if (ok) continue;
-                const stat = await FileUtil.statSync(fullPath);
-
-                if (stat.isDirectory()) {
-                    // 只有在没超过深度时才递归
-                    if (depth < dir_recursion_depth) {
-                        await walkDir(fullPath, depth + 1);
-                    }
-                } else if (stat.isFile()) {
-                    await async_poll.run(() => handleFile(fullPath, entry));
-                }
-            }
-            this.push_wss(now)
-        };
-
-
-        const total = list.length;
-        // 扫描配置中的目录
-        for (let i = 0; i < list.length; i++) {
-            const it = list[i];
-            if (it.auto_load) {
-                await walkDir(it.dir, 0);
-            }
-        }
-
-
-        const totalFiles = add_file_path_list.length + update_file_path_list.length
-        let processed = 0;
-        for (const file_path of add_file_path_list) {
-            this.docs_info.char_num += (await this.add_content(file_path))?.char_num??0;
-            processed++;
-            this.docs_info.progress = ((processed / totalFiles) * 100).toFixed(2);
-            this.push_wss(now)
-        }
-        for (const file_path of update_file_path_list) {
-            await this.remove_content(file_path);
-            this.docs_info.char_num += (await this.add_content(file_path))?.char_num??0;
-            processed++;
-            this.docs_info.progress = ((processed / totalFiles) * 100).toFixed(2);
-            this.push_wss(now)
-        }
-
-        // for (const file_path of delete_file_path_list) {
-        //     await this.remove_content(file_path)
-        //     processed++;
-        //     this.docs_info.progress = ((processed / totalFiles) * 100).toFixed(2);
-        //     this.push_wss(now)
-        // }
-        this.docs_info.progress = 100
-        // 删除已经不存在的文件
-        this.push_wss(now)
-
-        console.log(`共扫描了 ${files_set.size} 个知识库文件`)
-        console.log(`共更新了 ${update_file_num} 个知识库文件`)
-        console.log(`知识库总字符数量 ${this.docs_info.char_num} `);
-        console.log(`知识库总文件大小 ${formatFileSize(this.docs_info.size)} `);
-        console.log(`加载总耗时 ${formatDuration(this.docs_info.consume_time_ms_len)}`)
-
-        // console.log(`忽略了以下文件 ${ignore_list_str.length} ${JSON.stringify(ignore_list_str)}`);
-    }
-
-
-    public async delete_index_with_progress(targetPath: string) {
-        // 先收集要删除的所有文件
-        this.docs_info.init_statics(0)
-        const filesToDelete: string[] = [];
-        const now = Date.now();
-        const collectFiles = async (p: string) => {
-            const stat = await FileUtil.statSync(p);
-            if (!stat) return;
-            if (stat.isFile()) {
-                if (this.docs_data_map.has(hash_str_to_number(p))) {
-                    filesToDelete.push(p);
-                    this.docs_info.size += stat.size;
-                    this.docs_info.num++;
-                }
-            } else if (stat.isDirectory()) {
-                const entries = await FileUtil.readdirSync(p);
-                for (const entry of entries) {
-                    await collectFiles(path.join(p, entry));
-                }
-            }
-        };
-
-        await collectFiles(targetPath);
-        const totalFiles = filesToDelete.length;
-        let processed = 0;
-        for (const filePath of filesToDelete) {
-            await this.remove_content(filePath);
-            processed++;
-            this.docs_info.progress = ((processed / totalFiles) * 100).toFixed(2);
-            this.push_wss(now);
-        }
-        this.docs_info.progress = 100;
-        this.push_wss(now);
-    }
-
     get_env() {
         const ai_config = ai_agentService.opened_ai_config ? {...ai_agentService.opened_ai_config} : undefined;
         if (ai_config) {
@@ -525,14 +109,6 @@ export class Ai_agentService {
 
     // 只要开启了任意一个ai
     // public have_ai_is_open = false
-
-    docs_switch_get( ) {
-        let status:boolean =  DataUtil.get(data_common_key.ai_agent_status, file_key.ai_setting_data)
-        if(status == null) {
-            status = false
-        }
-        return status;
-    }
 
     public have_ai_open() {
         const r = settingService.ai_agent_setting()

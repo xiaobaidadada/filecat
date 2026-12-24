@@ -169,9 +169,7 @@ export class DataMigration {
                 const ai_keys: data_common_key[] = [
                     data_common_key.ai_agent_model_setting,
                     data_common_key.ai_agent_mcp_setting,
-                    data_common_key.ai_agent_docs_setting,
                     data_common_key.ai_agent_chat_session_store,
-                    data_common_key.ai_agent_status,
                     data_common_key.ai_system_prompts,
                     data_common_key.ai_rebot_setting,
                     data_common_key.ai_long_term_memory_setting,

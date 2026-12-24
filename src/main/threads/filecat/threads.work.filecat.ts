@@ -8,7 +8,7 @@ import "../../domain/database/db.worker";
 // 子线程 - 文件搜索功能
 file_search_start()
 
-// 嵌入式全文检索功能 不能使用两个线程
+// 子线程 - token 估算（jieba 分词）
 start_ai_agent_agent()
 
 // tcp内网穿透后的文件同步

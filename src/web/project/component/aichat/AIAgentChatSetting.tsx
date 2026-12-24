@@ -4,7 +4,7 @@ import Switch, {ActionButton} from "../../../meta/component/Button";
 import {HeaderPortal} from "../../../meta/component/HeaderPortal";
 import { useAtom } from 'jotai'; 
 import {$stroe} from "../../util/store";
-import {Column, Dashboard, FullScreenContext, FullScreenDiv, Row, TextLine} from "../../../meta/component/Dashboard";
+import {Column, Dashboard, FullScreenContext, FullScreenDiv, Row} from "../../../meta/component/Dashboard";
 import {Table} from "../../../meta/component/Table";
 import {InputText, InputTextarea, Select} from "../../../meta/component/Input";
 import {Card, CardFull, StatusCircle} from "../../../meta/component/Card";
@@ -20,7 +20,6 @@ import {ai_ws} from "../../util/ws";
 import {CmdType, WsData} from "../../../../common/frame/WsData";
 import {parse_mcp_import} from "./mcp_import";
 import {export_agent_items, parse_agent_import} from "./agent_import";
-import {formatDuration, formatFileSize} from "../../../../common/ValueUtil";
 import {move_element} from "../../../../common/ListUtil";
 import {using_confirm} from "../prompts/prompt.util";
 import {copyToClipboard} from "../../util/FunUtil";
@@ -30,7 +29,7 @@ import {use_select_config} from "../../util/react.config";
 import {
     ai_agent_global_setting,
     ai_agent_Item,
-    ai_agent_item_dotenv_default, ai_docs_item, ai_docs_load_info,
+    ai_agent_item_dotenv_default,
     ai_mcp_server_item,
     ai_mcp_server_tool_group,
     ai_system_prompt_item,
@@ -45,11 +44,6 @@ const tip_text = `
 6. To use the AI feature to query server information, the AI needs to be able to know some commands. You need to first set command permissions for the user in user settings. It is recommended to set * to allow all commands, and then set the dangerous commands that are not allowed to be executed in the settings
 7. The model type and Become Tool are now both configured in "More Attributes → Extra Parameter Settings" using request_type / tool_mode (comments are already provided in the editor).
 8. After becoming a tool, the model will be loaded as a tool, enabling different models to serve as different roles; please do not set both it and "Enabled" to true at the same time.
-`
-const docs_tip = `
-1. 本地知识库用于为AI增强理解能力，或者分析本地文件，原理读取本地的文件，对文件在内存中建立全文索引，为AI提供额外数据（需要有模型开启才能使用)
-2. 该功能只能用于小型知识库，作为本地小型或者公司内部资料使用还是没有问题的
-3. 每次保存都会重新加载知识库中的文件，不会全部重新加载，而是检测哪些文件有变更
 `
 const mcp_tip = `
 1. 这里配置的是 MCP Client 启动参数，当前实现的是 stdio 模式，也就是通过 command + args 启动本地 MCP Server
@@ -70,16 +64,11 @@ export default function AIAgentChatSetting() {
     const {initUserInfo,} = useContext(GlobalContext);
     // 表格列：去掉了「model类型」「成为tool」两列（改为在「更多属性 → 额外参数设置」里用 request_type / tool_mode 配置）
     const headers = [t("编号"),t("url"), t("是否开启"), t("key"),t("默认model"),t("更多属性"),t("备注") ];
-    const headers_docs = [t("编号"),t("本地目录"), t("自动加载"),t("备注") ];
     const [rows, setRows] = useState<ai_agent_Item[]>([]);
     /** AI 全局默认设置：prompt / 请求参数 json / 额外参数，与各供应商合并后生效 */
     const [global_cfg, set_global_cfg] = useState<ai_agent_global_setting>({});
-    const [docs_list,set_docs_list] = useState<ai_docs_item[]>([]);
     const [mcp_list,set_mcp_list] = useState<ai_mcp_server_item[]>([]);
-    const [load_info,set_load_info] = useState<ai_docs_load_info>(null);
-    const docs_param = useRef();
     const mcp_update_tag = useRef(false);
-    const docs_update_tag = useRef(false);
     const [mcp_tool_groups, set_mcp_tool_groups] = useState<ai_mcp_server_tool_group[]>([]);
     const [mcp_tool_loading, set_mcp_tool_loading] = useState(false);
     /** MCP 各服务加载状态：key 为 mcp_list 的下标 */
@@ -90,7 +79,6 @@ export default function AIAgentChatSetting() {
     }>>({});
     const [prompt_card, set_prompt_card] = useAtom($stroe.prompt_card);
     const [user_base_info, setUser_base_info] = useAtom($stroe.user_base_info);
-    const [index_switch,set_index_switch] = useState(false);
     const mcp_stdio_list = mcp_list.filter((item) => (item.transport ?? "stdio") !== "http");
     const mcp_http_list = mcp_list.filter((item) => item.transport === "http");
     const headers_mcp_stdio = [t("编号"),t("名称"), t("是否开启"), t("状态"), "command", "args", "cwd", t("tools|env"), t("备注")];
@@ -110,12 +98,6 @@ export default function AIAgentChatSetting() {
     const confirm_dell_all = using_confirm()
     const select_list = use_select_config()
 
-    const load_index_switch = async () => {
-        const r = await ai_agentHttp.get("docs_on_get")
-        if (r.code === RCode.Success) {
-            set_index_switch(r.data)
-        }
-    }
 
     const getItems = async () => {
         // 文件夹根路径
@@ -129,22 +111,6 @@ export default function AIAgentChatSetting() {
             set_global_cfg(g.data ?? {});
         }
 
-        await ai_ws.addMsg(CmdType.ai_load_info, (data:WsData<ai_docs_load_info>)=>{
-            // console.log(data)
-            set_load_info(data.context)
-        })
-        const info = await ai_ws.sendData(CmdType.ai_load_info, {})
-        // console.log(info)
-        if(info?.context)
-            set_load_info(info.context)
-        const docs_result = await settingHttp.get("ai_docs_setting");
-        if (docs_result.code === RCode.Success) {
-            // console.log()
-            docs_param.current = docs_result.data.param;
-            if(docs_result.data.list?.length) {
-                set_docs_list(docs_result.data.list);
-            }
-        }
 
         const mcp_result = await settingHttp.get("ai_mcp_setting");
         if (mcp_result.code === RCode.Success) {
@@ -153,7 +119,6 @@ export default function AIAgentChatSetting() {
 
         await loadMcpTools();
 
-        load_index_switch()
 
         // 加载系统提示词
         const sys_prompt_result = await settingHttp.get("ai_system_prompts");
@@ -209,10 +174,6 @@ export default function AIAgentChatSetting() {
     const add = ()=>{
         setRows([...rows,{note:"",open:false,path:"",yaml_env:ai_agent_item_dotenv_default}]);
     }
-    const add_docs = ()=>{
-        set_docs_list([...docs_list,{note:"",auto_load:false,dir:""}]);
-        docs_update_tag.current = true;
-    }
     const add_mcp = (transport:"stdio"|"http" = "stdio")=>{
         const new_item: any = transport === "http"
             ? {name:"",open:false,note:"",transport:"http",endpoint:"",headers:"",stream:false,timeout_ms:10000}
@@ -223,11 +184,6 @@ export default function AIAgentChatSetting() {
     const del = (index) => {
         rows.splice(index, 1);
         setRows([...rows]);
-    }
-    const del_docs = (index) => {
-        docs_list.splice(index, 1);
-        set_docs_list([...docs_list]);
-        docs_update_tag.current = true;
     }
     const del_mcp = (item: ai_mcp_server_item) => {
         const index = mcp_list.indexOf(item);
@@ -536,25 +492,6 @@ export default function AIAgentChatSetting() {
                 )}
             </div>
         );
-    }
-    const save_docs = async (param?:any) => {
-        for (let i =0; i<rows.length;i++) {
-            rows[i].index = i;
-        }
-        let body:any = {
-            list:docs_list,
-            docs_update_tag:docs_update_tag.current
-        }
-        if(param != null) {
-            body = {
-                param:param
-            }
-        }
-        docs_update_tag.current = false;
-        const result = await settingHttp.post("ai_docs_setting_save", body);
-        if (result.code === RCode.Success) {
-            NotySuccess(t("保存成功"))
-        }
     }
     // 系统会话提示词相关
     const add_sys_prompt = () => {
@@ -951,125 +888,6 @@ export default function AIAgentChatSetting() {
                             </CardFull>
 
                         </Column>
-                    </Row>
-                    <Row>
-                        <Column widthPer={50} maxWidth={"80rem"}>
-                                <CardFull self_title={<span className={" div-row "}><h2>{t("本地知识库")}</h2> <ActionButton icon={"info"} onClick={()=>{tip(docs_tip)}} title={"信息"}/></span>}
-                                          rightTopCom={<div>
-
-                                              <Switch checked={index_switch} onChange={async (v)=>{
-                                                  await ai_agentHttp.post("docs_on_set", {
-                                                      status: v
-                                                  });
-                                                  load_index_switch()
-                                                  initUserInfo()
-                                              }} title={t("知识库开关")}/>
-
-                                              <ActionButton icon={"settings"} title={"额外参数设置"} onClick={() => {
-                                                  editor_data.set_value_temp(docs_param.current)
-                                                  setEditorSetting({
-                                                      model: "ace/mode/ini",
-                                                      open: true,
-                                                      fileName: "",
-                                                      not_auto_save: true,
-                                                      save:async (context)=>{
-                                                          docs_param.current = context
-                                                          editor_data.set_value_temp('')
-                                                          save_docs(docs_param.current)
-                                                      }
-                                                  })
-                                              }}/>
-
-                                              {/*<ActionButton icon={"restore"} title={t("重新创建索引")} onClick={()=>{*/}
-                                              {/*    confirm_dell_all({*/}
-                                              {/*        sub_title:"确认重建索引吗",*/}
-                                              {/*        confirm_fun:()=>{*/}
-                                              {/*            ai_agentHttp.post("docs_load_restart", {});*/}
-                                              {/*            NotySucess("ok")*/}
-                                              {/*        }*/}
-                                              {/*    })*/}
-                                              {/*}}*/}
-                                              {/*/>*/}
-                                              {/*<ActionButton icon={"close"} title={t("关闭索引")} onClick={()=>{*/}
-                                              {/*    confirm_dell_all({*/}
-                                              {/*        sub_title:"关闭索引",*/}
-                                              {/*        confirm_fun:()=>{*/}
-                                              {/*            ai_agentHttp.post("docs_load_close", {});*/}
-                                              {/*            NotySucess("ok")*/}
-                                              {/*        }*/}
-                                              {/*    })*/}
-                                              {/*}}*/}
-
-                                              {/*/>*/}
-                                              <ActionButton icon={"add"} title={t("添加")} onClick={add_docs}/>
-                                              <ActionButton icon={"save"} title={t("保存")} onClick={()=>{
-                                                  save_docs()
-                                              }}
-                                              />
-                                          </div>}>
-                                    <Table headers={headers_docs} onRowDrag={(from, to) => {
-                                        set_docs_list(move_element(docs_list, from, to));
-                                        docs_update_tag.current = true;
-                                    }} rows={docs_list.map((item, index) => {
-                                        const new_list = [
-                                            <div>{index}</div>,
-                                            <InputText value={item.dir} handleInputChange={(value) => {
-                                                item.dir = value;
-                                                docs_update_tag.current = true
-                                            }} no_border={true}/>,
-                                            <Select value={item.auto_load} onChange={(value) => {
-                                                item.auto_load = value;
-                                                set_docs_list([...docs_list]);
-                                                docs_update_tag.current = true
-                                            }}  options={select_list} no_border={true}/>,
-                                            <InputText value={item.note} handleInputChange={(value) => {
-                                                item.note = value;
-                                            }} no_border={true}/>,
-                                            <div>
-                                                <ActionButton icon={"delete"} title={t("删除记录")} onClick={() => del_docs(index)}/>
-                                                <ActionButton icon={"restore"} title={t("手动加载")} onClick={()=>{
-                                                    confirm_dell_all({
-                                                        sub_title:"手动加载",
-                                                        confirm_fun:()=>{
-                                                            ai_agentHttp.post("docs_load_file", {
-                                                                param_path:item.dir
-                                                            });
-                                                            NotySuccess("ok")
-                                                        }
-                                                    })
-                                                }}
-                                                />
-                                                <ActionButton icon={"delete_forever"} title={t("从索引删除")} onClick={()=>{
-                                                    confirm_dell_all({
-                                                        sub_title:"从索引删除",
-                                                        confirm_fun:()=>{
-                                                            ai_agentHttp.post("docs_del", {
-                                                                param_path:item.dir
-                                                            });
-                                                            NotySuccess("ok")
-                                                        }
-                                                    })
-                                                }}
-                                                />
-                                            </div>,
-                                        ];
-                                        return new_list;
-                                    })}/>
-                                </CardFull>
-                        </Column>
-                        {
-                            load_info &&
-                            <Column widthPer={50} maxWidth={"80rem"}>
-                                <Card title={t("知识库加载信息")}>
-                                    <TextLine left={t("最近一次加载")+"，"+t("加载进度")} right={load_info?.progress}/>
-                                    <TextLine left={`${t(`最近一次加载`)}，${t(`总文件数量`)}`} right={load_info?.num}/>
-                                    <TextLine left={`${t("最近一次加载")}，${t("总文件字符数量")}`} right={load_info?.char_num}/>
-                                    <TextLine left={`${t("最近一次加载")}，${t("总文件大小")}`} right={formatFileSize(load_info?.size)}/>
-                                    <TextLine left={`${t("最近一次加载")}，${t("总耗时")}`} right={formatDuration(load_info?.consume_time_ms_len)}/>
-                                    <TextLine left={`${t("总文件数量")}`} right={load_info?.total_num}/>
-                                </Card>
-                            </Column>
-                        }
                     </Row>
                 </Dashboard>
             </FullScreenContext>

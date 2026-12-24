@@ -148,15 +148,6 @@ export function FileMenu() {
             ]
         }
     }
-    if (user_base_info.docs_ai_is_open && check_user_auth(UserAuth.ai_agent_setting)) {
-        must_needs.push({
-            r: t("更新AI知识库"), v: common_menu_type.ai_load_one_file,
-            items: [
-                {r: t("删除"), v: common_menu_type.ai_del_one_file},
-            ]
-        })
-    }
-
     // 日志编码列表，每项再嵌套换行模式（自动换行 / 不换行）
     const logviwer_encodings = [
         {code: "utf8", v: common_menu_type.logviwer_utf8},
@@ -655,44 +646,6 @@ export function FileMenu() {
                 copyToClipboard(p);
                 NotySuccess(p)
                 break;
-            case common_menu_type.ai_load_one_file: {
-                set_prompt_card({
-                    open: true,
-                    title: "确认",
-                    confirm: async () => {
-                        set_prompt_card({open: false})
-                        const result = await ai_agentHttp.post("docs_load_file", {
-                            param_path: get_ab_path()
-                        });
-                        if (result.code === RCode.Success) {
-                            NotySuccess(t("更新到AI知识库成功"))
-                        }
-                    },
-                    context_div: (
-                        <p>
-                            {t("确定更新到知识库吗，更新进度请到知识库设置查询")}
-                        </p>
-                    ),
-
-                })
-                break;
-            }
-            case common_menu_type.ai_del_one_file: {
-                set_prompt_card({
-                    open: true,
-                    title: "确认",
-                    confirm: async () => {
-                        set_prompt_card({open: false})
-                        const result = await ai_agentHttp.post("docs_del", {
-                            param_path: get_ab_path()
-                        });
-                        if (result.code === RCode.Success) {
-                            NotySuccess("ok")
-                        }
-                    }
-                })
-                break;
-            }
             case common_menu_type.file_base_info: {
                 const result = await fileHttp.post("file_base_info", {
                     param_path: get_ab_path()

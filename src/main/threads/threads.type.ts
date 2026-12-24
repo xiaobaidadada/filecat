@@ -16,12 +16,6 @@ export enum threads_msg_type {
     search_file_progress,
     search_file_end,
 
-    docs_init,
-    docs_add,
-    docs_del,
-    docs_close,
-    docs_search= 12,
-
     // sys_info,
     // sys_info_send,
 

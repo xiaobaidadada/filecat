@@ -19,7 +19,6 @@ import {
     ai_agent_message_list,
     ai_agent_content,
     getContentAsString,
-    ai_docs_setting_param,
     ai_agent_tool_call_item,
     ai_system_prompt_item
 } from "../../../common/req/filecat.ai.pojo";
@@ -533,8 +532,6 @@ filecat支持
 如果你需要画图给用户，${t1}
 项目安装了katex，还支持数学公式语法全支持显示，$...$、$$...$$、\\(...\\)、\\[...\\]，并支持 math、latex、katex 代码块。
 
-${ai_agentService.docs_switch_get() ? ` 当你不了解某些知识的时候，直接使用search_docs工具函数来搜素本地知识库搜索相关资料，如果用到了知识库,需要给用户引用的知识库文件路径。` : ''}
-
 ${config.sys_prompt ?? ''}
 
 ${sys_prompt ?? ''}
@@ -565,11 +562,10 @@ ${user_local_file_prompt}
 
 
         // 本次对话可用工具统一由 build_tools 按运行环境计算：
-        // 全局开关（模型能力 / 知识库 / 环境变量）、挂载驱动决定的文件工具与远端命令工具。
+        // 全局开关（模型能力 / 环境变量）、挂载驱动决定的文件工具与远端命令工具。
         const finalTools = build_tools({
             open_pick_model: !!env.open_pick_model,
             image_understanding: env.image_understanding,
-            docs_enabled: ai_agentService.docs_switch_get(),
             command_env_tool: !!env.command_env_tool,
             mount_driver: mount_info?.driver,
             llm_edit_prompt: enableLlmEditPrompt,

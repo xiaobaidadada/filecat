@@ -7,8 +7,6 @@ export type ToolEnvFlag = {
     open_pick_model?: boolean;
     /** 模型是否支持图片，false 时不暴露 read_image */
     image_understanding?: boolean;
-    /** 知识库开关 */
-    docs_enabled?: boolean;
     /** 是否允许 AI 改命令环境变量 */
     command_env_tool?: boolean;
     /** 会话目录所在挂载的驱动，非挂载目录为空 */
@@ -68,7 +66,6 @@ export function build_tools(env: ToolEnvFlag): ai_agent_params_type[] {
     }
     if (!env.open_pick_model) usable.delete("pick_model");
     if (env.image_understanding === false) usable.delete("read_image");
-    if (!env.docs_enabled) usable.delete("search_docs");
     if (!env.command_env_tool) usable.delete("set_command_env");
     if (!env.llm_edit_prompt) usable.delete("update_llm_prompt");
 

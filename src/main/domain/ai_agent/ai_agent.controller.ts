@@ -8,8 +8,6 @@ import {CmdType, WsData} from "../../../common/frame/WsData";
 import {Wss, WsUtil} from "../../../common/frame/ws.server";
 import {Sucess} from "../../../common/Result";
 import {ThreadsFilecat} from "../../threads/filecat/threads.filecat";
-import {DataUtil} from "../data/DataUtil";
-import {data_common_key, file_key} from "../data/data_type";
 import {aiAgentMemoryService} from "./ai_agent.memory";
 import {settingService} from "../setting/setting.service";
 import {llmImagesGenerate, llmAudioSpeech, llmEmbeddings} from "./llm_request";
@@ -626,74 +624,6 @@ export class Ai_AgentController {
         if (!session_id || !ask_id) return '';
         await ai_agentService.confirmAsk(user.id, session_id, ask_id, answer, wss);
         return '';
-    }
-
-    @msg(CmdType.ai_load_info)
-    async get_info(data: WsData<any>) {
-        const wss = (data.wss as Wss)
-        userService.have_user_auth(wss.token, UserAuth.ai_agent_setting);
-        ai_agentService.all_wss_set.add(wss)
-        wss.setClose(()=>{
-            ai_agentService.all_wss_set.delete(wss)
-        })
-        return ai_agentService.docs_info
-    }
-
-    // 知识库：把单个文件/目录加入 AI 知识库索引
-    @Post("/docs_load_file")
-    async docs_load_file(@Req() ctx, @Body() data: any) {
-        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
-        // 路径校验：只能加载当前用户可访问范围内的文件，避免越权读取服务器任意文件
-        userService.check_user_path(ctx.headers.authorization, data?.param_path);
-        await ai_agentService.load_one_file(ctx.headers.authorization, data.param_path)
-        return  Sucess("")
-    }
-
-    // @Post("/docs_load_restart")
-    // async docs_load_restart(@Req() ctx, @Body() data: any) {
-    //     userService.check_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
-    //     await ai_agentService.close_index()
-    //     await ThreadsFilecat.restart()
-    //     Wss.sendToAllClient(CmdType.ai_load_info, ai_agentService.docs_info,ai_agentService.all_wss_set)
-    //     ai_agentService.init_search_docs().catch(console.error);
-    //     return  Sucess("")
-    // }
-
-    // @Post("/docs_load_close")
-    // async docs_load_close(@Req() ctx, @Body() data: any) {
-    //     userService.check_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
-    //     await ai_agentService.close_index()
-    //     Wss.sendToAllClient(CmdType.ai_load_info, ai_agentService.docs_info,ai_agentService.all_wss_set)
-    //     return  Sucess("")
-    // }
-
-    // 知识库是否开启
-    @Get("/docs_on_get")
-    async docs_on_get(@Req() ctx) {
-        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
-        return Sucess(ai_agentService.docs_switch_get())
-    }
-    @Post("/docs_on_set")
-    async docs_on_set(@Req() ctx, @Body() data: any) {
-        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
-        DataUtil.set(data_common_key.ai_agent_status,data.status, file_key.ai_setting_data)
-        if(ai_agentService.docs_switch_get()) {
-            await ai_agentService.init()
-            Wss.sendToAllClient(CmdType.ai_load_info, ai_agentService.docs_info,ai_agentService.all_wss_set)
-        } else {
-            await ai_agentService.close_index()
-        }
-        return Sucess("")
-    }
-
-    // 知识库：把单个文件/目录从索引中删除（只删索引，不删磁盘文件）
-    @Post("/docs_del")
-    async docs_del(@Req() ctx, @Body() data: any) {
-        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
-        // 路径校验：只能操作当前用户可访问范围内的文件索引
-        userService.check_user_path(ctx.headers.authorization, data?.param_path);
-        ai_agentService.delete_index_with_progress(data.param_path).catch(console.error);
-        return  Sucess("")
     }
 
     /**

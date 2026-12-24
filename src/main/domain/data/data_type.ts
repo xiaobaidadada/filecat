@@ -11,7 +11,6 @@ export enum file_key {
     statics_tag = "statics_tag_json", // 统计用的
     // flexsearch_index_db = "flexsearch_index_db.db",
     // flexsearch_name_index_db = "flexsearch_name_index_db.db",
-    fts5_rag_db = "fts5_rag_db.db",
     tcp_proxy_server_client = "tcp_proxy_server_client.json",
     ai_setting_data = "ai_setting_data.json" // 和ai相关的设置
 }
@@ -88,7 +87,6 @@ export enum data_common_key {
     ai_agent_model_setting = "ai_agent_model_setting", // ai模型的设置
     ai_agent_global_setting = "ai_agent_global_setting", // ai 全局默认设置（prompt/json参数/额外参数）
     ai_agent_mcp_setting = "ai_agent_mcp_setting", // ai mcp 服务设置
-    ai_agent_docs_setting = "ai_agent_docs_setting",
     ai_agent_chat_session_store = "ai_agent_chat_session_store",
     share_file_list_key = "share_file_list_key",
     share_file_list_key_download_statics = "share_file_list_key_download_statics",
@@ -101,7 +99,6 @@ export enum data_common_key {
     tcp_proxy_sync_task_list = "tcp_proxy_sync_task_list",
     workflow_setting_item_list = "workflow_setting_item_list",
     server_bridge_config_list = "server_bridge_config_list",
-    ai_agent_status = "ai_agent_status",
     ai_system_prompts = "ai_system_prompts",
     // https_tunnel_server_fig = "https_tunnel_server_fig",
     filecat_plugin_list = "filecat_plugin_list", // 插件配置列表

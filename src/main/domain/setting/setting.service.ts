@@ -52,8 +52,6 @@ import {
     ai_agent_global_setting,
     ai_agent_Item,
     ai_agent_item_dotenv_default,
-    ai_docs_setting,
-    ai_docs_setting_param_default,
     ai_mcp_server_item,
     ai_rebot_setting,
     ai_system_prompt_item,
@@ -1097,30 +1095,6 @@ export class SettingService {
         // MCP server 启动可能很慢，走 HTTP 会阻塞保存接口；
         // 改为由前端保存成功后通过 WS（CmdType.mcp_reload）触发加载，
         // 加载状态通过 CmdType.mcp_status 实时推送。
-    }
-
-    ai_docs_setting(): ai_docs_setting {
-        return DataUtil.get(data_common_key.ai_agent_docs_setting, file_key.ai_setting_data) ?? {
-            list: [],
-            param: ai_docs_setting_param_default
-        }
-    }
-
-    async ai_docs_setting_save(token, data: ai_docs_setting) {
-        const source_item = this.ai_docs_setting()
-        if (data.list != null) {
-            for (const it of data.list) {
-                userService.check_user_path(token, it.dir)
-            }
-            source_item.list = data.list
-        }
-        if (data.param != null) {
-            source_item.param = data.param
-        }
-        DataUtil.set(data_common_key.ai_agent_docs_setting, source_item, file_key.ai_setting_data);
-        if (data.docs_update_tag) {
-            ai_agentService.init().catch(console.error);
-        }
     }
 
     // 获取文件分享列表

@@ -237,19 +237,6 @@ export class SettingController {
     //     return Sucess(await ai_agentService.getMcpServerTools());
     // }
 
-    @Get("/ai_docs_setting")
-    ai_docs_setting(@Req() ctx) {
-        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
-        return Sucess(settingService.ai_docs_setting());
-    }
-
-    @Post("/ai_docs_setting_save")
-    async ai_docs_setting_save(@Req() ctx,@Body() data) {
-        userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_setting);
-        await settingService.ai_docs_setting_save(ctx.headers.authorization,data)
-        return Sucess("");
-    }
-
     @Get("/ai_agent_setting/env")
     ai_agent_setting_get_env(@Req() ctx) {
         userService.have_user_auth(ctx.headers.authorization, UserAuth.ai_agent_page);
