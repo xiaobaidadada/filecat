@@ -1475,5 +1475,11 @@
   "靠左": "Izquierda",
   "靠右": "Derecha",
   "最大宽度": "Ancho máx",
-  "locate_current_file": "Localizar el archivo actual"
+  "locate_current_file": "Localizar el archivo actual",
+  "ebook_progress_open": "Activar progreso de lectura",
+  "ebook_max_num": "Máximo de libros",
+  "ebook_key_type": "Tipo de clave",
+  "ebook_key_path": "Ruta absoluta",
+  "ebook_key_name": "Nombre de archivo",
+  "ebook_setting_tip": "Al activarlo, la posición de lectura se guarda automáticamente y se reanuda al volver a abrir el mismo libro. El máximo limita el total de registros conservados y, al superarlo, se eliminan los registros más antiguos. El tipo de clave decide si el progreso se guarda por ruta absoluta o solo por nombre de archivo"
 }

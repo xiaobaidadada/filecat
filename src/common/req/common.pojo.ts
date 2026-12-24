@@ -444,3 +444,24 @@ export const MD_EDITOR_SETTING_DEFAULT: md_editor_setting_pojo = {
 export interface md_theme_item {
     id: string;      // 主题名，同时是主题目录下 css 文件名（不含扩展名）
 }
+
+// 电子书阅读器全局设置。存在 data.json 的 ebook_setting_key，不是数据库表。
+export interface ebook_setting_pojo {
+    // 是否开启阅读进度
+    progress_open: boolean
+    // 每个用户最多保存多少本图书的进度
+    max_book_num: number
+    // 进度记录用绝对路径还是用文件名
+    progress_key_type: ebook_progress_key_type
+}
+
+export enum ebook_progress_key_type {
+    path = 'path',   // 记录绝对路径
+    name = 'name',   // 只记录文件名
+}
+
+export const EBOOK_SETTING_DEFAULT: ebook_setting_pojo = {
+    progress_open: true,
+    max_book_num: 50,
+    progress_key_type: ebook_progress_key_type.path,
+};

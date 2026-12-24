@@ -119,6 +119,10 @@ export class ThreadsMain {
         return this.running;
     }
 
+    public  get worker_count(): number {
+        return this.worker_threads.length;
+    }
+
 
     /**
      * 关闭所有 worker

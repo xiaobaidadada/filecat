@@ -1180,6 +1180,7 @@ export default function Studio(props) {
                         <EbookInline
                             url={fileHttp.getDownloadUrl(edit_file_path)}
                             name={edit_filename.name}
+                            path={path_join(chat_cwd, edit_file_path)}
                         />
                     </React.Suspense>
                 </div>

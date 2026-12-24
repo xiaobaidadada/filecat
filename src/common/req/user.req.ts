@@ -1,4 +1,5 @@
 import {FileQuickCmdItem, FileSettingItem, MountColorItem, QuickCmdItem, SqlPresetItem, SysSoftware, SysSoftwareItem} from "./setting.req";
+import {ebook_setting_pojo} from "./common.pojo";
 import {path_join} from "pty-shell/dist/path_util";
 
 export class UserLogin {
@@ -36,6 +37,9 @@ export class UserBaseInfo {
     sys_env:{ web_site_title: string, show_login_user_info:boolean, logo?: string, hide_version?: boolean}
     // 解析后的网站 logo 可访问地址（http 远程地址或后端 logo 接口地址），为空表示使用内置默认 logo
     logo_url?: string
+
+    // 电子书阅读器全局设置，前端打开阅读器时判断是否记录进度
+    ebook_setting: ebook_setting_pojo
 
     // 复制/剪切剪贴板，内存态不落盘，存文件系统绝对路径
     file_clipboard?: file_clipboard_pojo

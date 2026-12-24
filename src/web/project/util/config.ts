@@ -51,3 +51,6 @@ export const fileServerHttp = new Http(`${front_config.baseUrl}file_server/`);
 
 export const browserProxyPortHttp = new Http(`${front_config.baseUrl}browser_proxy_port/`);
 
+/** 电子书阅读进度（后端 SQLite 表 ebook_progress） */
+export const ebookProgressHttp = new Http(`${front_config.baseUrl}ebook_progress/`);
+

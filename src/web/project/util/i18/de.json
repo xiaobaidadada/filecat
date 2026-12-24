@@ -1475,5 +1475,11 @@
   "靠左": "Links",
   "靠右": "Rechts",
   "最大宽度": "Maximale Breite",
-  "locate_current_file": "Aktuelle Datei finden"
+  "locate_current_file": "Aktuelle Datei finden",
+  "ebook_progress_open": "Lesefortschritt aktivieren",
+  "ebook_max_num": "Max. gespeicherte Bücher",
+  "ebook_key_type": "Schlüsselart",
+  "ebook_key_path": "Absoluter Pfad",
+  "ebook_key_name": "Dateiname",
+  "ebook_setting_tip": "Wenn aktiviert, wird die Leseposition automatisch gespeichert und beim nächsten Öffnen desselben Buches fortgesetzt. Die maximale Anzahl begrenzt die Gesamtzahl der gespeicherten Einträge; ältere Einträge werden dann entfernt. Die Schlüsselart legt fest, ob der Fortschritt über den absoluten Pfad oder nur über den Dateinamen gespeichert wird"
 }

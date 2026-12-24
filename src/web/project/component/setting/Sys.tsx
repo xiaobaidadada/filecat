@@ -25,6 +25,7 @@ import {CONTROL_ENV_STR_DEFAULT} from "../../../../common/req/common.pojo";
 import {getShortTime} from "../../util/common_util";
 import {GlobalContext} from "../../GlobalProvider";
 import BrowserProxyCard from "./BrowserProxyCard";
+import EbookSettingCard from "./EbookSettingCard";
 import {NumberInput} from "../../../meta/component/NumberInput";
 
 
@@ -435,6 +436,10 @@ export function Sys() {
                                          onChange={(value) => setLoginLockMinutes(value)}/>
                         </div>
                     </Card>
+                </Column>
+
+                <Column widthPer={33}  maxWidth={"33rem"}>
+                    <EbookSettingCard/>
                 </Column>
             </Row>
         </Dashboard>

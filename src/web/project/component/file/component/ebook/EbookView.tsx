@@ -1,6 +1,9 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {useTranslation} from "react-i18next";
+import {useAtom} from "jotai";
 import {Http} from "../../../../util/http";
+import {ebookProgressHttp} from "../../../../util/config";
+import {$stroe} from "../../../../util/store";
 import {ActionButton} from "../../../../../meta/component/Button";
 
 /** 按扩展名给 MIME，foliate-js 的格式探测也认后缀 */
@@ -35,9 +38,12 @@ function flatten_toc(toc?: any[]): { label: string, href: string, depth: number 
  * 电子书阅读内核：取文件、翻页、目录，渲染交给 foliate-js。
  * 自己只画内容和操作条，外层外壳（全屏 / Studio 内嵌）由调用方提供。
  */
-export default function EbookView(props: { url: string, name?: string, extra_left?: React.ReactNode }) {
-    const {url, name} = props;
+export default function EbookView(props: { url: string, name?: string, path?: string, extra_left?: React.ReactNode }) {
+    const {url, name, path} = props;
     const {t} = useTranslation();
+    const [user_base_info] = useAtom($stroe.user_base_info);
+    // 系统设置里关闭了阅读进度就直接不发进度请求
+    const progress_open = !!user_base_info?.ebook_setting?.progress_open;
     const view_ref = useRef<HTMLElement & {
         open: (file: File) => Promise<unknown>,
         init: (opt?: { lastLocation?: unknown, showTextStart?: boolean }) => Promise<void>,
@@ -54,6 +60,26 @@ export default function EbookView(props: { url: string, name?: string, extra_lef
     const [show_toc, set_show_toc] = useState(false);
     /** 0~100 的阅读进度 */
     const [fraction, set_fraction] = useState(0);
+    /** 待保存的阅读位置，翻页产生的连续 relocate 只保留最后一次 */
+    const pending_location_ref = useRef<{ path: string, location: string } | null>(null);
+    const save_timer_ref = useRef<number | undefined>(undefined);
+
+    /** 把待保存的位置发到后端，延迟执行以合并短时间内的多次翻页 */
+    const push_progress = () => {
+        if (save_timer_ref.current) {
+            clearTimeout(save_timer_ref.current);
+        }
+        save_timer_ref.current = window.setTimeout(() => {
+            save_timer_ref.current = undefined;
+            const pending = pending_location_ref.current;
+            pending_location_ref.current = null;
+            if (!pending) {
+                return;
+            }
+            ebookProgressHttp.post("save", {file_path: pending.path, location: pending.location}).catch(() => {
+            });
+        }, 800);
+    };
 
     /** 断开 foliate 的 ResizeObserver 并移除 DOM，连续调用安全 */
     const destroy_view = () => {
@@ -92,6 +118,11 @@ export default function EbookView(props: { url: string, name?: string, extra_lef
     const last_wheel_ref = useRef(0);
 
     const on_wheel = (e: WheelEvent) => {
+        // 目录内部保留浏览器默认滚动行为
+        if ((e.target as HTMLElement).closest(".ebook-toc")) {
+            return;
+        }
+
         e.preventDefault();
 
         const now = Date.now();
@@ -116,6 +147,16 @@ export default function EbookView(props: { url: string, name?: string, extra_lef
     useLayoutEffect(() => {
         return () => {
             destroy_view();
+        };
+    }, []);
+
+    // 卸载时取消未发送的保存定时器
+    useEffect(() => {
+        return () => {
+            if (save_timer_ref.current) {
+                clearTimeout(save_timer_ref.current);
+                save_timer_ref.current = undefined;
+            }
         };
     }, []);
 
@@ -176,6 +217,11 @@ export default function EbookView(props: { url: string, name?: string, extra_lef
                 if (typeof detail?.fraction === "number") {
                     set_fraction(Math.round(detail.fraction * 100));
                 }
+                // 阅读位置（CFI）存到后端，下次打开这本书时恢复
+                if (progress_open && path && typeof detail?.cfi === "string") {
+                    pending_location_ref.current = {path, location: detail.cfi};
+                    push_progress();
+                }
             });
             // 正文在 closed shadow 的 iframe 里，按键只能从 foliate 的 load 事件拿到 document 再绑
             view.addEventListener("load", (e: Event) => {
@@ -192,7 +238,20 @@ export default function EbookView(props: { url: string, name?: string, extra_lef
             }
             // open() 之后 foliate 才真正把 view.js/paginator.js 加载完，此时补丁才能生效
             patch_paginator();
-            await view.init({showTextStart: true});
+            // 有上次的阅读位置就从那里接着看，没有就从正文开头
+            let last_location: string | undefined;
+            if (progress_open && path) {
+                try {
+                    const rsq = await ebookProgressHttp.post("get", {file_path: path});
+                    last_location = rsq?.data?.location;
+                } catch (e) {
+                    // 取进度失败不影响正常阅读
+                }
+                if (!alive) {
+                    return;
+                }
+            }
+            await view.init({lastLocation: last_location, showTextStart: true});
             if (!alive) {
                 return;
             }
@@ -208,7 +267,7 @@ export default function EbookView(props: { url: string, name?: string, extra_lef
         return () => {
             alive = false;
         };
-    }, [url]);
+    }, [url, path, progress_open]);
 
     useEffect(() => {
         document.addEventListener("keydown", on_key, true);

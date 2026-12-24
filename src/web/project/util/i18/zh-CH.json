@@ -1399,5 +1399,11 @@
   "靠左": "靠左",
   "靠右": "靠右",
   "最大宽度": "最大宽度",
-  "locate_current_file": "定位当前文件"
+  "locate_current_file": "定位当前文件",
+  "ebook_progress_open": "是否开启阅读进度",
+  "ebook_max_num": "最多保存数量",
+  "ebook_key_type": "记录方式",
+  "ebook_key_path": "绝对路径",
+  "ebook_key_name": "文件名",
+  "ebook_setting_tip": "开启后阅读电子书会自动记录阅读位置，下次打开同一本书时继续阅读。最多保存数量是全部记录加起来最多保留多少条，超出后会删除最久未读的记录。记录方式决定进度按绝对路径保存，还是只按文件名保存"
 }

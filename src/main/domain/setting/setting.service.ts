@@ -8,6 +8,8 @@ import {
     control_env_pojo,
     control_env_proxy_root,
     control_env_proxy_rule,
+    EBOOK_SETTING_DEFAULT,
+    ebook_setting_pojo,
     env_item,
     MD_EDITOR_SETTING_DEFAULT,
     md_editor_setting_pojo,
@@ -833,6 +835,25 @@ export class SettingService {
         }
         if (!hit) return null;
         return {...hit, pre_path: hit.path ?? ""};
+    }
+
+    // 获取电子书阅读器全局设置。存档即完整快照，无存档（首次）时用默认值。
+    public get_ebook_setting(): ebook_setting_pojo {
+        const saved = DataUtil.get(data_common_key.ebook_setting_key);
+        return saved ? saved as ebook_setting_pojo : {...EBOOK_SETTING_DEFAULT};
+    }
+
+    // 保存电子书阅读器全局设置。只处理请求里传了的字段，未传的保留原值。
+    public set_ebook_setting(req: Partial<ebook_setting_pojo>): ebook_setting_pojo {
+        const result = {...this.get_ebook_setting()};
+        for (const [key, value] of Object.entries(req ?? {})) {
+            if (value === undefined) {
+                continue;
+            }
+            (result as any)[key] = value;
+        }
+        DataUtil.set(data_common_key.ebook_setting_key, result);
+        return result;
     }
 
     // 获取 md 编辑器全局设置。存档即完整快照，无存档（首次）时用默认值。

@@ -802,7 +802,7 @@ export const user_click_file = () => {
             return true;
         }
         if (mode === "ebook") {
-            set_ebook_reader({url, name, close: param.close});
+            set_ebook_reader({url, name, path: file_path_, close: param.close});
             param.on_opened?.();
             return true;
         }

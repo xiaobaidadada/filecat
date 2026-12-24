@@ -35,4 +35,7 @@ export enum threads_msg_type {
     // token 估算
     estimate_token_count,
 
+    // 数据库查询（sqlite 放在子线程执行）
+    db_query,
+
 }

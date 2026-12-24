@@ -239,6 +239,8 @@ export const $stroe = {
     ebook_reader: atom<{
         url?: string,
         name?: string,
+        // 文件路径，用于后端保存/读取阅读进度（后端会解析并校验）
+        path?: string,
         close?: () => any,
     }>({}),
     // 简易文本编辑器：浏览器原生 textarea，只为移动端等无法顺畅用 Ace 的场景

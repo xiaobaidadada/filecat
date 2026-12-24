@@ -18,7 +18,7 @@ export default function EbookReader() {
 
     return (
         <OfficeEditorMenu name={reader.name} on_close={close}>
-            <EbookView url={reader.url as string} name={reader.name}/>
+            <EbookView url={reader.url as string} name={reader.name} path={reader.path}/>
         </OfficeEditorMenu>
     );
 }
