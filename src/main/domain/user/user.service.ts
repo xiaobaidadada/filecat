@@ -162,10 +162,15 @@ export class UserService {
     public get_user_info_by_token(token: string) {
         // token 可能已过期/被清空（例如长连接建立后 token 失效），此时 Cache 取不到数据
         const cache = Cache.getValue(token);
-        if (!cache || !cache.username) {
+        if (!cache || !cache.id) {
             throw "token is invalid";
         }
-        return this.get_user_info_by_username(cache.username)
+        // 按签发时记录的不可变用户 id 查找，用户名可能被删除后重建
+        const user = this.get_user_info_by_user_id(cache.id);
+        if (!user || user.username !== cache.username) {
+            throw "token is invalid";
+        }
+        return user;
     }
 
     public get_user_info_by_user_id(id: string): UserData {
@@ -309,6 +314,8 @@ export class UserService {
         delete mapping[id];
         DataUtil.set(data_common_key.user_id_info_data_mapping, mapping);
         this.unbind_user_id(username);
+        // 用户已删除，吊销其签发的全部 token
+        Cache.clear_user_token(id);
     }
 
 

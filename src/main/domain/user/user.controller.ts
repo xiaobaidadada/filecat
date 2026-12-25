@@ -10,7 +10,7 @@ import {
 } from "../../../common/req/user.req";
 import {MountColorItem, SqlPresetItem} from "../../../common/req/setting.req";
 import {AuthFail, Fail, Sucess} from "../../../common/Result";
-import {Cache} from "../../other/cache";
+import {Cache, UserLoginData} from "../../other/cache";
 import {generateSaltyUUID} from "../../../common/StringUtil";
 import {hash_string} from "./user.hash";
 import {userService} from "./user.service";
@@ -27,10 +27,7 @@ import {withLock} from "../../../common/lock";
 import {file_clipboard_service} from "../file/file_clipboard.service";
 import {LoginLockService} from "./login_lock.service";
 
-interface UserLoginData {
-    username: string;
-    id: string;
-}
+
 
 @JsonController("/user")
 export class UserController {
@@ -223,6 +220,8 @@ export class UserController {
             username: username,
             hash_password: hash_string(password)
         } as UserData);
+        // 修改密码后吊销该用户的全部 token，需要重新登录
+        Cache.clear_user_token(user_id);
         return Sucess('ok');
     }
 

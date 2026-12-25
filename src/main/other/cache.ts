@@ -2,11 +2,16 @@ import {DataUtil} from "../domain/data/DataUtil";
 import {data_common_key} from "../domain/data/data_type";
 import {TokenSessionMode} from "../../common/req/setting.req";
 
+export interface UserLoginData {
+    username: string;
+    id: string;
+}
+
 export class Cache {
 
     private static time_len = 1000 * 60 * 60;
 
-    private static valueMap: Map<string, any> = new Map();
+    private static valueMap: Map<string, UserLoginData> = new Map();
     private static timeLenMap: Map<string, number> = new Map();
     private static stampMap: Map<string, number> = new Map();
 
@@ -102,7 +107,7 @@ export class Cache {
      * @param value 随 token 一起保存的数据
      * @returns 最终使用的 token
      */
-    public static issue_token(id: string, new_token: string, value: any): string {
+    public static issue_token(id: string, new_token: string, value: UserLoginData): string {
         if (this.session_mode === TokenSessionMode.reuse) {
             const alive = this.get_user_tokens(id);
             if (alive.length > 0) {
@@ -180,7 +185,7 @@ export class Cache {
      * @param value
      * @param time_len_second
      */
-    public static setValue(key: string, value: any, time_len_second?: number): void {
+    public static setValue(key: string, value: UserLoginData, time_len_second?: number): void {
         this.valueMap.set(key, value);
         if (time_len_second !== undefined)
             this.timeLenMap.set(key, time_len_second * 1000);

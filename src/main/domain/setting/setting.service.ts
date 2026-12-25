@@ -271,11 +271,26 @@ export class SettingService {
     }
 
     public async check(token: string) {
-        if (Cache.check(token)) {
-            Cache.updateStamp(token);
-            return true;
+        if (!Cache.check(token)) {
+            return false;
         }
-        return false;
+        // 只有 token 对应的用户仍然存在时才续期，避免已删除用户的 token 被无限续活
+        let cache: any;
+        try {
+            cache = Cache.getValue(token);
+        } catch {
+            return false;
+        }
+        if (!cache || !cache.id) {
+            return false;
+        }
+        const user = userService.get_user_info_by_user_id(cache.id);
+        if (!user || user.username !== cache.username) {
+            Cache.deleteValue(token);
+            return false;
+        }
+        Cache.updateStamp(token);
+        return true;
     }
 
     /**
