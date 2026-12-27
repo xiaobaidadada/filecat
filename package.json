@@ -37,7 +37,10 @@
     "build-mdi-font": "node scripts/build_mdi_subset.js",
     "test": "prebuild --upload-files-gz filecat-linux --set-version \"\" -u 11234 ",
     "server-debug-js2": "tsc && node build/server/main/main.js --env ./env2",
-    "tcp-client-build-test": "tsc && npx webpack --config shell/config/webpack.tcp-client-cli.config.js"
+    "tcp-client-build-test": "tsc && npx webpack --config shell/config/webpack.tcp-client-cli.config.js",
+    "build-office-editor": "npm run build-docx-editor && npm run build-xlsx-editor",
+    "build-docx-editor": "cd office-kit/docx/site && npx vite build --config ../../../shell/config/office-editor/docx/vite.config.ts",
+    "build-xlsx-editor": "cd office-kit/xlsx/site && npx vite build --config ../../../shell/config/office-editor/xlsx/vite.config.ts"
   },
   "optionalDependencies": {
     "@lydell/node-pty": "^1.2.0-beta.19",
