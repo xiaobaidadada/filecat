@@ -1467,5 +1467,6 @@
   "ebook_key_type": "Type de clé",
   "ebook_key_path": "Chemin absolu",
   "ebook_key_name": "Nom du fichier",
-  "ebook_setting_tip": "Une fois activé, la position de lecture est enregistrée automatiquement et reprise à la prochaine ouverture du même livre. Le nombre maximum limite le total des enregistrements conservés, les plus anciens sont supprimés au-delà. Le type de clé détermine si la progression est enregistrée par chemin absolu ou uniquement par nom de fichier"
+  "ebook_setting_tip": "Une fois activé, la position de lecture est enregistrée automatiquement et reprise à la prochaine ouverture du même livre. Le nombre maximum limite le total des enregistrements conservés, les plus anciens sont supprimés au-delà. Le type de clé détermine si la progression est enregistrée par chemin absolu ou uniquement par nom de fichier",
+  "点击面包屑输入跳转目录": "Cliquer sur le fil d’Ariane pour saisir le répertoire"
 }

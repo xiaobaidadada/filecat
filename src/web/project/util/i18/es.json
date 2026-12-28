@@ -1467,5 +1467,6 @@
   "ebook_key_type": "Tipo de clave",
   "ebook_key_path": "Ruta absoluta",
   "ebook_key_name": "Nombre de archivo",
-  "ebook_setting_tip": "Al activarlo, la posición de lectura se guarda automáticamente y se reanuda al volver a abrir el mismo libro. El máximo limita el total de registros conservados y, al superarlo, se eliminan los registros más antiguos. El tipo de clave decide si el progreso se guarda por ruta absoluta o solo por nombre de archivo"
+  "ebook_setting_tip": "Al activarlo, la posición de lectura se guarda automáticamente y se reanuda al volver a abrir el mismo libro. El máximo limita el total de registros conservados y, al superarlo, se eliminan los registros más antiguos. El tipo de clave decide si el progreso se guarda por ruta absoluta o solo por nombre de archivo",
+  "点击面包屑输入跳转目录": "Haga clic en la ruta para escribir el directorio"
 }

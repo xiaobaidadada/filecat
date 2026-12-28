@@ -1471,5 +1471,6 @@
   "ebook_key_type": "Key type",
   "ebook_key_path": "Absolute path",
   "ebook_key_name": "File name",
-  "ebook_setting_tip": "When enabled, the reading position is saved automatically and resumed the next time the same book is opened. Max books to keep limits the total number of records kept; the oldest record is removed when exceeded. Key type decides whether progress is stored by absolute path or by file name only"
+  "ebook_setting_tip": "When enabled, the reading position is saved automatically and resumed the next time the same book is opened. Max books to keep limits the total number of records kept; the oldest record is removed when exceeded. Key type decides whether progress is stored by absolute path or by file name only",
+  "点击面包屑输入跳转目录": "Click breadcrumb to type target directory"
 }

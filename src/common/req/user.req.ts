@@ -263,6 +263,9 @@ export class UserData extends UserLogin {
 
     // 界面字号（个人保存），单位 px
     ace_font_size?: number;
+
+    // 面包屑点击后是否切换到输入框跳转目录（个人保存）
+    breadcrumbs_input_jump?: boolean;
 }
 
 // 个人隐私保存接口的请求体：字段名 = UserData 上的字段名
@@ -270,7 +273,7 @@ export type user_private_attr_req = Partial<Pick<UserData,
     "file_list_show_type" | "dir_show_type" | "not_pre_show_image" | "file_list_pagination_mode" |
     "file_time_show_type" | "file_list_stat" | "file_list_zoom" | "sql_preset_list" | "mount_color_list" |
     "search_exclude_names" | "md_editor_theme" | "ai_chat_zoom" | "ai_chat_content_max_width" | "ai_chat_content_align" | "comprehensive_sort" | "editor_auto_save" |
-    "ace_font_size">>;
+    "ace_font_size" | "breadcrumbs_input_jump">>;
 
 // 请求字段 -> UserData 字段 的取值映射，取不到就是 undefined，表示本次不更新
 export const USER_PRIVATE_ATTR_FIELDS: Record<keyof user_private_attr_req, (body: user_private_attr_req) => any> = {
@@ -291,6 +294,7 @@ export const USER_PRIVATE_ATTR_FIELDS: Record<keyof user_private_attr_req, (body
     comprehensive_sort: b => b.comprehensive_sort,
     editor_auto_save: b => b.editor_auto_save,
     ace_font_size: b => b.ace_font_size,
+    breadcrumbs_input_jump: b => b.breadcrumbs_input_jump,
 };
 
 // 综合排序的一条优先级规则

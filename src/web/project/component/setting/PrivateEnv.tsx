@@ -52,6 +52,8 @@ export function PrivateEnv() {
     const [language, set_language] = useState("");
     const [theme, set_theme] = useState<themes>("");
     const [upload_file_ignore, set_upload_file_ignore] = useState<themes>("");
+    // 点击面包屑时是否进入输入框跳转目录
+    const [breadcrumbs_input_jump, set_breadcrumbs_input_jump] = useState(false);
 
     // 编辑器自动保存：总开关 / 间隔秒数 / 勾选的编辑器列表
     const [auto_save_enable, set_auto_save_enable] = useState(false);
@@ -81,6 +83,7 @@ export function PrivateEnv() {
         set_language(userInfo?.user_data?.language);
         set_theme(userInfo?.user_data?.theme);
         set_upload_file_ignore(userInfo?.user_data?.upload_file_ignore)
+        set_breadcrumbs_input_jump(!!userInfo?.user_data?.breadcrumbs_input_jump)
         // 自动保存配置回填（user_data.editor_auto_save）
         const auto_save = userInfo?.user_data?.editor_auto_save;
         set_auto_save_enable(!!auto_save?.enable);
@@ -247,11 +250,13 @@ export function PrivateEnv() {
                 upload_file_ignore
             }
         });
-        if (result.code === RCode.Success) {
-            NotySuccess(t("修改成功"))
-        } else {
+        if (result.code !== RCode.Success) {
             return;
         }
+        await userHttp.post(Http_controller_router.user_save_private_attr, {
+            breadcrumbs_input_jump,
+        });
+        NotySuccess(t("修改成功"))
         initUserInfo();
     }
 
@@ -320,6 +325,11 @@ export function PrivateEnv() {
                             set_upload_file_ignore(value)
                         }} placeholderOut={t("拖拽文件上传忽略列表")} placeholder={"node_modules *.js"}
                                    no_border={true}/>
+                        <InputCheckbox context={t("点击面包屑输入跳转目录")}
+                                       selected={breadcrumbs_input_jump}
+                                       onchange={() => {
+                                           set_breadcrumbs_input_jump(!breadcrumbs_input_jump);
+                                       }}/>
                     </Card>
                 </Dashboard>
 

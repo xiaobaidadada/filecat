@@ -6,6 +6,8 @@ import {InputText} from "./Input";
 import {DivOverlayTransparent, MenuSelect, OverlayTransparent} from "./Dashboard";
 import {useTranslation} from "react-i18next";
 import {Icon} from "./Button";
+import {useAtom} from "jotai";
+import {$stroe} from "../../project/util/store";
 // import '../resources/css/all.css'
 // 依靠路由的面包屑
 // 也支持外部直接传入路径层级（paths），此时不再从路由解析，点击走 on_click 回调，
@@ -38,6 +40,8 @@ export function RouteBreadcrumbs(props: {
     const [prePath, setPrePath] = useState('/');
     const [input_path, set_input_path] = useState(undefined);
     const { t, i18n } = useTranslation();
+    // 个性化设置里控制点击面包屑是否进入输入跳转目录
+    const [user_base_info] = useAtom($stroe.user_base_info);
 
     // 外部层级用序列化值做依赖，避免父组件每次渲染新建数组导致 effect 反复执行
     const paths_key = external ? JSON.stringify(props.paths) : '';
@@ -165,9 +169,10 @@ export function RouteBreadcrumbs(props: {
     }, [location, collapsed_count]);
 
     return <div className="breadcrumbs" ref={box_ref} onClick={(event) => {
-        if(input_path !== undefined) {
+        // 关闭「点击面包屑输入跳转目录」后，点击不再切换到输入框
+        if (input_path !== undefined) {
             set_input_path(undefined)
-        } else {
+        } else if (user_base_info?.user_data?.breadcrumbs_input_jump) {
             set_input_path("")
         }
     }} >

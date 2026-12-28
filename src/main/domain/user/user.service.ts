@@ -93,6 +93,7 @@ export class UserService {
             upload_file_ignore_list: user.upload_file_ignore_list,
             editor_auto_save: user.editor_auto_save,
             comprehensive_sort: user.comprehensive_sort,
+            breadcrumbs_input_jump: user.breadcrumbs_input_jump,
         };
     }
 

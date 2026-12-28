@@ -12,7 +12,7 @@ import {InputCheckbox, InputTextIcon} from "../../../meta/component/Input";
 import {ActionButton} from "../../../meta/component/Button";
 import {SearchExcludePanel} from "./SearchExcludePanel";
 import {SearchIgnoreSetting} from "./SearchIgnoreSetting";
-import {get_open_mode_by_type, use_file_open, user_click_file} from "../file/FileUtil";
+import {get_open_mode_by_type} from "../file/FileUtil";
 import {getFileFormat} from "../../../../common/FileMenuType";
 import {fileHttp} from "../../util/config";
 import {formatFileSize} from "../../../../common/ValueUtil";
@@ -44,8 +44,6 @@ export function FileDeepSearch(props: {
     const navigate = useNavigate();
     const [, set_prompt_card] = useAtom($stroe.prompt_card);
     const [user_base_info] = useAtom($stroe.user_base_info);
-    const {click_file} = user_click_file();
-    const file_open = use_file_open();
     const [keyword, setKeyword] = useState("");
     // 可用搜索模式：调用方没指定就两种都给；只剩一种时默认用它
     const search_types = props.search_types ?? ["name", "content"];
@@ -206,25 +204,19 @@ export function FileDeepSearch(props: {
         navigate(routerConfig.file + target.split("/").map(encodeURIComponent).join("/"));
     };
 
-    // 点结果行的「打开文件」按钮：交给统一的 click_file 打开
-    // （由它按文件类型分派到文本/图片/md/表格等编辑器，和文件列表里双击完全一致）。
-    const open_item = async (item: file_deep_search_item) => {
+    // 点结果行的「打开文件」按钮：跳到文件所在目录并带上预览参数，
+    // 由 FileList 的 auto_open_preview 统一按文件类型打开（和双击文件、刷新恢复走同一条路径）。
+    const open_item = (item: file_deep_search_item) => {
         const dir = item.path.slice(0, item.path.lastIndexOf("/") + 1) || "/";
         const type = getFileFormat(item.name);
         close();
-        navigate(routerConfig.file + dir.split("/").map(encodeURIComponent).join("/"));
-        await new Promise(r => setTimeout(r, 300));
-        await click_file({
-            name: item.name,
-            // 搜索结果本身就是完整 web 路径，直接用，避免依赖当前路由拼出错误地址
-            file_path: trimStart(item.path),
-            size: item.size,
-            mtime: (item as any).mtime,
-            opt_shell: true,
-            close: () => file_open(null),
-            // 写完整相对路径，刷新后才能从子目录恢复，而不是只有文件名
-            on_opened: () => file_open({name: trimStart(item.path), mode: get_open_mode_by_type(type)!}),
-        });
+        const search = new URLSearchParams();
+        // 完整 web 相对路径，auto_open_preview 里带 / 时直接使用，不再拼当前目录
+        search.set("preview_file_name", trimStart(item.path));
+        search.set("preview_mode", get_open_mode_by_type(type)!);
+        navigate(
+            routerConfig.file + dir.split("/").map(encodeURIComponent).join("/") + "?" + search.toString()
+        );
     };
 
     // 下载：搜索结果的 path 以 / 开头（相对系统根目录），

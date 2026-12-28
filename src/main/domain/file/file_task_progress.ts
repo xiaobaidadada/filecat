@@ -6,6 +6,7 @@ import {
     file_task_status,
     file_task_type
 } from "../../../common/req/file.req";
+import {file_clipboard_service} from "./file_clipboard.service";
 
 /**
  * 批量文件任务的进度推送。
@@ -31,7 +32,7 @@ export class file_task_progress {
                 private user_id: string,
                 type: file_task_type,
                 total: number,
-                private task_id: string = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`) {
+                task_id: string = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`) {
         this.pojo = {
             task_id,
             type,
@@ -138,6 +139,7 @@ export class file_task_progress {
         this.pojo.speed = 0;
         this.push(true);
         this.unregister();
+        file_clipboard_service.del(this.user_id);
     }
 
     /**
