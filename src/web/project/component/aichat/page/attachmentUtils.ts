@@ -5,14 +5,17 @@
 import { ai_agent_message_attachment_item } from "../../../../../common/req/filecat.ai.pojo";
 
 /** 文件扩展名→文本类型映射：用于判断附件是文本/图片/二进制 */
-const TEXT_LIKE_EXT = /\.(md|txt|json|js|jsx|ts|tsx|css|html?|xml|ya?ml|py|java|go|rs|c|cpp|h|hpp|sh|bat|cmd|ini|toml|csv|log|sql|env|gitignore|dockerfile)$/i;
+const TEXT_LIKE_EXT = /\.(md|txt|json|js|jsx|ts|tsx|css|html?|xml|ya?ml|py|java|go|rs|c|cpp|h|hpp|sh|bat|cmd|ini|toml|csv|log|sql|env|gitignore)$/i;
+
+/** 没有扩展名但内容通常是文本的文件名（Dockerfile、Makefile 等） */
+const TEXT_LIKE_NAME = /^(dockerfile|makefile|jenkinsfile|vagrantfile|license|readme|procfile)$/i;
 
 /** 根据 MIME 类型和文件名猜测附件类型 */
 export function guessAttachmentKind(file: File): "text" | "image" | "binary" {
     if (file.type?.startsWith("image/")) {
         return "image";
     }
-    if (file.type?.startsWith("text/") || TEXT_LIKE_EXT.test(file.name)) {
+    if (file.type?.startsWith("text/") || TEXT_LIKE_EXT.test(file.name) || TEXT_LIKE_NAME.test(file.name)) {
         return "text";
     }
     return "binary";

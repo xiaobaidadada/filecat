@@ -34,7 +34,11 @@ export function AttachmentList({attachments = []}: { attachments?: ai_agent_mess
         <div className="chat-message-attachments">
             {attachments.map((attachment, index) => (
                 <div key={`${attachment.name}_${index}`} className="chat-message-attachment">
-                    <Icon icon={'attach_file'}/>
+                    {attachment.kind === 'image' && attachment.content?.startsWith('data:image/') ? (
+                        <img className="chat-message-attachment__thumb" src={attachment.content} alt={attachment.name}/>
+                    ) : (
+                        <Icon icon={'attach_file'}/>
+                    )}
                     <span>{attachment.name}</span>
                     <small>{attachment.size} B</small>
                 </div>

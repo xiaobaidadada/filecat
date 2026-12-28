@@ -20,17 +20,37 @@ export function AttachmentStrip({
     onRemove: (index: number) => void;
     on_preview: (index: number) => void;
 }) {
+    // 图片附件生成预览地址，依赖列表变化时撤销旧的 object URL
+    const preview_urls = React.useMemo(() => {
+        return pendingAttachments.map(file => file.type.startsWith('image/') ? URL.createObjectURL(file) : '');
+    }, [pendingAttachments]);
+    React.useEffect(() => {
+        return () => {
+            preview_urls.forEach(url => {
+                if (url) URL.revokeObjectURL(url);
+            });
+        };
+    }, [preview_urls]);
+
     if (pendingAttachments.length === 0) return null;
     return (
         <div className="chat-attachment-strip">
             {pendingAttachments.map((file, index) => (
                 <div key={`${file.name}_${index}`} className="chat-attachment-chip"
                      onClick={() => on_preview(index)}>
-                    <Icon icon={'attach_file'}/>
-                    <span title={file.name}>{file.name}</span>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(index); }}>
-                        <Icon icon={'close'}/>
-                    </button>
+                    <div className="chat-attachment-chip__preview">
+                        {preview_urls[index] ? (
+                            <img className="chat-attachment-chip__thumb" src={preview_urls[index]} alt={file.name}/>
+                        ) : (
+                            <Icon icon={'attach_file'}/>
+                        )}
+                    </div>
+                    <div className="chat-attachment-chip__footer">
+                        <span title={file.name}>{file.name}</span>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(index); }}>
+                            <Icon icon={'close'}/>
+                        </button>
+                    </div>
                 </div>
             ))}
         </div>

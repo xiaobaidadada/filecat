@@ -21,7 +21,11 @@ export function renderMessageByType(
                 <div key={`${attachment.name}_${index}`}
                      className={"chat-message-attachment" + (on_attachment_click ? " chat-message-attachment--clickable" : "")}
                      onClick={on_attachment_click ? () => on_attachment_click(attachment) : undefined}>
-                    <Icon icon={'attach_file'}/>
+                    {attachment.kind === 'image' && attachment.content?.startsWith('data:image/') ? (
+                        <img className="chat-message-attachment__thumb" src={attachment.content} alt={attachment.name}/>
+                    ) : (
+                        <Icon icon={'attach_file'}/>
+                    )}
                     <span>{attachment.name}</span>
                     <small>{attachment.size} B</small>
                 </div>
