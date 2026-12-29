@@ -107,8 +107,12 @@ export function BaseFileItem(props: FileItemData & {
         style["--mount-color"] = props.mount_color
     }
     // 开启状态检测且有结果时，云朵图标用状态色覆盖挂载标识色
-    if (props.mount && props.mount_status !== undefined) {
-        style["--mount-color"] = props.mount_status ? DEFAULT_COLOR : "var(--textSecondary)"
+    if (props.mount) {
+        if (props.mount_status === undefined || props.mount_status === true ) {
+            style["--mount-color"] =  DEFAULT_COLOR
+        } else {
+            style["--mount-color"] = "var(--textSecondary)"
+        }
     }
     const itemClassName = props.mount ? "item mount-item" : "item";
     return (<div {...props.extraAttr} onClick={() => {
