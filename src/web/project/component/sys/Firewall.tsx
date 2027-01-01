@@ -174,7 +174,7 @@ export function Firewall() {
             <Row>
 
                 {/* 添加规则 */}
-                <Column widthPer={35}>
+                <Column widthPer={35} maxWidth={"35rem"}>
                     <CardFull title={t("添加ufw规则")} rightTopCom={
                         <ActionButton icon={"add"} title={t("添加")} onClick={addRule}/>
                     }>
@@ -203,7 +203,7 @@ export function Firewall() {
             </Row>
 
             <Row>
-                <Column widthPer={80}>
+                <Column widthPer={80} maxWidth={"60rem"}>
                     <CardFull title={t("规则列表")} rightTopCom={
                         <div style={{display: 'flex', gap: '0.4rem'}}>
                             <ButtonText text={t("名单视图")} clickFun={() => setViewMode("list")}/>

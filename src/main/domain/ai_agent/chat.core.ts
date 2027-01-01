@@ -487,7 +487,8 @@ export class ChatCore {
         if (env.options_http_get_prompt_list?.length) {
             await Promise.all(env.options_http_get_prompt_list.map(async url => {
                 try {
-                    const text = await HttpRequest.get(url);
+                    const res = await HttpRequest.request({ url, signal: controller.signal });
+                    const text = res.data;
                     if (typeof text === "string") {
                         user_local_file_prompt += text;
                     } else if (text !== null && text !== undefined) {

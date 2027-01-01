@@ -43,7 +43,7 @@ import {RCode} from "../../../common/Result.pojo";
 import {fileCompress} from "./file.compress";
 import {get_bin_dependency} from "../bin/get_bin_dependency";
 import {getFileFormat} from "../../../common/FileMenuType";
-import {removeTrailingPath, trim_slashes} from "../../../common/StringUtil";
+import {decode_uri_str, removeTrailingPath, trim_slashes} from "../../../common/StringUtil";
 import si from "systeminformation";
 import multer from 'multer';
 import {Request, Response} from "express";
@@ -1822,7 +1822,7 @@ export class FileService  {
 
     /** 删除单个文件/目录，含挂载接管与回收站逻辑 */
     private async delete_one(token, filePath: string) {
-        let sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(filePath));
+        let sysPath = path.join(settingService.getFileRootPath(token), decode_uri_str(filePath));
         userService.check_user_path(token, sysPath)
         if (userService.protectionCheck(sysPath, token) || settingService.protectionCheck(sysPath)) {
             throw "保护路径不能删除";
@@ -2572,7 +2572,7 @@ export class FileService  {
         if (!data || !data.name) {
             return;
         }
-        const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(data.name));
+        const sysPath = path.join(settingService.getFileRootPath(token), decode_uri_str(data.name));
         userService.check_user_path(token, sysPath);
         userService.check_user_only_path(token, sysPath);
 
@@ -2600,9 +2600,9 @@ export class FileService  {
             return;
         }
         const root_path = settingService.getFileRootPath(token);
-        const sysPath = path.join(root_path, decodeURIComponent(data.name));
+        const sysPath = path.join(root_path, decode_uri_str(data.name));
         userService.check_user_path(token, sysPath)
-        const sysPathNew = path.join(root_path, decodeURIComponent(data.newName));
+        const sysPathNew = path.join(root_path, decode_uri_str(data.newName));
         userService.check_user_path(token, sysPathNew)
 
         // 挂载接管

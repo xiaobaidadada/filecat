@@ -337,3 +337,12 @@ export function trim_slashes(value?: string): string {
     if (!value) return "";
     return value.replace(/^\/+|\/+$/g, "");
 }
+
+
+export function decode_uri_str(value: string): string {
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        return value;
+    }
+}
