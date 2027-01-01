@@ -51,7 +51,7 @@
     "7zip-min": "^3.0.3",
     "better-sqlite3": "^12.6.2",
     "node-libsmb2": "1.4.3",
-    "node-process-watcher": "^1.7.7"
+    "node-process-watcher": "^1.7.9"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1141.0",
