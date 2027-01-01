@@ -842,8 +842,8 @@ export const user_click_file = () => {
                 fileName: name,
                 value,
                 save: async (context) => {
-                    const data: saveTxtReq = {context}
-                    const rsq = await fileHttp.post(`save/${file_path_}`, data)
+                    const data: saveTxtReq = {context, path: file_path_}
+                    const rsq = await fileHttp.post(`save`, data)
                     if (rsq.code === 0) {
                         editor_data.set_value_temp('')
                     }
@@ -882,9 +882,10 @@ export const user_click_file = () => {
                         return;
                     }
                     const data: saveTxtReq = {
-                        context
+                        context,
+                        path: file_path_
                     }
-                    const rsq = await fileHttp.post(`save/${file_path_}`, data)
+                    const rsq = await fileHttp.post(`save`, data)
                     if (rsq.code === 0) {
                         editor_data.set_value_temp('')
                     }

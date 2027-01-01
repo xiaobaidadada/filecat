@@ -1880,7 +1880,7 @@ export class FileService  {
         if (context === null || context === undefined) {
             return;
         }
-        let sysPath = decodeURIComponent(filePath)
+        let sysPath = decode_uri_str(filePath)
         if(path.isAbsolute(sysPath)) {
 
         } else {
@@ -2771,11 +2771,11 @@ export class FileService  {
         const range = ctx.header("Range");
         const res = ctx.res
         if (!Array.isArray(file)) {
-            const p = decodeURIComponent(file);
+            const p = decode_uri_str(file);
             if(isAbsolutePath(p)) {
                 file = p;
             } else {
-                file  = path.join(settingService.getFileRootPath(token), decodeURIComponent(file));
+                file  = path.join(settingService.getFileRootPath(token), p);
             }
             userService.check_user_path(token, file)
         } else {
@@ -3516,12 +3516,13 @@ export class FileService  {
 
     async log_viewer(data: WsData<LogViewerPojo>) {
         const pojo = data.context as LogViewerPojo;
+        if(!pojo)return ;
         pojo.context = "";
         pojo.context_list = [];
         pojo.context_position_list = [];
         pojo.context_start_position_list = [];
         const root_path = settingService.getFileRootPath((data.wss as Wss).token);
-        let file_path = decodeURIComponent(pojo.path);
+        let file_path = decode_uri_str(pojo.path);
         if (!isAbsolutePath(file_path)) {
             file_path = path.join(root_path, file_path);
         }

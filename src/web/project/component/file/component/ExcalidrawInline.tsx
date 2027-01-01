@@ -88,7 +88,7 @@ export default function ExcalidrawInline(props: Props) {
             return false;
         }
         const save_path = latest.current.props.save_path;
-        const rsq = await fileHttp.post(`save/${save_path.split("/").map(encodeURIComponent).join("/")}`, {context});
+        const rsq = await fileHttp.post(`save`, {path: save_path.split("/").map(encodeURIComponent).join("/"), context});
         if (rsq.code === RCode.Success) {
             savedRef.current = context;
             dirtyRef.current = false;

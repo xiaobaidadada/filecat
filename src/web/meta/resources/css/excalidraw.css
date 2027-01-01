@@ -12,6 +12,13 @@
     overflow: auto;
 }
 
+/* 在 OfficeEditorMenu 外壳内：由外壳负责全屏，这里回归文档流 */
+.office-editor #excalidraw-container {
+    position: relative;
+    z-index: auto;
+    height: 100%;
+}
+
 #excalidraw-container .excalidraw-context {
     width:100%;
     height: 100%;

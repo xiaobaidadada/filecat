@@ -118,10 +118,10 @@ export default function MindEditor() {
                             set_mind_editor({});
                             return true;
                         }
-                        const rsq = await fileHttp.post(
-                            `save/${getRouterAfter("file", getRouterPath())}${mind_editor.name}`,
-                            {context},
-                        );
+                        const rsq = await fileHttp.post(`save`, {
+                            path: `${getRouterAfter("file", getRouterPath())}${mind_editor.name}`,
+                            context,
+                        });
                         if (rsq.code === RCode.Success) {
                             // 自动保存不弹成功提示
                             if (!silent) NotySuccess(t("保存成功"));

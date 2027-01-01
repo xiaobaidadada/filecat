@@ -1,5 +1,5 @@
 // 定义一个控制器
-import {Body, Delete, Get, JsonController, Param, Post, Put, QueryParam, Req, Res} from "routing-controllers";
+import {Body, Get, JsonController, Param, Post, Put, QueryParam, Req, Res} from "routing-controllers";
 import {
     FileCompressPojo,
     FileTypeEnum,
@@ -118,10 +118,10 @@ export class FileController {
     }
 
 
-    @Delete('/:path([^"]{0,})')
-    async deletes(@Req() ctx, @Param("path") path?: string) {
+    @Post('/delete/one')
+    async deletes(@Req() ctx, @Body() data?: { path?: string }) {
         userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_delete_cut_rename);
-        return await FileServiceImpl.deletes(ctx.headers.authorization, path);
+        return await FileServiceImpl.deletes(ctx.headers.authorization, data?.path);
     }
 
     /** 批量删除：一次请求删多个，进度走 WS 推送 */
@@ -138,11 +138,11 @@ export class FileController {
         return await FileServiceImpl.task_cancel(ctx.headers.authorization, data?.task_id);
     }
 
-    @Post('/save/:path([^"]{0,})') // 保存的是文本 最大50MB
-    async save(@Req() ctx, @Param("path") path?: string, @Body({options: {limit: 6250000}}) data?: saveTxtReq) {
+    @Post('/save') // 保存的是文本 最大50MB
+    async save(@Req() ctx, @Body({options: {limit: 6250000}}) data?: saveTxtReq) {
         if (userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update, false) ||
             userService.have_user_auth(ctx.headers.authorization, UserAuth.filecat_file_context_update_upload_created_copy_decompression, false)) {
-            await FileServiceImpl.save(ctx.headers.authorization, data?.context, path);
+            await FileServiceImpl.save(ctx.headers.authorization, data?.context, data?.path);
             return Sucess("1");
         }
         return Fail("no permission")

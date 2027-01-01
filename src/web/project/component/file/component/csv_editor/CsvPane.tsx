@@ -37,7 +37,7 @@ export default function CsvPane(props: Props) {
 		if (!handle) {
 			return false;
 		}
-		const rsq = await fileHttp.post(`save/${encode_path(save_path)}`, {context: handle.to_csv()});
+		const rsq = await fileHttp.post(`save`, {path: encode_path(save_path), context: handle.to_csv()});
 		if (rsq.code !== 0) {
 			NotyFail(rsq.message ?? "保存失败");
 			return false;

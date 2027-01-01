@@ -1,4 +1,6 @@
 // 将数组作为循环队列，获取某个元素后的下一个元素
+import {decode_uri_str} from "./StringUtil";
+
 export function getNextByLoop(list, value) {
     const index = getIndexByList(list, value);
 
@@ -334,7 +336,7 @@ export function getPathLastname(path: string, includeExt: boolean = true): strin
         }
     }
 
-    return decodeURIComponent(lastname??'');
+    return decode_uri_str(lastname??'');
 }
 
 

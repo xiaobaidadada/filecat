@@ -7,6 +7,7 @@ export interface fileReq {
 
 export interface saveTxtReq {
     context: string
+    path: string
 }
 
 /** 二进制文件保存（xlsx） */

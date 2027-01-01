@@ -13,6 +13,7 @@ import {use_editor_auto_save} from "../../../util/editor_auto_save";
 import "@excalidraw/excalidraw/index.css";
 import {EditorAutoSaveEnum} from "../../../../../common/req/user.req";
 import {using_confirm} from "../../prompts/prompt.util";
+import OfficeEditorMenu from "./office/OfficeEditorMenu";
 
 type ExcalidrawSceneData = {
     type?: string;
@@ -58,6 +59,12 @@ export default function ExcalidrawEditor() {
     });
     // 场景有改动标记（自动保存用；保存成功后清除）
     const dirty_ref = useRef(false);
+    const [dirty, set_dirty] = useState(false);
+    /** 同步脏标记（ref 供快捷键/自动保存读，state 驱动顶栏刷新） */
+    const set_dirty_flag = (v: boolean) => {
+        dirty_ref.current = v;
+        set_dirty(v);
+    };
     // 保存时的内容快照：用于判断 onChange 是否只是选中/滚动等视图状态变化
     const saved_ref = useRef<string | null>(null);
 
@@ -65,7 +72,7 @@ export default function ExcalidrawEditor() {
         let cancelled = false;
 
         const load = async () => {
-            dirty_ref.current = false;
+            set_dirty_flag(false);
             saved_ref.current = null;
             if (!excalidraw_editor?.url) {
                 setInitialData(null);
@@ -120,10 +127,10 @@ export default function ExcalidrawEditor() {
         do_close();
     };
 
-    const save = async (silent = false) => {
+    const save = async (silent = false): Promise<boolean> => {
         if (!excalidrawAPI) {
             if (!silent) NotyFail("Editor is not ready");
-            return;
+            return false;
         }
 
         const elements = excalidrawAPI.getSceneElements();
@@ -141,17 +148,19 @@ export default function ExcalidrawEditor() {
         };
 
         const content = JSON.stringify(data);
-        const rsq = await fileHttp.post(
-            `save/${getRouterAfter("file", getRouterPath())}${excalidraw_editor.name}`,
-            {context: content},
-        );
+        const rsq = await fileHttp.post(`save`, {
+            path: `${getRouterAfter("file", getRouterPath())}${excalidraw_editor.name}`,
+            context: content,
+        });
 
         if (rsq.code === RCode.Success) {
             // 自动保存不弹成功提示，只在手动保存时提示
             if (!silent) NotySuccess(t("保存成功"));
             saved_ref.current = content;
-            dirty_ref.current = false;
+            set_dirty_flag(false);
+            return true;
         }
+        return false;
     };
 
     // 编辑器自动保存（个人设置里可配置开关/间隔/编辑器范围）
@@ -178,6 +187,7 @@ export default function ExcalidrawEditor() {
     }, []);
 
     return (
+        <OfficeEditorMenu name={excalidraw_editor.name} dirty={dirty} on_save={save} on_close={close}>
         <div id={"excalidraw-container"}>
             <div className={"excalidraw-context"}>
                 {loading && <div className="common-box common-box-center">Loading...</div>}
@@ -212,7 +222,7 @@ export default function ExcalidrawEditor() {
                             if (JSON.stringify(data) === saved_ref.current) {
                                 return;
                             }
-                            dirty_ref.current = true;
+                            set_dirty_flag(true);
                         }}
                         onKeyDown={(event) => {
                             if ((event.ctrlKey || event.metaKey) && (event.key === "s" || event.key === "S" || event.keyCode === 83)) {
@@ -247,5 +257,6 @@ export default function ExcalidrawEditor() {
                 )}
             </div>
         </div>
+        </OfficeEditorMenu>
     );
 }

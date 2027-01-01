@@ -1072,10 +1072,10 @@ export default function Studio(props) {
                                 mind_api.current = handle;
                             }}
                             on_save={async (context: string) => {
-                                const rsq = await fileHttp.post(
-                                    `save/${edit_file_path.split("/").map(encodeURIComponent).join("/")}`,
-                                    {context},
-                                );
+                                const rsq = await fileHttp.post(`save`, {
+                                    path: edit_file_path.split("/").map(encodeURIComponent).join("/"),
+                                    context,
+                                });
                                 return rsq.code === RCode.Success;
                             }}
                         />
@@ -1093,10 +1093,10 @@ export default function Studio(props) {
                                 timeline_api.current = handle;
                             }}
                             on_save={async (context: string) => {
-                                const rsq = await fileHttp.post(
-                                    `save/${edit_file_path.split("/").map(encodeURIComponent).join("/")}`,
-                                    {context},
-                                );
+                                const rsq = await fileHttp.post(`save`, {
+                                    path: edit_file_path.split("/").map(encodeURIComponent).join("/"),
+                                    context,
+                                });
                                 return rsq.code === RCode.Success;
                             }}
                         />
@@ -1200,8 +1200,8 @@ export default function Studio(props) {
                                  ace_api.current = api;
                              }}
                              save={async (silent?: boolean) => {
-                                 const data: saveTxtReq = {context: editor_data.get_editor_value()};
-                                 const rsq = await fileHttp.post(`save/${edit_file_path.split("/").map(encodeURIComponent).join("/")}`, data);
+                                 const data: saveTxtReq = {context: editor_data.get_editor_value(), path: edit_file_path.split("/").map(encodeURIComponent).join("/")};
+                                 const rsq = await fileHttp.post(`save`, data);
                                  if (rsq.code !== RCode.Success && !silent) {
                                      NotyFail(t("保存失败"));
                                  }

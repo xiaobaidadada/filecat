@@ -30,7 +30,7 @@ export function FilesDelete(props) {
     }
     async function confirm() {
         if (showPrompt.data.path) {
-           const r = await fileHttp.delete(showPrompt.data.path);
+           const r = await fileHttp.post('delete/one', {path: showPrompt.data.path});
            if (r.code === RCode.PROTECT_FILE) {
                NotyFail(t("保护路径不能删除"));
            }
