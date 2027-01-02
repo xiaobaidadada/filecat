@@ -17,6 +17,7 @@ import {getFileFormat} from "../../../../common/FileMenuType";
 import {fileHttp} from "../../util/config";
 import {formatFileSize} from "../../../../common/ValueUtil";
 import {trimStart} from "../../../../common/ListUtil";
+import {decode_uri_str} from "../../../../common/StringUtil";
 
 // 最多往 DOM 里渲染的结果条数。搜索结果可能几万条（例如关键词只输一个字母），
 // 全量渲染会直接卡死页面，所以只渲染前这么多条，其余提示用户细化关键词。
@@ -77,7 +78,7 @@ export function FileDeepSearch(props: {
     // 重新发起搜索时要复位，否则新搜索的结果会被一起丢弃
     const cancelled = useRef(false);
     // 路由里的路径是 URL 编码的，展示给用户时要解码，否则中文目录会显示成 %E6%B5%8B
-    const show_path = decodeURIComponent(props.base_path);
+    const show_path = decode_uri_str(props.base_path);
 
     const close = () => set_prompt_card({open: false});
 

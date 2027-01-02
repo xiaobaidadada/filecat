@@ -33,7 +33,7 @@ import {RCode} from "../../../../../common/Result.pojo";
 import {routerConfig} from "../../../../../common/RouterConfig";
 import QrCodeView from "../../file/component/QrCodeView";
 import {formatFileSize} from "../../../../../common/ValueUtil";
-import {formatDate, formatPermissions} from "../../../../../common/StringUtil";
+import {decode_uri_str, formatDate, formatPermissions} from "../../../../../common/StringUtil";
 import {ButtonText, Icon} from "../../../../meta/component/Button";
 import {use_click_folder, use_file_open, use_get_now_abs_path, user_click_file} from "../../file/FileUtil";
 import {getFilesByIndexs, getFileNameByLocation} from "../../file/FileUtil";
@@ -477,7 +477,7 @@ export function FileMenu() {
                 copyToClipboard(showPrompt.data.filename)
                 break;
             case common_menu_type.file_copy_now_path:
-                copyToClipboard(path_join(decodeURIComponent(getRouterAfter('file', getRouterPath())), showPrompt.data.filename))
+                copyToClipboard(path_join(decode_uri_str(getRouterAfter('file', getRouterPath())), showPrompt.data.filename))
                 break;
             case common_menu_type.file_copy_ab_path:
                 copyToClipboard(get_ab_path())
@@ -559,7 +559,7 @@ export function FileMenu() {
                 // set_studio({folder_path: showPrompt.data.path, name: showPrompt.data.filename});
                 close();
                 // getRouterPath() 返回的是 URL 编码态路径，直接再编码会变成双重编码
-                navigate(`${routerConfig.studio_page}/${encodeURIComponent(decodeURIComponent(`/file/${get_menu_file_path()}`))}`);
+                navigate(`${routerConfig.studio_page}/${encodeURIComponent(decode_uri_str(`/file/${get_menu_file_path()}`))}`);
             }
                 break;
             case common_menu_type.blank_search_mode : {

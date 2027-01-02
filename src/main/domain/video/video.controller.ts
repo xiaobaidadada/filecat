@@ -9,6 +9,7 @@ import {Sucess} from "../../../common/Result";
 import {data_common_key} from "../data/data_type";
 import {userService} from "../user/user.service";
 import {UserAuth} from "../../../common/req/user.req";
+import {decode_uri_str} from "../../../common/StringUtil";
 
 const navindex_video_key = data_common_key.navindex_video_key;
 @JsonController("/video")
@@ -17,7 +18,7 @@ export class VideoController {
     @otherMsg(CmdType.rtsp_get)
     getRtsp(ws: WebSocket,query:{[key: string]: string}) {
         userService.have_user_auth(query['token'], UserAuth.rtsp_proxy);
-        videoService.getRtsp(decodeURIComponent(query["url"]),ws);
+        videoService.getRtsp(decode_uri_str(query["url"]),ws);
     }
 
     @Post('/tag/save')

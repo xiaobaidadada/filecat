@@ -22,7 +22,7 @@ import {PtyShell} from "pty-shell";
 import {SysPojo} from "../../../../common/req/sys.pojo";
 import {UserAuth} from "../../../../common/req/user.req";
 import {Base_data_util} from "../../data/basedata/base_data_util";
-import {removeTrailingPath} from "../../../../common/StringUtil";
+import {decode_uri_str, removeTrailingPath} from "../../../../common/StringUtil";
 import {workflow_realtime_tree_list} from "../../../../common/req/common.pojo";
 import {formatter_time} from "../../../../common/ValueUtil";
 import {FileUtil} from "../FileUtil";
@@ -556,7 +556,7 @@ export class WorkflowService {
         const token: string = (data.wss as Wss).token;
         const pojo = data.context as WorkflowReq;
         const root_path = settingService.getFileRootPath(token);
-        const file_path = path.join(root_path, decodeURIComponent(pojo.path));
+        const file_path = path.join(root_path, decode_uri_str(pojo.path));
         userService.check_user_path(token, file_path)
         const user_info = userService.get_user_info_by_token(token);
         if (pojo.run_type === WorkRunType.start) {
@@ -681,7 +681,7 @@ export class WorkflowService {
         const token: string = (data.wss as Wss).token;
         const pojo = data.context as WorkFlowRealTimeOneReq;
         const root_path = settingService.getFileRootPath(token);
-        const file_path = path.join(root_path, decodeURIComponent(pojo.filename_path));
+        const file_path = path.join(root_path, decode_uri_str(pojo.filename_path));
         userService.check_user_path((data.wss as Wss).token, file_path)
         const v = work_exec_map.get(file_path);
         if (!v) {
@@ -697,7 +697,7 @@ export class WorkflowService {
         const token: string = (data.wss as Wss).token;
         const pojo = data.context as WorkflowGetReq;
         const root_path = settingService.getFileRootPath(token);
-        const dir_path = path.join(root_path, decodeURIComponent(pojo.dir_path), workflow_dir_name);
+        const dir_path = path.join(root_path, decode_uri_str(pojo.dir_path), workflow_dir_name);
         userService.check_user_path((data.wss as Wss).token, dir_path)
         const basedata = new Base_data_util({base_dir: dir_path});
         const r = new WorkflowGetRsq();
@@ -729,7 +729,7 @@ export class WorkflowService {
         const token: string = (data.wss as Wss).token;
         const pojo = data.context as WorkflowGetReq;
         const root_path = settingService.getFileRootPath(token);
-        const dir_path = path.join(root_path, decodeURIComponent(pojo.dir_path), workflow_dir_name);
+        const dir_path = path.join(root_path, decode_uri_str(pojo.dir_path), workflow_dir_name);
         userService.check_user_path((data.wss as Wss).token, dir_path)
         const basedata = new Base_data_util({base_dir: dir_path});
         const r = new WorkflowGetRsq();
@@ -748,10 +748,10 @@ export class WorkflowService {
         const pojo = data.context as WorkflowGetReq;
         const wss = (data.wss as Wss);
         const root_path = settingService.getFileRootPath(token);
-        const dir_path = path.join(root_path, pojo.dir_path);
+        const dir_path = path.join(root_path, decode_uri_str(pojo.dir_path));
         userService.check_user_path((data.wss as Wss).token, dir_path)
         const runing_filename_list = [];
-        const parent = removeTrailingPath(decodeURIComponent(dir_path));
+        const parent = removeTrailingPath(decode_uri_str(dir_path));
         for (const key of work_exec_map.keys()) {
             const child = removeTrailingPath(path.dirname(key));
             const p = work_exec_map.get(key);

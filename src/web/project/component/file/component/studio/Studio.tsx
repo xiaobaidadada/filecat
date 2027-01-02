@@ -51,6 +51,7 @@ const MdEditor = React.lazy(() => import("../md_editor/MdEditor"));
 const MdOutline = React.lazy(() => import("../md_editor/MdOutline"));
 import type {MdEditorPaneApi, MdEditorPaneProps} from "../md_editor/MdEditor";
 import type {OutlineItem} from "../md_editor/MdOutline";
+import {decode_uri_str} from "../../../../../../common/StringUtil";
 // 通用聊天面板：这里以「内嵌模式」放到右侧，Header 由面板自己渲染
 const ChatPanel = React.lazy(() => import("../../../aichat/page/ChatPanel"));
 // 内嵌画板编辑器（.draw / .excalidraw）
@@ -290,7 +291,7 @@ export default function Studio(props) {
         const rest = location.pathname.startsWith(prefix)
             ? location.pathname.slice(prefix.length)
             : "";
-        const p = getRouterAfter('file', decodeURIComponent(rest));
+        const p = getRouterAfter('file', decode_uri_str(rest));
         // 根目录返回空串，不能是 "/"：子项路径是 `${folder_path}${name}`，
         // 带前导斜杠会拼出 /api/file//name，后端按绝对路径找不到文件
         if (!p) {

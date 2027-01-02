@@ -19,7 +19,7 @@ import multer from 'multer';
 import {DataUtil} from "../data/DataUtil";
 import {data_common_key, data_dir_tem_name} from "../data/data_type";
 import {userService} from "../user/user.service";
-import {generateRandomHash} from "../../../common/StringUtil";
+import {decode_uri_str, generateRandomHash} from "../../../common/StringUtil";
 import {FileUtil} from "../file/FileUtil";
 import {CmdType, WsData} from "../../../common/frame/WsData";
 import {Wss} from "../../../common/frame/ws.server";
@@ -201,7 +201,7 @@ export class NetService {
     public httpSend(req: Request, res: Response, local_download_path?: string) {
         try {
             if (local_download_path) {
-                local_download_path = path.join(decodeURIComponent(local_download_path));
+                local_download_path = path.join(decode_uri_str(local_download_path));
                 userService.check_user_path(req.headers.authorization, local_download_path)
             }
             const sysPath = path.join(DataUtil.get_tem_path(data_dir_tem_name.http_tempfile));
@@ -303,7 +303,7 @@ export class NetService {
                                     let name: string;
                                     if (contentDisposition) {
                                         const match = contentDisposition.match(/filename\*?=["']?(?:UTF-8'')?([^"';]+)/i);
-                                        name = match && match[1] ? decodeURIComponent(match[1]) : 'temp_' + generateRandomHash(15) + '_' + Date.now();
+                                        name = match && match[1] ? decode_uri_str(match[1]) : 'temp_' + generateRandomHash(15) + '_' + Date.now();
                                     } else {
                                         name = 'temp_' + generateRandomHash(15) + '_' + Date.now();
                                     }

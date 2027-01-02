@@ -104,9 +104,9 @@ function build_fg_ignore(base_path: string, exclude_names: string[] = [], exclud
         // 不含斜杠时按名字匹配任意层级，用户填 node_modules 或 *.log 都是这个语义
         ignore.push(v.includes("/") ? v : `**/${v}`);
     }
-    const base = decodeURIComponent(base_path).replace(/^\/+|\/+$/g, "");
+    const base = decode_uri_str(base_path).replace(/^\/+|\/+$/g, "");
     for (const p of exclude_paths) {
-        const v = decodeURIComponent(p).trim().replace(/^\/+|\/+$/g, "");
+        const v = decode_uri_str(p).trim().replace(/^\/+|\/+$/g, "");
         if (!v) continue;
         // exclude_paths 存的是完整 web 路径，fast-glob 的 ignore 是相对 cwd（即 base_path）的，
         // 需要对前缀剥一次；base 为空时（搜索根目录）v 本身就是完整 web 路径，直接去掉前导斜杠即可。
@@ -166,7 +166,7 @@ export class FileService  {
     }
 
     public async get_file_base_info(token:string,param_path:string):Promise<FileInfo> {
-        let sysPath = decodeURIComponent(param_path)
+        let sysPath = decode_uri_str(param_path)
         const root_path = settingService.getFileRootPath(token);
         if(isAbsolutePath(sysPath)) {
 
@@ -209,7 +209,7 @@ export class FileService  {
     }
 
     public resolveFilePath(token: string, param_path: string) {
-        let sysPath = decodeURIComponent(param_path);
+        let sysPath = decode_uri_str(param_path);
         const root_path = settingService.getFileRootPath(token);
         if (!isAbsolutePath(sysPath)) {
             sysPath = path.join(root_path, sysPath);
@@ -389,13 +389,13 @@ export class FileService  {
             folders: []
         };
         const root_path = settingService.getFileRootPath(token);
-        let sysPath = decodeURIComponent(param_path)
+        let sysPath = decode_uri_str(param_path)
         if(isAbsolutePath(sysPath)) {
 
         } else {
             sysPath = path.join(root_path, sysPath);
         }
-        // const sysPath = is_sys_path === 1 ? `${decodeURIComponent(param_path)}` : path.join(root_path, param_path ? decodeURIComponent(param_path) : "");
+        // const sysPath = is_sys_path === 1 ? `${decode_uri_str(param_path)}` : path.join(root_path, param_path ? decode_uri_str(param_path) : "");
         userService.check_user_path(token, sysPath)
 
         // 挂载接管：该路径落在某个挂载点内时，全部读写转发给对应驱动，
@@ -671,13 +671,13 @@ export class FileService  {
     private deep_search_dirs(param: file_deep_search_req): string[] {
         // 前端传的是 web 路径（/ 分隔），直接按 / 取父目录，不用 path.dirname 以免平台差异
         const dir_of = (f: string) => {
-            const p = decodeURIComponent(f).replace(/\\/g, "/");
+            const p = decode_uri_str(f).replace(/\\/g, "/");
             const i = p.lastIndexOf("/");
             return i < 0 ? "" : p.slice(0, i);
         };
         const raw = param.select_files?.length
             ? param.select_files.map(dir_of)
-            : [decodeURIComponent(param.param_path ?? "")];
+            : [decode_uri_str(param.param_path ?? "")];
         // 去重，同一目录下的多个文件只搜一次
         return Array.from(new Set(raw.map(p => p.replace(/^\/+|\/+$/g, ""))));
     }
@@ -1138,7 +1138,7 @@ export class FileService  {
             files: []
         };
         const root_path = settingService.getFileRootPath(token);
-        const sysPath = path.join(root_path, param_path ? decodeURIComponent(param_path) : "");
+        const sysPath = path.join(root_path, param_path ? decode_uri_str(param_path) : "");
         userService.check_user_path(token, sysPath)
 
         // 挂载接管
@@ -1256,7 +1256,7 @@ export class FileService  {
 
     // folder_size_info:Map<string,{num:number,size:number}> = new Map();
     public async get_folder_info(fpath: string, token, wss: Wss) {
-        const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(fpath));
+        const sysPath = path.join(settingService.getFileRootPath(token), decode_uri_str(fpath));
         userService.check_user_path(token, sysPath);
         // 挂载目录的统计要逐个远端请求，代价过高，直接不统计，前端保持无大小
         if (resolve_local_path(sysPath).match) {
@@ -1271,7 +1271,7 @@ export class FileService  {
     }
 
     public async stop_folder_info(fpath: string, token) {
-        const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(fpath));
+        const sysPath = path.join(settingService.getFileRootPath(token), decode_uri_str(fpath));
         userService.check_user_path(token, sysPath);
         node_process_watcher?.stop_folder_size(sysPath);
     }
@@ -1279,7 +1279,7 @@ export class FileService  {
     public async getFileInfo(type: FileTypeEnum, fpath: string, token, wss?: Wss) {
         let info: FileInfoItemData = {};
         // 与 getFile 保持一致：传入绝对路径时直接使用，否则拼到用户根目录下
-        let sysPath = decodeURIComponent(fpath)
+        let sysPath = decode_uri_str(fpath)
         if (!isAbsolutePath(sysPath)) {
             sysPath = path.join(settingService.getFileRootPath(token), sysPath);
         }
@@ -1371,7 +1371,7 @@ export class FileService  {
 
     public async uploadFile(filePath, req: Request, res: Response, token) {
 
-        const sysPath = path.join(settingService.getFileRootPath(token), filePath ? decodeURIComponent(filePath) : "");
+        const sysPath = path.join(settingService.getFileRootPath(token), filePath ? decode_uri_str(filePath) : "");
         userService.check_user_path(token, sysPath);
         userService.check_user_only_path(token, sysPath);
 
@@ -1507,7 +1507,7 @@ export class FileService  {
         const param = data.context as ws_file_upload_req;
         const token = (data.wss as Wss).token;
         // const sysPath = path.join(settingService.getFileRootPath(token), param.file_path);
-        const sysPath = path.join(settingService.getFileRootPath(token), param.file_path ? decodeURIComponent(param.file_path) : "");
+        const sysPath = path.join(settingService.getFileRootPath(token), param.file_path ? decode_uri_str(param.file_path) : "");
         userService.check_user_path(token, sysPath);
         userService.check_user_only_path(token, sysPath);
 
@@ -1618,7 +1618,7 @@ export class FileService  {
         const token = (data.wss as Wss).token;
 
         // const sysPath = path.join(settingService.getFileRootPath(token), param.file_path);
-        const sysPath = path.join(settingService.getFileRootPath(token), param.file_path ? decodeURIComponent(param.file_path) : "");
+        const sysPath = path.join(settingService.getFileRootPath(token), param.file_path ? decode_uri_str(param.file_path) : "");
         userService.check_user_path(token, sysPath);
         userService.check_user_only_path(token, sysPath);
         fileCompress.lifeHeart(sysPath);
@@ -1900,7 +1900,7 @@ export class FileService  {
             return;
         }
 
-        // const sysPath = path.join(settingService.getFileRootPath(token),filePath?decodeURIComponent(filePath):"");
+        // const sysPath = path.join(settingService.getFileRootPath(token),filePath?decode_uri_str(filePath):"");
         // 写入文件
         await FileUtil.writeFileSync(sysPath, context, {
             encoding: 'utf8'
@@ -1915,7 +1915,7 @@ export class FileService  {
         if (!base64) {
             return;
         }
-        let sysPath = decodeURIComponent(filePath);
+        let sysPath = decode_uri_str(filePath);
         if (path.isAbsolute(sysPath)) {
 
         } else {
@@ -1949,7 +1949,7 @@ export class FileService  {
         }
         const root_path = settingService.getFileRootPath(token);
         const sysPath = path.join(root_path);
-        const toSysPath = path.join(root_path, data.to ? decodeURIComponent(data.to) : "");
+        const toSysPath = path.join(root_path, data.to ? decode_uri_str(data.to) : "");
         userService.check_user_path(token, sysPath)
         userService.check_user_path(token, toSysPath)
         const conflict = data.conflict ?? conflict_resolve.skip;
@@ -1965,9 +1965,9 @@ export class FileService  {
                 progress.start(file);
                 try {
                     // 剪贴板存的是绝对路径，此时不能再拼根目录
-                    const src = path.resolve(decodeURIComponent(isAbsolutePath(file) ? file : path.join(sysPath, file)));
+                    const src = path.resolve(decode_uri_str(isAbsolutePath(file) ? file : path.join(sysPath, file)));
                     userService.check_user_path(token, src);
-                    let dst = decodeURIComponent(path.join(toSysPath, path.basename(src)));
+                    let dst = decode_uri_str(path.join(toSysPath, path.basename(src)));
                     // 源和目标同一个文件时不动，避免 rename 空操作后  把文件删掉
                     if (path.resolve(src) !== path.resolve(dst)) {
                         const item_conflict = data.per_file_conflict?.[file] ?? conflict;
@@ -2188,16 +2188,16 @@ export class FileService  {
         }
         const root_path = settingService.getFileRootPath(token);
         const sysPath = path.join(root_path);
-        const toSysPath = path.join(root_path, data.to ? decodeURIComponent(data.to) : "");
+        const toSysPath = path.join(root_path, data.to ? decode_uri_str(data.to) : "");
         userService.check_user_path(token, sysPath)
         userService.check_user_path(token, toSysPath)
         const conflict_list: conflict_item[] = [];
         for (const file of data.files) {
             // 剪贴板存的是绝对路径，此时不能再拼根目录
-            const src = path.resolve(decodeURIComponent(isAbsolutePath(file) ? file : path.join(sysPath, file)));
+            const src = path.resolve(decode_uri_str(isAbsolutePath(file) ? file : path.join(sysPath, file)));
             userService.check_user_path(token, src);
             const name = path.basename(src);
-            const dst = decodeURIComponent(path.join(toSysPath, name));
+            const dst = decode_uri_str(path.join(toSysPath, name));
             // 移动到自己所在目录不算冲突
             if (path.resolve(src) === path.resolve(dst)) {
                 continue;
@@ -2482,7 +2482,7 @@ export class FileService  {
         }
         const root_path = settingService.getFileRootPath(token);
         const sysPath = path.join(root_path);
-        const toSysPath = path.join(root_path, data.to ? decodeURIComponent(data.to) : "");
+        const toSysPath = path.join(root_path, data.to ? decode_uri_str(data.to) : "");
         userService.check_user_path(token, sysPath)
         userService.check_user_only_path(token, sysPath);
         userService.check_user_path(token, toSysPath)
@@ -2500,9 +2500,9 @@ export class FileService  {
                 progress.start(file);
                 try {
                     // 剪贴板存的是绝对路径，此时不能再拼根目录
-                    const filePath = path.resolve(decodeURIComponent(isAbsolutePath(file) ? file : path.join(sysPath, file)));
+                    const filePath = path.resolve(decode_uri_str(isAbsolutePath(file) ? file : path.join(sysPath, file)));
                     userService.check_user_path(token, filePath);
-                    const target = decodeURIComponent(path.join(toSysPath, path.basename(filePath)));
+                    const target = decode_uri_str(path.join(toSysPath, path.basename(filePath)));
                     const item_conflict = data.per_file_conflict?.[file] ?? conflict;
                     // 目录始终合并进去：冲突策略只决定里面的文件怎么处理，
                     // 不能因为"目标目录已存在"就把整个目录跳过
@@ -2530,7 +2530,7 @@ export class FileService  {
         if (data === null || data === undefined) {
             return
         }
-        const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(data.name));
+        const sysPath = path.join(settingService.getFileRootPath(token), decode_uri_str(data.name));
         userService.check_user_path(token, sysPath);
         userService.check_user_only_path(token, sysPath);
 
@@ -2782,13 +2782,13 @@ export class FileService  {
             const files: string [] = file;
             const new_files = []
             for (const file of files) {
-                let sysPath = decodeURIComponent(file);
+                let sysPath = decode_uri_str(file);
                 if(isAbsolutePath(sysPath)) {
 
                 } else {
                     sysPath  = path.join(settingService.getFileRootPath(token), sysPath);
                 }
-                // const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(file));
+                // const sysPath = path.join(settingService.getFileRootPath(token), decode_uri_str(file));
                 userService.check_user_path(token, sysPath)
                 new_files.push(sysPath);
             }
@@ -2841,7 +2841,7 @@ export class FileService  {
                 return;
             }
         }
-        const root_path = decodeURIComponent(item.path);
+        const root_path = decode_uri_str(item.path);
         // 分享根是文件还是目录，按实际类型判断，不依赖数据库里的标记
         const root_is_dir = await this.is_dir_path(root_path);
         const check_one = (p: string) => {
@@ -2849,7 +2849,7 @@ export class FileService  {
             if (!root_is_dir) {
                 return root_path;
             }
-            const rel = typeof p === "string" ? decodeURIComponent(p) : "";
+            const rel = typeof p === "string" ? decode_uri_str(p) : "";
             const sys_path = rel === "" || rel === "." ? root_path : path.join(root_path, rel);
             if (!userService.isSubPath(root_path, sys_path)) {
                 throw "share path is invalid";
@@ -2940,8 +2940,8 @@ export class FileService  {
             // 将压缩后的文件流发送给客户端
             archive.pipe(res)
             for (const file of files) {
-                // const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(file));
-                const sysPath = decodeURIComponent(file);
+                // const sysPath = path.join(settingService.getFileRootPath(token), decode_uri_str(file));
+                const sysPath = decode_uri_str(file);
                 const m_res = resolve_local_path(sysPath);
                 // 挂载内的文件：用驱动流写进 zip，不落盘
                 if (m_res.match && m_res.match.mount.driver !== MountDriverType.local) {
@@ -3007,8 +3007,8 @@ export class FileService  {
     //     userService.have_user_auth(pojo.token, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
     //     const wss = data.wss as Wss;
     //     const root_path = settingService.getFileRootPath(pojo.token);
-    //     const sysPath = path.join(root_path, decodeURIComponent(pojo.source_filename));
-    //     const sysPathNew = path.join(root_path, decodeURIComponent(pojo.to_filename));
+    //     const sysPath = path.join(root_path, decode_uri_str(pojo.source_filename));
+    //     const sysPathNew = path.join(root_path, decode_uri_str(pojo.to_filename));
     //
     //
     //     (await settingService.getFfmpeg())(sysPath)
@@ -3042,9 +3042,9 @@ export class FileService  {
         const token = (data.wss as Wss).token;
         userService.have_user_auth(token, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
 
-        const source_file = decodeURIComponent(pojo.source_file);
-        const tar_dir = decodeURIComponent(pojo.tar_dir ?? "");
-        const directoryPath = decodeURIComponent(path.dirname(source_file));
+        const source_file = decode_uri_str(pojo.source_file);
+        const tar_dir = decode_uri_str(pojo.tar_dir ?? "");
+        const directoryPath = decode_uri_str(path.dirname(source_file));
         const root_path = settingService.getFileRootPath(token);
         const targetFolder = path.join(root_path, directoryPath, tar_dir);
         userService.check_user_path(token, targetFolder);
@@ -3093,7 +3093,7 @@ export class FileService  {
         const wss = data.wss as Wss;
         const filePaths: string[] = [], directorys: string[] = [];
         for (const file of files) {
-            const name = path.join(root_path, decodeURIComponent(file));
+            const name = path.join(root_path, decode_uri_str(file));
             userService.check_user_path(token, name);
             userService.check_user_only_path(token, name);
             // 挂载内的内容无法直接压缩（要先拉到服务器磁盘），直接拒绝；
@@ -3114,7 +3114,7 @@ export class FileService  {
             } catch (e) {
             }
         }
-        const targerFilePath = path.join(root_path, decodeURIComponent(pojo.tar_filename));
+        const targerFilePath = path.join(root_path, decode_uri_str(pojo.tar_filename));
         const handle_progress = (value)=>{
             {
                 if (value === -1) {
@@ -3172,7 +3172,7 @@ export class FileService  {
         const result: { list: FileTreeList } = {
             list: []
         };
-        const sysPath = path.join(settingService.getFileRootPath(token), param_path ? decodeURIComponent(param_path) : "");
+        const sysPath = path.join(settingService.getFileRootPath(token), param_path ? decode_uri_str(param_path) : "");
         userService.check_user_path(token, sysPath)
 
         // 挂载接管
@@ -3565,7 +3565,7 @@ export class FileService  {
         pojo.context_position_list = [];
         pojo.context_start_position_list = [];
         const root_path = settingService.getFileRootPath(wss.token);
-        let file_path = decodeURIComponent(pojo.path);
+        let file_path = decode_uri_str(pojo.path);
         if (!isAbsolutePath(file_path)) {
             file_path = path.join(root_path, file_path);
         }
@@ -3628,9 +3628,9 @@ export class FileService  {
             dir: "",
             files: []
         }
-        const root_path = decodeURIComponent(item.path)
+        const root_path = decode_uri_str(item.path)
         // dir 是相对分享根目录的路径，拼成绝对路径并校验范围，防止越权访问
-        const sub = dir ? decodeURIComponent(dir) : "";
+        const sub = dir ? decode_uri_str(dir) : "";
         const sysPath = sub === "" ? root_path : path.join(root_path, sub);
         if (!userService.isSubPath(root_path, sysPath)) {
             throw "share path is invalid";

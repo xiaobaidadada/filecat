@@ -1,6 +1,7 @@
 import {FileCompressType} from "../src/common/file.pojo";
 import {FileService} from "../src/main/domain/file/file.service";
 import {fileCompress} from "../src/main/domain/file/file.compress";
+import {decode_uri_str} from "../src/common/StringUtil";
 
 
 const fs = require('fs');
@@ -28,7 +29,7 @@ if(args[0].includes("win")) {
 const filePaths: string[] = [], directorys: string[] = [];
 const root_path = path.join(__dirname, "..", "build");
 for (const file of fs.readdirSync(root_path)) {
-    const name = path.join(root_path, decodeURIComponent(file));
+    const name = path.join(root_path, decode_uri_str(file));
     try {
         const stats = fs.statSync(name);
         if (stats.isFile()) {

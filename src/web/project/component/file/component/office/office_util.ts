@@ -2,6 +2,7 @@ import {fileHttp} from "../../../../util/config";
 import {Http} from "../../../../util/http";
 import {getRouterAfter, getRouterPath} from "../../../../util/WebPath";
 import {NotyFail, NotySuccess} from "../../../../util/noty";
+import {decode_uri_str} from "../../../../../../common/StringUtil";
 
 /**
  * 当前文件在 URL 里的目录部分（已解码，末尾带 /）。
@@ -14,7 +15,7 @@ export function get_dir_path() {
     const raw = getRouterAfter("file", getRouterPath());
     let dir: string;
     try {
-        dir = decodeURIComponent(raw);
+        dir = decode_uri_str(raw);
     } catch {
         // URL 里含 % 但不是合法编码，按原样用
         dir = raw;
@@ -32,7 +33,7 @@ export function get_save_path(name: string) {
     // 先解码再用，否则编码前缀会被当成文件名一部分，编辑器标题栏显示乱码
     let plain = name;
     try {
-        plain = decodeURIComponent(name);
+        plain = decode_uri_str(name);
     } catch {
         // 不是合法编码就按原样用
     }
@@ -48,7 +49,7 @@ export function file_name_of(path: string): string {
     // 必须先解码再取最后一段，否则标题栏显示成 %E6%96%87%E4%BB%B6... 这样的乱码
     let plain = path;
     try {
-        plain = decodeURIComponent(path);
+        plain = decode_uri_str(path);
     } catch {
         // 不是合法编码就按原样用
     }

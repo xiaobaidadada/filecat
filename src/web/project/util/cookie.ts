@@ -1,3 +1,5 @@
+import {decode_uri_str} from "../../../common/StringUtil";
+
 const CookieUtils = {
     /**
      * 1. 增 / 改 (Set / Update)
@@ -33,7 +35,7 @@ const CookieUtils = {
             // 如果找到了对应的键名
             if (c.indexOf(nameEQ) === 0) {
                 // 截取键值并解码返回
-                return decodeURIComponent(c.substring(nameEQ.length, c.length));
+                return decode_uri_str(c.substring(nameEQ.length, c.length));
             }
         }
         return null;
@@ -70,8 +72,8 @@ const CookieUtils = {
             const name = eqPos > -1 ? cookie.substring(0, eqPos).trim() : cookie.trim();
 
             // 尝试用根路径和当前路径双重保险进行删除
-            this.delete(decodeURIComponent(name), '/');
-            this.delete(decodeURIComponent(name), '');
+            this.delete(decode_uri_str(name), '/');
+            this.delete(decode_uri_str(name), '');
         }
     }
 };

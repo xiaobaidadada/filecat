@@ -28,6 +28,7 @@ import {Http} from "../../util/http";
 import {saveTxtReq} from "../../../../common/req/file.req";
 import {editor_data} from "../../util/store.util";
 import i18n from "i18next";
+import {decode_uri_str} from "../../../../common/StringUtil";
 
 export {isAbsolutePath, get_user_now_pwd};
 
@@ -53,7 +54,7 @@ export function getFileNameByLocation(fileName) {
 export function get_abs_path_by_location(fileName) {
     const user_info = getDefaultStore().get($stroe.user_base_info);
     const root = get_user_now_pwd(user_info.user_data);
-    const dir = decodeURIComponent(getRouterAfter('file', getRouterPath()));
+    const dir = decode_uri_str(getRouterAfter('file', getRouterPath()));
     return path_join(root, `${dir}${fileName}`);
 }
 
@@ -724,7 +725,7 @@ export const user_click_file = () => {
         const mode = param.mode ?? get_open_mode_by_type(format);
         let dir = getRouterAfter('file', getRouterPath());
         try {
-            dir = decodeURIComponent(dir);
+            dir = decode_uri_str(dir);
         } catch {
         }
         const web_path = `${dir}${name}`;
@@ -912,7 +913,7 @@ export function use_get_now_abs_path() {
 
     return (filename?: string) => {
         const path = UserBaseInfo.get_now_dir(user_base_info)
-        let fp = path_join(path, decodeURIComponent(getRouterAfter('file', getRouterPath())))
+        let fp = path_join(path, decode_uri_str(getRouterAfter('file', getRouterPath())))
         if (user_base_info.sys === SysEnum.win) {
             fp = fp.replaceAll("/", '\\')
         } else if (fp.includes("\\")) {
@@ -1002,7 +1003,7 @@ export function to_remote_dir_path(full_path: string, mount?: any) {
     // full_path 与 url_path 可能一个编码一个解码，统一解码后再比较前缀
     const decode_safe = (s: string) => {
         try {
-            return decodeURIComponent(s);
+            return decode_uri_str(s);
         } catch {
             return s;
         }

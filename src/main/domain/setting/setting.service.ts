@@ -45,7 +45,7 @@ import {get_base, get_sys_base_url_pre} from "../bin/bin";
 import {get_user_now_pwd} from "../../../common/DataUtil";
 import {ai_agentService} from "../ai_agent/ai_agent.service";
 import {file_share_item, share_file_setting} from "../../../common/req/file.req";
-import {generateRandomHash} from "../../../common/StringUtil";
+import {decode_uri_str, generateRandomHash} from "../../../common/StringUtil";
 import {plug_item, Plugin, PluginHttpInfo, PluginLogLevel, PluginRoute} from "../../../plugin";
 import {Env} from "../../../common/node/Env";
 import {
@@ -218,7 +218,7 @@ export class SettingService {
         let sys_file_path = path.join(location); // 可以删除 .. 符号
         let stats = await FileUtil.statSync(sys_file_path);
         if (!stats.isDirectory()) throw new Error("resource route location must be a directory");
-        let p = decodeURIComponent(rest);
+        let p = decode_uri_str(rest);
         if (p === "/" || !p) {
             const list = await FileUtil.readdirSync(sys_file_path);
             const ok_file_name = list.find((v => v.startsWith("index.htm") || v === "index"));

@@ -2,7 +2,7 @@ import {SafeUserData, UserAuth, UserData} from "../../../common/req/user.req";
 import {DataUtil} from "../data/DataUtil";
 import {data_common_key} from "../data/data_type";
 import {Env} from "../../../common/node/Env";
-import {have_empty_char, removeTrailingPath} from "../../../common/StringUtil";
+import {decode_uri_str, have_empty_char, removeTrailingPath} from "../../../common/StringUtil";
 import {hash_string} from "./user.hash";
 import path from "path";
 import fs from "fs";
@@ -449,11 +449,30 @@ export class UserService {
         this.user_not_access_cmd_map.set(id, new Set<string>( (user_data.not_access_cmd ?? "").split(/\s+/)));
     }
 
+    /**
+     * 解析符号链接后的真实路径。
+     * 路径不存在时，向上找到最近存在的祖先解析，再把剩余段拼回，
+     * 这样未创建的目标文件也能按真实目录判定归属。
+     */
+    private real_path(target: string): string {
+        const resolved = path.resolve(decode_uri_str(target));
+        try {
+            return fs.realpathSync.native(resolved);
+        } catch (e) {
+            const parent = path.dirname(resolved);
+            if (parent === resolved) {
+                return resolved;
+            }
+            return path.join(this.real_path(parent), path.basename(resolved));
+        }
+    }
+
     // 一个路径是不是另一个路径的子路径
     public isSubPath(parent: string, child: string): boolean {
         // 1. 规范化路径：resolve 会自动移除多余的 /，并处理 .. 和 .
-        const p = path.resolve(parent);
-        const c = path.resolve(child);
+        //    再解析符号链接，防止通过软链接绕过路径校验
+        const p = this.real_path(parent);
+        const c = this.real_path(child);
 
         // 2. 如果它们完全相同，显然是“子路径”
         if (p === c) return true;

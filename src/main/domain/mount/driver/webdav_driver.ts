@@ -5,6 +5,7 @@ import {FileDriver, DriverCaps, MountDriverType} from "./file_driver";
 import {FileItemData} from "../../../../common/file.pojo";
 import {getFileFormat} from "../../../../common/FileMenuType";
 import {driver_item_to_file_item, norm_mount_path, mount_basename} from "./file_driver_type";
+import {decode_uri_str} from "../../../../common/StringUtil";
 
 /**
  * 把挂载点内的相对路径转成 WebDAV 的绝对 URL。
@@ -42,7 +43,7 @@ function parse_propfind(xml: string, base_name: string): PropfindEntry[] {
             continue;
         }
         // href 是 URL 编码的，需要解码
-        const href = decodeURIComponent(href_m[1].trim());
+        const href = decode_uri_str(href_m[1].trim());
         const is_dir = /<(?:[a-zA-Z0-9]+:)?collection\b/i.test(block);
         const len_m = /<(?:[a-zA-Z0-9]+:)?getcontentlength\b[^>]*>(\d*)/i.exec(block);
         const time_m = /<(?:[a-zA-Z0-9]+:)?getlastmodified\b[^>]*>([^<]*)/i.exec(block);
@@ -321,7 +322,7 @@ export class WebdavDriver implements FileDriver {
         }
         // href 里的路径是 percent-encoded，中文名必须解码，否则比不过当前目录、也拼不出可用路径
         try {
-            s = decodeURIComponent(s);
+            s = decode_uri_str(s);
         } catch (e) {
             // 非法编码，保持原样
         }

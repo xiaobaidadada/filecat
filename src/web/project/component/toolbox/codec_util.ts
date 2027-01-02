@@ -4,6 +4,8 @@
 
 /* ---------------- Base64 ---------------- */
 
+import {decode_uri_str} from "../../../../common/StringUtil";
+
 /** 字符串按 UTF-8 转 Base64 */
 export function to_base64(text: string): string {
   const bytes = new TextEncoder().encode(text)
@@ -117,7 +119,7 @@ export function url_encode(text: string, component = true): string {
 }
 
 export function url_decode(text: string): string {
-  return decodeURIComponent(text)
+  return decode_uri_str(text)
 }
 
 /* ---------------- ASCII ---------------- */

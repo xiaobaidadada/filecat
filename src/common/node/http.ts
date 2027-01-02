@@ -4,6 +4,7 @@ import { HttpsProxyAgent } from 'https-proxy-agent';
 import fs from 'fs';
 import path from 'path';
 import { FileUtil } from '../../main/domain/file/FileUtil';
+import {decode_uri_str} from "../StringUtil";
 
 // 全局代理地址获取器（由 main 层注入，避免 common 层依赖 main 层）
 let proxy_getter: () => string = () => '';
@@ -165,7 +166,7 @@ export class HttpRequest {
       const match = disposition.match(/filename\*?=(?:UTF-8''|\")?([^;]+)/i);
       if (match?.[1]) {
         try {
-          return decodeURIComponent(match[1].replace(/^"/, '').replace(/"$/, ''));
+          return decode_uri_str(match[1].replace(/^"/, '').replace(/"$/, ''));
         } catch {
           return match[1];
         }

@@ -12,6 +12,7 @@ import {UserBaseInfo} from "../../../../../common/req/user.req";
 import {fileHttp} from "../../../util/config";
 import {RCode} from "../../../../../common/Result.pojo";
 import {path_join} from "../../../../../common/path_util";
+import {decode_uri_str} from "../../../../../common/StringUtil";
 
 const VideoPlayer = React.lazy(() => import("./VideoPlayer"))
 
@@ -65,7 +66,7 @@ export default function Preview(props: any) {
         const next_name = image_names[next_index];
         let dir = getRouterAfter('file', getRouterPath());
         try {
-            dir = decodeURIComponent(dir);
+            dir = decode_uri_str(dir);
         } catch {
         }
         const ab_path = path_join(UserBaseInfo.get_now_dir(user_base_info), `${dir}${next_name}`);

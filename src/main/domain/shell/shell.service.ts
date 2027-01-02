@@ -28,6 +28,7 @@ import {mountService} from "../mount/mount.service";
 import {TcpProxyDriver} from "../mount/driver/tcp_proxy_driver";
 import {LocalDriver} from "../mount/driver/local_driver";
 import {wss_interface} from "../../../common/frame/type";
+import {decode_uri_str} from "../../../common/StringUtil";
 
 const {spawn, exec} = require('child_process');
 const platform = os.platform()
@@ -423,7 +424,7 @@ export class ShellService {
         // 要传递的环境变量
         const PATH = settingService.get_env_path();
         const pojo = data.context as ShellInitPojo;
-        if (pojo.init_path) pojo.init_path = decodeURIComponent(pojo.init_path);
+        if (pojo.init_path) pojo.init_path = decode_uri_str(pojo.init_path);
         const sysPath = path.isAbsolute(pojo.init_path)?
             pojo.init_path:
             path.join(settingService.getFileRootPath((data.wss as Wss).token), (pojo.init_path !== null && pojo.init_path !== "null") ? pojo.init_path : "");

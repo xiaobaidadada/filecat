@@ -38,6 +38,7 @@ import {TextLine} from "../../../meta/component/Dashboard";
 import {TextTip} from "../../../meta/component/Card";
 import {routerConfig} from "../../../../common/RouterConfig";
 import {get_select_style} from "../../util/FunUtil";
+import {decode_uri_str} from "../../../../common/StringUtil";
 
 let dir_info = {} as any;
 
@@ -589,14 +590,14 @@ export function use_handleContextMenu() {
             }
             if (v === "git_page") {
                 // 打开Git管理页面：目录放到路由里（与进入目录一致），关闭时回到当前目录而不是根目录
-                const dirPath = decodeURIComponent(getRouterAfter('file', getRouterPath()));
+                const dirPath = decode_uri_str(getRouterAfter('file', getRouterPath()));
                 setShowPrompt({data: undefined, overlay: false, type: "", show: false});
                 navigate(`${webPathJoin(routerConfig.file, dirPath)}?preview_mode=git`);
                 return;
             } else if (v === "studio_page") {
                 // Studio 模式打开当前目录：URL 格式与文件右键一致，
                 // 传的是 /file/<相对路径>，Studio 内部再剥掉 /file 前缀
-                const dirPath = decodeURIComponent(getRouterAfter('file', getRouterPath()));
+                const dirPath = decode_uri_str(getRouterAfter('file', getRouterPath()));
                 setShowPrompt({data: undefined, overlay: false, type: "", show: false});
                 navigate(`${routerConfig.studio_page}/${encodeURIComponent(`/file/${dirPath}`)}`);
                 return;

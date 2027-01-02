@@ -45,7 +45,7 @@ import {FileDeepSearch} from "../prompts/FileDeepSearch";
 import {FileMenu, use_handleContextMenu} from "./FileMenu";
 import {get_user_now_pwd} from "../../../../common/DataUtil";
 import {cloneDeep, throttle} from "lodash";
-import {formatDate} from "../../../../common/StringUtil";
+import {decode_uri_str, formatDate} from "../../../../common/StringUtil";
 import {getPathLastname, webPathJoin} from "../../../../common/ListUtil";
 import {ActionButton} from "../../../meta/component/Button";
 
@@ -280,7 +280,7 @@ export default function FileList() {
         if (!name) {
             // git 打开的是目录，preview_file_name 为空表示当前目录
             if (mode === "git") {
-                const dir = decodeURIComponent(getRouterAfter('file', getRouterPath()));
+                const dir = decode_uri_str(getRouterAfter('file', getRouterPath()));
                 set_git_query_context({
                     open: true,
                     path: dir,
@@ -293,7 +293,7 @@ export default function FileList() {
             return false;
         }
         // 路由里的中文是 URL 编码形式，这里解码后再拼路径，否则打开 git 等预览时 path 带编码
-        const path = decodeURIComponent(getRouterAfter('file', getRouterPath()));
+        const path = decode_uri_str(getRouterAfter('file', getRouterPath()));
         // 同一目录下只自动打开一次：双击打开自身会写 url 参数，url 变化又会重新触发，
         // 但文件已经打开了，不能重复打开，也不能因此去请求列表
         const key = `${mode}|${path}${name}`;

@@ -3,6 +3,7 @@ import express from "express";
 import path from "path";
 import {mountService} from "../../mount/mount.service";
 import {settingService} from "../../setting/setting.service";
+import {decode_uri_str} from "../../../../common/StringUtil";
 
 /**
  * Git 接口的「转发到对端」拦截。
@@ -38,7 +39,7 @@ export async function git_forward_middleware(req: Request, res: Response, next: 
     if (!root) {
         return next();
     }
-    const match = mountService.resolve(path.resolve(root, decodeURIComponent(req_path)));
+    const match = mountService.resolve(path.resolve(root, decode_uri_str(req_path)));
     if (!match) {
         return next();
     }

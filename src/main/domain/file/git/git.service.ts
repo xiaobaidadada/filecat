@@ -5,6 +5,7 @@ import {userService} from "../../user/user.service";
 import {FileUtil} from "../FileUtil";
 import path from "path";
 import {mountService} from "../../mount/mount.service";
+import {decode_uri_str} from "../../../../common/StringUtil";
 
 /**
  * 所有 git 命令统一携带的选项。
@@ -64,7 +65,7 @@ export class GitServiceImpl {
     private resolvePath(token: string, relativePath: string): string {
         const root = settingService.getFileRootPath(token);
         // 用 resolve 而非 join：能正确处理 .. 和绝对路径，并得到规范化结果
-        const target = path.resolve(root, relativePath ? decodeURIComponent(relativePath) : ".");
+        const target = path.resolve(root, relativePath ? decode_uri_str(relativePath) : ".");
         // 路径穿越防护：必须落在用户根目录内
         if (!userService.isSubPath(root, target)) throw "git path is invalid";
         // 用户访问权限校验（access_dirs / not_access_dirs）
@@ -1589,7 +1590,7 @@ export class GitServiceImpl {
             if (!url) return Fail("url is required");
             if (!target) return Fail("target is required");
             const root = settingService.getFileRootPath(token);
-            const abs = path.resolve(root, decodeURIComponent(target));
+            const abs = path.resolve(root, decode_uri_str(target));
             if (!userService.isSubPath(root, abs)) return Fail("path is invalid");
             userService.check_user_path(token, abs);
             userService.check_user_only_path(token, abs);

@@ -21,6 +21,7 @@ import {isAbsolutePath} from "../../../common/path_util";
 import {current_mount_info} from "../file/mount_adapter";
 import {SystemUtil} from "../sys/sys.utl";
 import path from "path";
+import {decode_uri_str} from "../../../common/StringUtil";
 
 @JsonController("/ai_agent")
 export class Ai_AgentController {
@@ -102,7 +103,7 @@ export class Ai_AgentController {
         // 可选工作目录：非空时需要校验是否在当前用户可访问范围内（与 session/setting 一致）
         let cwd:string;
         if (data?.file_cwd_path != null) {
-            let sysPath = decodeURIComponent(data.file_cwd_path.trim())
+            let sysPath = decode_uri_str(data.file_cwd_path.trim())
             if(isAbsolutePath(sysPath)) {
 
             } else {

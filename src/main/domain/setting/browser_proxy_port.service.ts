@@ -27,6 +27,7 @@ import {
     handle_browser_proxy_port_upgrade,
     ProxyTargetRoute
 } from '../../other/middleware/BrowserProxy';
+import {decode_uri_str} from "../../../common/StringUtil";
 
 /** 一条端口映射记录 */
 export interface BrowserProxyPortItem {
@@ -451,7 +452,7 @@ export class BrowserProxyPortService {
             return '';
         }
         try {
-            return decodeURIComponent(m[1]);
+            return decode_uri_str(m[1]);
         } catch {
             return m[1];
         }

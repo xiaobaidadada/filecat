@@ -1,7 +1,7 @@
 import {Body, Get, JsonController, Param, Post, QueryParam, Req, Res} from "routing-controllers";
 import {UserAuth} from "../../../common/req/user.req";
 import {Fail, Sucess} from "../../../common/Result";
-import {generateSaltyUUID} from "../../../common/StringUtil";
+import {decode_uri_str, generateSaltyUUID} from "../../../common/StringUtil";
 import {Cache} from "../../other/cache";
 import {DataUtil} from "../data/DataUtil";
 import {settingService} from "./setting.service";
@@ -543,7 +543,7 @@ export class SettingController {
     async get_plugin_theme_css(@QueryParam("theme_id") theme_id: string,  @Res() res: any) {
         // 同 get_logo：手动操作 res 的接口，响应发出后不能再抛错，否则会触发 ERR_HTTP_HEADERS_SENT
         try {
-            const cssPath = settingService.get_plugin_theme_path(decodeURIComponent(theme_id));
+            const cssPath = settingService.get_plugin_theme_path(decode_uri_str(theme_id));
             if (!cssPath) {
                 res.status(404).send('Theme not found');
                 return;

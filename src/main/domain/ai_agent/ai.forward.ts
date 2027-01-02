@@ -3,6 +3,7 @@ import express from "express";
 import path from "path";
 import {mountService} from "../mount/mount.service";
 import {settingService} from "../setting/setting.service";
+import {decode_uri_str} from "../../../common/StringUtil";
 
 /**
  * AI 聊天接口的「转发到对端」拦截。
@@ -38,7 +39,7 @@ export async function ai_forward_middleware(req: Request, res: Response, next: N
     if (!root) {
         return next();
     }
-    const sys_path = path.resolve(root, decodeURIComponent(dir_path));
+    const sys_path = path.resolve(root, decode_uri_str(dir_path));
     const match = mountService.resolve(sys_path);
     if (!match) {
         return next();

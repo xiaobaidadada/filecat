@@ -5,6 +5,7 @@ import {ShellInitPojo} from "../../../common/req/ssh.pojo";
 import {resolve_local_path} from "../file/mount_adapter";
 import {mountService} from "../mount/mount.service";
 import {MountShell} from "../mount/driver/file_driver";
+import {decode_uri_str} from "../../../common/StringUtil";
 
 /**
  * 挂载目录下的终端。
@@ -31,7 +32,7 @@ export class MountShellService {
             wss.sendData(result.encode());
         };
         try {
-            const abs_path = decodeURIComponent(pojo.init_path ?? "");
+            const abs_path = decode_uri_str(pojo.init_path ?? "");
             const res = resolve_local_path(abs_path);
             if (!res.match) {
                 send(`\r\n\x1b[31mNot a mount directory: ${abs_path}\x1b[0m\r\n`);

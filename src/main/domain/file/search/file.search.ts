@@ -9,6 +9,7 @@ import {userService} from "../../user/user.service";
 import {BinFileUtil} from "../../bin/bin.file.util";
 import {threads_msg_type} from "../../../threads/threads.type";
 import {start_worker_threads, ThreadsFilecat} from "../../../threads/filecat/threads.filecat";
+import {decode_uri_str} from "../../../../common/StringUtil";
 
 const fs = require("fs");
 
@@ -28,7 +29,7 @@ export function search_file(data: WsData<LogViewerPojo>) {
     }
     const pojo = data.context as LogViewerPojo;
     const root_path = settingService.getFileRootPath(data.wss.token);
-    const file_path = path.join(root_path, decodeURIComponent(pojo.path));
+    const file_path = path.join(root_path, decode_uri_str(pojo.path));
     userService.check_user_path(wss.token, file_path)
     // 获取文件的元数据
     const stats = fs.statSync(file_path);

@@ -9,6 +9,7 @@ import {is_graph_lang, render_graph} from "./graph_render";
 import {prepare_mind} from "./mind_graph";
 import {parse_doc} from "../timeline/timeline_util";
 import TimelineInline from "../timeline/TimelineInline";
+import {decode_uri_str} from "../../../../../../common/StringUtil";
 
 /**
  * Markdown 里内嵌 HTML 的展示。
@@ -41,7 +42,7 @@ export function encode_html(raw: string): string {
 }
 
 export function decode_html(encoded: string): string {
-    return decodeURIComponent(escape(atob(encoded)));
+    return decode_uri_str(escape(atob(encoded)));
 }
 
 /**

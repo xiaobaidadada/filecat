@@ -44,6 +44,7 @@ import {Public} from "../../other/middleware/decorator";
 import {sqliteQueryReq} from "../../../common/req/file.req";
 import {require_driver, resolve_local_path} from "./mount_adapter";
 import {mountService} from "../mount/mount.service";
+import {decode_uri_str} from "../../../common/StringUtil";
 
 
 
@@ -59,7 +60,7 @@ export class FileController {
     @Get('/:path([^"]{0,})')
     async getFile(@Req() ctx, @Param("path") path?: string): Promise<Result<GetFilePojo | string>> {
         // 默认已经对 url 解码了 这里不做也行
-        return await FileServiceImpl.getFile(decodeURIComponent(path), ctx.headers.authorization);
+        return await FileServiceImpl.getFile(decode_uri_str(path), ctx.headers.authorization);
     }
 
     @Post('/file_get_page')
@@ -102,7 +103,7 @@ export class FileController {
     @Put('/:path([^"]{0,})')
     async uploadFile(@Req() req: Request, @Res() res: Response, @Param("path") path?: string) {
         userService.have_user_auth(req.headers.authorization, UserAuth.filecat_file_context_update_upload_created_copy_decompression);
-        await FileServiceImpl.uploadFile(decodeURIComponent(path), req, res, req.headers.authorization);
+        await FileServiceImpl.uploadFile(decode_uri_str(path), req, res, req.headers.authorization);
         return Sucess("1");
     }
 
@@ -389,7 +390,7 @@ export class FileController {
     // 获取 workflow 的输入值
     @Post("/workflow/get/pre_inputs")
     async workflow_get_pre_inputs(@Body() data: { path: string }, @Req() ctx) {
-        const sysPath = path.join(settingService.getFileRootPath(ctx.headers.authorization), data.path ? decodeURIComponent(data.path) : "");
+        const sysPath = path.join(settingService.getFileRootPath(ctx.headers.authorization), data.path ? decode_uri_str(data.path) : "");
         userService.check_user_path(ctx.headers.authorization, sysPath);
         // 路径落在挂载点内时由驱动读对端文件，不要再走本地磁盘
         const mount_res = resolve_local_path(sysPath);
@@ -416,7 +417,7 @@ export class FileController {
         if (!data.path) {
             throw new Error("Missing act file path");
         }
-        const sysPath = path.join(settingService.getFileRootPath(token), decodeURIComponent(data.path));
+        const sysPath = path.join(settingService.getFileRootPath(token), decode_uri_str(data.path));
         userService.check_user_path(token, sysPath);
         const user_info = userService.get_user_info_by_token(token);
         if (!user_info) {

@@ -34,6 +34,7 @@ import {InputText, InputTextarea} from "../../../../../meta/component/Input";
 import {use_editor_auto_save} from "../../../../util/editor_auto_save";
 import {EditorAutoSaveEnum} from "../../../../../../common/req/user.req";
 import {ViewState} from "../../../../util/view_state";
+import {decode_uri_str} from "../../../../../../common/StringUtil";
 
 /**
  * 时间线编辑器（.timeline）。
@@ -734,7 +735,7 @@ export default function TimelineEditor(props: Props) {
         // file 参数可能被编码了两层，尽力解码
         for (let i = 0; i < 2; i++) {
             try {
-                const decoded = decodeURIComponent(name);
+                const decoded = decode_uri_str(name);
                 if (decoded === name) break;
                 name = decoded;
             } catch {

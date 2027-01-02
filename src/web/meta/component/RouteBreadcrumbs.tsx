@@ -8,6 +8,7 @@ import {useTranslation} from "react-i18next";
 import {Icon} from "./Button";
 import {useAtom} from "jotai";
 import {$stroe} from "../../project/util/store";
+import {decode_uri_str} from "../../../common/StringUtil";
 // import '../resources/css/all.css'
 // 依靠路由的面包屑
 // 也支持外部直接传入路径层级（paths），此时不再从路由解析，点击走 on_click 回调，
@@ -218,8 +219,8 @@ export function RouteBreadcrumbs(props: {
                                         onClick={(event) => {
                                             event.stopPropagation();
                                             props.on_click?.(value.href, index);
-                                        }}>{decodeURIComponent(value.value)}</span>
-                                : <Link to={value.href} onClick={handleChevronClick}>{decodeURIComponent(value.value)}</Link>}
+                                        }}>{decode_uri_str(value.value)}</span>
+                                : <Link to={value.href} onClick={handleChevronClick}>{decode_uri_str(value.value)}</Link>}
                     </span>)
                         })
                     }
@@ -231,7 +232,7 @@ export function RouteBreadcrumbs(props: {
                         {totalRoutePaths.map((value, index) => (
                             <span className="chevron" key={index}>
                                 <Icon icon={'keyboard_arrow_right'} />
-                                <Link to={value.href}>{decodeURIComponent(value.value)}</Link>
+                                <Link to={value.href}>{decode_uri_str(value.value)}</Link>
                             </span>
                         ))}
                     </div>
@@ -257,7 +258,7 @@ export function RouteBreadcrumbs(props: {
             <OverlayTransparent click={() => set_fold_menu(null)}>
                 <MenuSelect x={fold_menu.x} y={fold_menu.y}
                             items={hidden_items.map((hidden) => ({
-                                r: decodeURIComponent(hidden.value),
+                                r: decode_uri_str(hidden.value),
                                 v: hidden.href,
                             }))}
                             click={(v) => {
