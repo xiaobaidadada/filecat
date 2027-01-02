@@ -126,6 +126,7 @@ export enum UserAuth {
     md_theme = 94, // md 编辑器主题的新建/修改/删除
     browser_proxy_edit = 95, // 浏览器代理目标的编辑权限（新增/修改/删除代理目标）
     file_server = 96, // 文件服务（把本地目录以 SMB/WebDAV/SFTP 对外提供）
+    git_use = 97, // Git 管理（GitStudio 页面与全部 git 接口）
 }
 
 

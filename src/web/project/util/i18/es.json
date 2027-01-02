@@ -1470,5 +1470,6 @@
   "ebook_setting_tip": "Al activarlo, la posición de lectura se guarda automáticamente y se reanuda al volver a abrir el mismo libro. El máximo limita el total de registros conservados y, al superarlo, se eliminan los registros más antiguos. El tipo de clave decide si el progreso se guarda por ruta absoluta o solo por nombre de archivo",
   "点击面包屑输入跳转目录": "Haga clic en la ruta para escribir el directorio",
   "上一张": "Anterior",
-  "下一张": "Siguiente"
+  "下一张": "Siguiente",
+  "Git管理": "Gestión de Git"
 }

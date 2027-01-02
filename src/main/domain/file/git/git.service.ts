@@ -6,6 +6,7 @@ import {FileUtil} from "../FileUtil";
 import path from "path";
 import {mountService} from "../../mount/mount.service";
 import {decode_uri_str} from "../../../../common/StringUtil";
+import {UserAuth} from "../../../../common/req/user.req";
 
 /**
  * 所有 git 命令统一携带的选项。
@@ -63,6 +64,8 @@ export class GitServiceImpl {
      * 2. 校验路径是否属于用户可访问范围
      */
     private resolvePath(token: string, relativePath: string): string {
+        // 所有 git 接口都经由这里解析路径，统一校验 git 使用权限
+        userService.have_user_auth(token, UserAuth.git_use);
         const root = settingService.getFileRootPath(token);
         // 用 resolve 而非 join：能正确处理 .. 和绝对路径，并得到规范化结果
         const target = path.resolve(root, relativePath ? decode_uri_str(relativePath) : ".");
@@ -1587,6 +1590,7 @@ export class GitServiceImpl {
      */
     async gitClone(token: string, target: string, url: string): Promise<Result<any>> {
         try {
+            userService.have_user_auth(token, UserAuth.git_use);
             if (!url) return Fail("url is required");
             if (!target) return Fail("target is required");
             const root = settingService.getFileRootPath(token);

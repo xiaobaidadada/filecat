@@ -554,7 +554,7 @@ export function use_handleContextMenu() {
         ];
         // 只有本地目录挂载、以及「转发到对端」的内网穿透挂载才支持 Git；
         // 其它网盘驱动没有本地实体，右键不出现该入口
-        if (file_cap.git_available && nowFileList?.folders?.find(v => v.name === '.git')) {
+        if (check_user_auth(UserAuth.git_use) && file_cap.git_available && nowFileList?.folders?.find(v => v.name === '.git')) {
             list.push({r: t("查看Git提交"), v: "git_page"})
         }
         // Studio 模式打开当前目录：与文件右键的 studio 入口同一个页面，

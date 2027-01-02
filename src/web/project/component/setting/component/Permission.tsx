@@ -138,6 +138,7 @@ export function Permission(props:{
                 { title: t("cmd_upg"), permission: UserAuth.shell_cmd_filecat_upgrade },
                 { title: t("cmd_dwn"), permission: UserAuth.shell_cmd_filecat_kill_self },
                 { title: t("cmd_ai"), permission: UserAuth.ai_chat_cmd },
+                { title: t("Git管理"), permission: UserAuth.git_use },
             ]
         }
     ];
