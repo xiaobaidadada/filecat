@@ -1471,5 +1471,6 @@
   "点击面包屑输入跳转目录": "Haga clic en la ruta para escribir el directorio",
   "上一张": "Anterior",
   "下一张": "Siguiente",
-  "Git管理": "Gestión de Git"
+  "Git管理": "Gestión de Git",
+  "挂载终端": "Terminal de montaje"
 }

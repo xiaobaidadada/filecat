@@ -1475,5 +1475,6 @@
   "点击面包屑输入跳转目录": "Click breadcrumb to type target directory",
   "上一张": "Previous",
   "下一张": "Next",
-  "Git管理": "Git Management"
+  "Git管理": "Git Management",
+  "挂载终端": "Mount Terminal"
 }

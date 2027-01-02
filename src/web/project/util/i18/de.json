@@ -1471,5 +1471,6 @@
   "点击面包屑输入跳转目录": "Brotkrümel anklicken, um Zielverzeichnis einzugeben",
   "上一张": "Vorheriges",
   "下一张": "Nächstes",
-  "Git管理": "Git-Verwaltung"
+  "Git管理": "Git-Verwaltung",
+  "挂载终端": "Mount-Terminal"
 }

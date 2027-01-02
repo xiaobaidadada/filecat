@@ -127,6 +127,7 @@ export enum UserAuth {
     browser_proxy_edit = 95, // 浏览器代理目标的编辑权限（新增/修改/删除代理目标）
     file_server = 96, // 文件服务（把本地目录以 SMB/WebDAV/SFTP 对外提供）
     git_use = 97, // Git 管理（GitStudio 页面与全部 git 接口）
+    mount_ssh_shell = 98, // 挂载目录终端（在 SSH 挂载目录下打开交互式 shell）
 }
 
 

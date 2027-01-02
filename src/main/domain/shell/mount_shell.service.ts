@@ -3,9 +3,13 @@ import {Wss} from "../../../common/frame/ws.server";
 import {SysPojo} from "../../../common/req/sys.pojo";
 import {ShellInitPojo} from "../../../common/req/ssh.pojo";
 import {resolve_local_path} from "../file/mount_adapter";
+import {settingService} from "../setting/setting.service";
+import path from "path";
 import {mountService} from "../mount/mount.service";
 import {MountShell} from "../mount/driver/file_driver";
 import {decode_uri_str} from "../../../common/StringUtil";
+import {userService} from "../user/user.service";
+import {UserAuth} from "../../../common/req/user.req";
 
 /**
  * 挂载目录下的终端。
@@ -25,6 +29,9 @@ export class MountShellService {
             this.close(wss);
             return;
         }
+        // 打开挂载目录终端需要单独授权：挂载用的 SSH 账号是管理员配置的，
+        // 普通账号即使在文件层面无权访问该目录，也不能借此在远端主机上执行命令
+        userService.have_user_auth(wss.token, UserAuth.mount_ssh_shell);
         const pojo = data.context;
         const send = (str: string) => {
             const result = new WsData<SysPojo>(CmdType.mount_ssh_shell_getting);
@@ -33,7 +40,10 @@ export class MountShellService {
         };
         try {
             const abs_path = decode_uri_str(pojo.init_path ?? "");
-            const res = resolve_local_path(abs_path);
+            // 与文件访问同一套路径校验：无权访问的目录不能开终端
+            const ext = path.isAbsolute(abs_path) ? abs_path : path.join(settingService.getFileRootPath(wss.token), abs_path);
+            userService.check_user_path(wss.token, ext);
+            const res = resolve_local_path(ext);
             if (!res.match) {
                 send(`\r\n\x1b[31mNot a mount directory: ${abs_path}\x1b[0m\r\n`);
                 return;
@@ -55,6 +65,8 @@ export class MountShellService {
 
     send(data: WsData<ShellInitPojo>) {
         const wss = data.wss as Wss;
+        // 会话建立后权限可能被管理员收回，每条输入都重新校验
+        userService.have_user_auth(wss.token, UserAuth.mount_ssh_shell);
         const shell = wss.dataMap.get(this.key(wss)) as MountShell | undefined;
         const input = data.context;
         if (!shell || input == null) {
